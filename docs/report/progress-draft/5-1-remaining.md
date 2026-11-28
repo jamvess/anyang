@@ -14,7 +14,7 @@
 | ต่อ answer-leak check เข้าห้องติว | AM-13 | มีโมดูล + test (#176) ยังไม่ต่อ | Jam |
 | แก้ขอบเขตผ่านแชท + change log · skill ต่อหัวข้อ | SM-06, SM-07, SM-08, SM-12 | API contract + stub · ยังไม่ทำจริง | Jam (prompt) · Junior (DB) · May (หน้า) |
 | บัญชี: Google login · เลือก preset · custom persona บนหน้าเว็บ · ชื่อเล่น/ระดับ · แก้ทีหลัง | UM-02–UM-09 | API persona extract ใช้ได้ (#178) · ส่วนอื่นยังไม่ทำ | Junior (API) · May (หน้า onboarding) |
-| ไฟล์: note รายไฟล์ · เพิ่มไฟล์ทีหลัง · ลบไฟล์ · หน้ายืนยันประเภทไฟล์ | CM-04, CM-05, CM-06, CM-10 | ยังไม่ทำ | Junior · May |
+| ไฟล์: note รายไฟล์ · เพิ่มไฟล์ทีหลัง · ลบไฟล์ · ปุ่มลองอ่านใหม่รายไฟล์บนหน้าเว็บ | CM-04, CM-05, CM-07, CM-10 | ยังไม่ทำ (หน้ายืนยันประเภทไฟล์ CM-06 ทำแล้ว: `UploadPage.tsx` ขั้น `kinds` · API retry มีแล้ว · ตรวจ 28 พ.ย. ตอนร่าง 3.4) | Junior · May |
 | หน้า home: ความพร้อม % + หัวข้อที่ยังไม่แม่น | PM-04 | ยังไม่ทำ | May |
 | ห้องติว: ขอดู progress กลางทาง · ข้อเสนอจบ session | TM-11, TM-12 | ยังไม่ทำ | May |
 | AI Buddy ตามกฎของ code | TM-05, TM-20 | ยังไม่ทำ | Jam · May |
@@ -50,7 +50,8 @@
 
 - 4.1 ย่อหน้าอธิบายการใช้ Claude Code และวิธีตรวจ test และผลงานก่อน merge (Jam 28 พ.ย. ตกลงใส่ Claude Code ในตาราง 2.1)
 - รูป 2.1 แผนภาพ BKT · รูป 2.2 ลำดับการทำงานของ RAG
-- รูป 3.1 การสนทนาหนึ่งรอบ: ร่าง SVG แล้ว (`docs/report/figures/fig-3-1-one-turn.svg`) · ตอนรวมเล่มตรวจ font Sarabun และหัวลูกศร · รูป 3.2 สถาปัตยกรรม: ยังไม่วาด
+- รูป 3.1 การสนทนาหนึ่งรอบ: ร่าง SVG แล้ว (`docs/report/figures/fig-3-1-one-turn.svg`) · ตอนรวมเล่มตรวจ font Sarabun และหัวลูกศร · รูป 3.2 สถาปัตยกรรม, รูป 3.3 use case, รูป 3.4 state diagram: ร่าง SVG แล้ว (`fig-3-2-architecture.svg`, `fig-3-3-use-case.svg`, `fig-3-4-journey.svg`) · ตรวจแบบเดียวกัน
+- หลังส่งเล่ม: แก้ `docs/design/use-cases.md` UC-04 ขั้น 6, A7, A8 ให้ตรงกับแบบใบ้ (ดู 3.4 คำถามข้อ 2)
 
 ## หลังส่งเล่ม (ไม่ใส่ในเล่ม)
 

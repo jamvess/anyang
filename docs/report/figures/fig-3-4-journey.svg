@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="560" viewBox="0 0 860 560" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="13">
+  <!-- รูปที่ 3.4 สถานะของผู้ใช้ตั้งแต่สมัครจนติว · ร่าง 1 (Claude, 28 พ.ย. 2569) · กล่องเส้นประ = อยู่ระหว่างพัฒนา -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="860" height="560" fill="#fff"/>
+
+  <!-- row 1 -->
+  <circle cx="30" cy="90" r="7" fill="#333"/>
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="55" y="70" width="150" height="40" rx="12"/>
+    <rect x="245" y="70" width="130" height="40" rx="12"/>
+    <rect x="415" y="70" width="140" height="40" rx="12"/>
+    <rect x="595" y="70" width="140" height="40" rx="12"/>
+  </g>
+  <text x="130" y="95" text-anchor="middle">สมัคร / เข้าสู่ระบบ</text>
+  <text x="310" y="95" text-anchor="middle" font-weight="bold">หน้าหลัก</text>
+  <text x="485" y="95" text-anchor="middle">สร้างการเตรียมสอบ</text>
+  <text x="665" y="95" text-anchor="middle">อัปโหลดเอกสาร</text>
+
+  <!-- row 2 -->
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="595" y="170" width="140" height="40" rx="12"/>
+    <rect x="415" y="170" width="140" height="40" rx="12"/>
+    <rect x="245" y="170" width="130" height="40" rx="12"/>
+    <rect x="55" y="170" width="150" height="40" rx="12" stroke-dasharray="6 4"/>
+  </g>
+  <text x="665" y="195" text-anchor="middle">ยืนยันประเภทไฟล์</text>
+  <text x="485" y="195" text-anchor="middle">กำลังอ่านไฟล์</text>
+  <text x="310" y="195" text-anchor="middle">ตรวจขอบเขต</text>
+  <text x="130" y="195" text-anchor="middle">แก้ขอบเขตผ่านแชท</text>
+
+  <!-- composite: tutor room -->
+  <rect x="180" y="260" width="520" height="220" rx="14" fill="#f3f3f3" stroke="#333" stroke-width="1.5"/>
+  <text x="195" y="280" font-weight="bold">ในห้องติว (หนึ่ง session)</text>
+  <text x="195" y="298" font-size="11" fill="#555">เปิดห้อง: การ์ดความก้าวหน้า แล้วโจทย์ข้อแรก</text>
+  <circle cx="212" cy="330" r="6" fill="#333"/>
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="240" y="310" width="140" height="40" rx="12"/>
+    <rect x="520" y="310" width="140" height="40" rx="12"/>
+    <rect x="380" y="410" width="140" height="40" rx="12"/>
+  </g>
+  <text x="310" y="335" text-anchor="middle">รอคำตอบ</text>
+  <text x="590" y="335" text-anchor="middle">ตรวจคำตอบ</text>
+  <text x="450" y="435" text-anchor="middle">เลือกโจทย์ถัดไป</text>
+
+  <!-- arrows -->
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M37,90 H53"/>
+    <path d="M205,90 H243"/>
+    <path d="M375,90 H413"/>
+    <path d="M555,90 H593"/>
+    <path d="M665,110 V168"/>
+    <path d="M595,190 H557"/>
+    <path d="M415,190 H377"/>
+    <path d="M310,210 V258"/>
+    <path d="M218,330 H238"/>
+    <path d="M380,322 H518"/>
+    <path d="M520,340 H382"/>
+    <path d="M600,350 V430 H522"/>
+    <path d="M380,430 H310 V352"/>
+    <path d="M700,410 H820 V26 H290 V68"/>
+    <path d="M330,70 V50 H780 V300 H702"/>
+  </g>
+  <g stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="6 4" marker-end="url(#a)">
+    <path d="M245,182 H207"/>
+    <path d="M205,200 H243"/>
+  </g>
+
+  <!-- labels -->
+  <g font-size="12">
+    <text x="318" y="240">ยืนยันขอบเขต</text>
+    <text x="450" y="316" text-anchor="middle">ส่งคำตอบ</text>
+    <text x="450" y="356" text-anchor="middle">ผิด · ใบ้ แล้วลองใหม่</text>
+    <text x="592" y="388" text-anchor="end">จบโจทย์ · บันทึก + BKT</text>
+    <text x="450" y="468" text-anchor="middle">สร้างโจทย์ · ตรวจเฉลยด้วย SymPy</text>
+    <text x="555" y="20" text-anchor="middle">จบการติว (สรุปผลในแชท) หรือออกกลางคัน</text>
+    <text x="555" y="44" text-anchor="middle">กลับเข้าห้องติว (ใช้ session เดิมถ้ายังเปิดอยู่)</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12">
+    <rect x="180" y="520" width="40" height="20" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/>
+    <text x="228" y="535">ใช้งานได้ในระบบต้นแบบ</text>
+    <rect x="400" y="520" width="40" height="20" rx="6" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="448" y="535">อยู่ระหว่างพัฒนา</text>
+  </g>
+</svg>
