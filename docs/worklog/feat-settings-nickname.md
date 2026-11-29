@@ -1,0 +1,41 @@
+# หน้าตั้งค่า: ชื่อที่ให้ติวเตอร์เรียก (เป้าข้อ 2 ของ advisor · ฝั่งเว็บ)
+
+| | |
+|---|---|
+| Owner | May |
+| Branch | `feat/settings-nickname` |
+| Checklist item | หน้า onboarding: Google login, เลือก tutor + buddy (preset และ custom), ชื่อเล่น/ระดับ, แก้ทีหลัง (UM-02, UM-03, UM-04, UM-05, UM-08, UM-09) · ทำเฉพาะส่วน "ชื่อเล่น … แก้ทีหลัง" (UM-08, UM-09) |
+| Status | in progress · 2026-11-29 |
+
+## Plan
+
+- [ ] 1. 🤖 `/spec-feature UM-08 UM-09` → `specs/features/platform/settings-page.md` · หน้า `/settings` ช่อง "ชื่อที่ให้ติวเตอร์เรียก" · ค่าเริ่มจาก `GET /me/profile` · บันทึกด้วย `PATCH /me/profile` เฉพาะ `nickname` · กฎตาม `display-name.md` §2.3 และ §9 (หน้าตั้งค่า) · ลิงก์ "ตั้งค่า" ที่หัวหน้า home
+- [ ] 2. 🙋 May review spec (หน้าตา, ข้อความ, คำถามใน §10)
+- [ ] 3. 🤖 `/spec-to-tests` → `apps/web/tests/settings/*.test.tsx` (red)
+- [ ] 4. 🙋 May review test
+- [ ] 5. 🤖 `pnpm gen:api` จาก API ของ #181 (ต้องมี route `PATCH /me/profile` ก่อน) แล้ว `/implement-feature`
+- [ ] 6. 🙋 ลองในเบราว์เซอร์ด้วยบัญชีทดสอบ: ตั้งชื่อ → เปิดห้องติวใหม่ → หัวห้องและคำทักใช้ชื่อนั้น · ลบชื่อ → กลับเป็น "คุณ"
+
+## Definition of done
+
+- ผู้ใช้เปิด `/settings` จากหน้า home ตั้งชื่อ แก้ และลบชื่อได้ (UM-08, UM-09)
+- กฎของชื่อตรงกับ API (`display-name.md` §2.3) และแสดงข้อความเมื่อได้ `422`
+- ห้องติวที่เปิดใหม่เรียกชื่อที่ตั้ง (`display-name.md` AC-11)
+- test ผ่าน · lint, typecheck, build ผ่าน
+
+## Decisions
+
+- 2026-11-29 · ทำแค่ชื่อ ภาษาเพิ่มทีหลัง · `PATCH` ใน #181 รับแค่ `nickname` (`display-name.md` §9) · ไม่ให้ Junior แก้ spec และ test ที่เขียนไปแล้ว
+- 2026-11-29 · หน้าใหม่ `/settings` ลิงก์จากหัวหน้า home · ใช้ต่อได้ตอนเพิ่มภาษาและ persona (UM-09)
+
+## Next step
+
+ขั้น 1: `/spec-feature UM-08 UM-09` สำหรับหน้า `/settings` (อ่าน `display-name.md` บน `origin/feat/tutor-calls-by-name` ก่อน)
+
+## Waiting on
+
+- Junior: #181 implement `PATCH /me/profile` (ขั้น 5 ต้องใช้ route นี้ generate type)
+
+## Notes for next time
+
+- spec ของ API อยู่บน branch `feat/tutor-calls-by-name` (#181) ยังไม่อยู่บน main
