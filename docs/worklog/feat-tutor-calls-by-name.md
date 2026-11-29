@@ -20,9 +20,9 @@
 - [x] 1. 🤖 (28 พ.ย.) `/spec-feature UM-08 UM-09` → `specs/features/platform/display-name.md`
 - [x] 2. 🙋 (28 พ.ย. · approved) Junior review spec + ตัดสินคำถามใน §10 + ok ให้แก้ `specs/system/api.md` → v1.25 (shared · Junior บอกกลุ่มก่อน merge)
 - [x] 3. 🤖 (28 พ.ย. · red) `/spec-to-tests` → unit (กฎของ body, PATCH/GET, stub, token, ไม่มีแถว, DB ล่ม, `prompt_user_name`) + integration บน DB จริง (บันทึก, อ่านกลับ, `setup_step`, หัวห้องและคำทักใช้ชื่อใหม่, ไม่มีแถว, tenant) + RLS ของ `profiles`
-- [ ] 4. 🙋 Junior review test
-- [ ] 5. 🤖 `/implement-feature` · `app/db/profile.py` (repository ผ่าน JWT ผู้ใช้ · `get()`, `update(changes)`) · `app/domain/profile.py` (`prompt_user_name()` + `setup_step`) · route `PATCH /me/profile` + `GET` ทาง DB ใน `app/routers/persona.py` · `apps/web/lib/api-schema.ts`
-- [ ] 6. 🤖 handoff: รายการให้ Jam (prompt · spec §9) และ May (หน้าตั้งค่า · spec §9) ใน PR description + ข้อความกลุ่ม
+- [x] 4. 🙋 (29 พ.ย. · ok) Junior review test
+- [x] 5. 🤖 (29 พ.ย. · green · 4 รอบ red → green) `/implement-feature` · `app/db/profile.py` (repository ผ่าน JWT ผู้ใช้ · `get()`, `update(changes)`) · `app/domain/profile.py` (`prompt_user_name()` + `setup_step`) · route `PATCH /me/profile` + `GET` ทาง DB ใน `app/routers/persona.py` · `apps/web/lib/api-schema.ts`
+- [x] 6. 🤖 (29 พ.ย. · PR description แล้ว · ข้อความกลุ่มยังไม่ส่ง) handoff: รายการให้ Jam (prompt · spec §9) และ May (หน้าตั้งค่า · spec §9) ใน PR description + ข้อความกลุ่ม
 - [ ] 7. 🙋 ลองกับ `anyang-dev`: login demo → PATCH ชื่อ → เปิดห้องติวใหม่ → หัวห้องและคำทักเป็นชื่อใหม่ (ไม่มี migration · ไม่ต้อง `db push`)
 
 ## Definition of done
@@ -40,7 +40,15 @@
 - 2026-11-28 · Junior: spec §10 ข้อ 1 `{}` → `422` · ข้อ 2 ไม่มีแถว → `404 not_found` ไม่สร้างแถว · ข้อ 3 (`explain_language` นอก enum) นอก scope ปิดพร้อมงานภาษา · `api.md` v1.25 ใน PR นี้
 - 2026-11-28 · ทำใน worktree `../anyang-name` เพราะ working tree หลักกำลังรัน P9-lite
 
-## Done today (28 พ.ย.)
+- 2026-11-29 · Junior: handoff ของ May ตาม #182 (หน้าเว็บไม่ตรวจชื่อเอง แสดง `error.message` ของ `422` ตรงๆ) · ชื่อที่ผิดกฎได้ `message` ไทย "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)" (`{max}` จาก `guards.max_persona_text_chars`) · spec §2.3 ข้อ 1b, AC-5b, §9 · api.md v1.25 · test ใหม่ `tests/unit/test_profile_nickname_message.py` (ไฟล์แยก ไม่แตะ test ที่ review แล้ว · **Junior ยังต้อง review**)
+- 2026-11-29 · `GET /me/profile` ไม่ใส่ 404 ใน OpenAPI `responses` เพราะ `test_persona_api_contract.py` (review แล้ว) กำหนดไว้แค่ 401, 503 · runtime ยังตอบ 404 ตาม AC-no-row · บอกไว้ใน PR
+
+## Done today (29 พ.ย.)
+
+- implement: `app/domain/profile.py`, `app/db/profile.py`, `ProfilePatch` ใน `app/models/persona.py`, route ใน `app/routers/persona.py`, error type `user_message` (`app/models/error.py` + handler 422 ใน `app/main.py`) · `apps/web/lib/api-schema.ts` generate ใหม่
+- ผล: backend 2318 passed (รวม integration บน `anyang-dev`) · ruff ผ่าน · web lint 0 error, typecheck ผ่าน, 467 passed · `test_ingestion_db.py::test_SA06_the_job_writes_rows_of_the_preps_tenant_only` ล้ม 1 ครั้งในรอบแรก ผ่านเมื่อรันซ้ำ (ไม่เกี่ยวกับ `profiles` · น่าจะ flaky)
+
+## Done (28 พ.ย.)
 
 - สำรวจของที่มีอยู่ · spec `specs/features/platform/display-name.md` (approved) · `api.md` v1.25
 - red test: `apps/api/tests/unit/test_profile_api.py`, `apps/api/tests/unit/test_prompt_user_name.py` (ล้มตอน import เพราะยังไม่มี `app.db.profile`, `app.domain.profile`) · `apps/api/tests/integration/test_profile_db.py` 8 ตัวล้มเพราะ `PATCH` 405 และ `GET` ยังเป็น stub · `test_SA06_profiles_isolated` ท้าย `test_rls_isolation.py` **ผ่านแล้ว** (RLS เดิมกันอยู่แล้ว · เป็นหลักฐาน SA-06)
@@ -48,11 +56,10 @@
 
 ## Next step
 
-Junior review test 4 ไฟล์ข้างบน (ตาราง AC → test อยู่ใน PR #181 · Claude ห้ามแก้ test หลัง review) · ok แล้วรัน `/implement-feature specs/features/platform/display-name.md` ใน worktree `C:\Users\Junior\projects\anyang-name` ตามข้อ 5
+ขั้น 7 🙋 Junior ลองกับ `anyang-dev` (คำสั่งใน chat 29 พ.ย.) → ส่งข้อความกลุ่ม (api.md shared + handoff Jam/May) → `/work-done` (Junior review `test_profile_nickname_message.py` ก่อน merge)
 
 ## Waiting on
 
-- Junior: review test (พรุ่งนี้เย็น 29 พ.ย.)
 - Jam: prompt version ใหม่ที่รับชื่อ (หลัง PR นี้)
 - May: ช่องชื่อในหน้าตั้งค่า (หลัง PR นี้)
 
