@@ -5,7 +5,7 @@
 | Owner | Junior |
 | Branch | `feat/tutor-calls-by-name` |
 | Checklist item | ยังไม่มีใน `docs/team/sprint-checklists.md` · เป้าข้อ 2 ของ advisor ("ติวเตอร์เรียกชื่อผู้ใช้แทน 'คุณ' และผู้ใช้ตั้งชื่อได้") · ใกล้กับ S5 "API ของบัญชี + persona บน DB … โปรไฟล์ (UM-08, UM-09)" · เพิ่มเข้าเช็คลิสต์ใน `/work-done` |
-| Status | in progress · 2026-11-29 |
+| Status | paused · 2026-11-30 · ขั้น 7 เสร็จ · Junior `/work-done` เช้านี้ |
 
 ## สิ่งที่มีอยู่แล้ว (สำรวจ 28 พ.ย.)
 
@@ -23,7 +23,7 @@
 - [x] 4. 🙋 (29 พ.ย. · ok) Junior review test
 - [x] 5. 🤖 (29 พ.ย. · green · 4 รอบ red → green) `/implement-feature` · `app/db/profile.py` (repository ผ่าน JWT ผู้ใช้ · `get()`, `update(changes)`) · `app/domain/profile.py` (`prompt_user_name()` + `setup_step`) · route `PATCH /me/profile` + `GET` ทาง DB ใน `app/routers/persona.py` · `apps/web/lib/api-schema.ts`
 - [x] 6. 🤖 (29 พ.ย. · PR description แล้ว · ข้อความกลุ่มยังไม่ส่ง) handoff: รายการให้ Jam (prompt · spec §9) และ May (หน้าตั้งค่า · spec §9) ใน PR description + ข้อความกลุ่ม
-- [ ] 7. 🙋 ลองกับ `anyang-dev`: login demo → PATCH ชื่อ → เปิดห้องติวใหม่ → หัวห้องและคำทักเป็นชื่อใหม่ (ไม่มี migration · ไม่ต้อง `db push`)
+- [x] 7. 🙋 (30 พ.ย. 01:46 · บัญชีทดสอบ ไม่ใช่ demo · `scripts/try_display_name.py`) PATCH ผ่าน แต่ห้องที่มีหัวข้อทักด้วย AI `open_session` ("สวัสดีครับน้อง") ไม่ใช่ template · ดู Decisions 30 พ.ย. ลองกับ `anyang-dev`: login demo → PATCH ชื่อ → เปิดห้องติวใหม่ → หัวห้องและคำทักเป็นชื่อใหม่ (ไม่มี migration · ไม่ต้อง `db push`)
 
 ## Definition of done
 
@@ -43,6 +43,8 @@
 - 2026-11-29 · Junior: handoff ของ May ตาม #182 (หน้าเว็บไม่ตรวจชื่อเอง แสดง `error.message` ของ `422` ตรงๆ) · ชื่อที่ผิดกฎได้ `message` ไทย "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)" (`{max}` จาก `guards.max_persona_text_chars`) · spec §2.3 ข้อ 1b, AC-5b, §9 · api.md v1.25 · test ใหม่ `tests/unit/test_profile_nickname_message.py` (ไฟล์แยก ไม่แตะ test ที่ review แล้ว · **Junior ยังต้อง review**)
 - 2026-11-29 · `GET /me/profile` ไม่ใส่ 404 ใน OpenAPI `responses` เพราะ `test_persona_api_contract.py` (review แล้ว) กำหนดไว้แค่ 401, 503 · runtime ยังตอบ 404 ตาม AC-no-row · บอกไว้ใน PR
 
+- 2026-11-30 · ขั้น 7: ด้วย `AI_PROVIDER=live` ผู้ใช้ยังไม่ได้ยินชื่อ · prep ที่มีหัวข้อทักด้วย `open_session` (`app/services/room_problems.py:155` facts ไม่มีชื่อ) · template `hello_named` เป็นแค่ fallback ตอน model ล้มก่อน token แรก · AC-11 ผ่านเพราะ prep ใน test ไม่มีหัวข้อ · หัวห้องในเว็บแสดง `prep_name` (`ChatRoom.tsx:336`) · `Room.user_name` เป็นแค่ป้ายชื่อในกล่องข้อความของผู้ใช้ (`MessageList.tsx:103`) · จดไว้ใน #181 แล้ว · handoff ของ Jam: **`open_session` v3 ก่อน** (advisor เห็นเป็นอย่างแรก)
+
 ## Done today (29 พ.ย.)
 
 - implement: `app/domain/profile.py`, `app/db/profile.py`, `ProfilePatch` ใน `app/models/persona.py`, route ใน `app/routers/persona.py`, error type `user_message` (`app/models/error.py` + handler 422 ใน `app/main.py`) · `apps/web/lib/api-schema.ts` generate ใหม่
@@ -56,11 +58,11 @@
 
 ## Next step
 
-ขั้น 7 🙋 Junior ลองกับ `anyang-dev` (คำสั่งใน chat 29 พ.ย.) → ส่งข้อความกลุ่ม (api.md shared + handoff Jam/May) → `/work-done` (Junior review `test_profile_nickname_message.py` ก่อน merge)
+Junior `/work-done` ใน worktree `C:\Users\Junior\projects\anyang-name`: review `tests/unit/test_profile_nickname_message.py` ก่อน · ตัดสินคำว่า "หัวห้อง" ใน AC-11 (แก้ spec ว่าเป็นป้ายชื่อในกล่องข้อความ หรือให้ May แสดงชื่อที่หัวห้อง) · ส่งข้อความกลุ่ม (api.md shared + handoff Jam `open_session` v3 ก่อน, May #182) · `/code-review` · **ถาม Junior ก่อน merge**
 
 ## Waiting on
 
-- Jam: prompt version ใหม่ที่รับชื่อ (หลัง PR นี้)
+- Jam: `open_session` v3 ที่รับ `user_name` (ก่อนตัวอื่น · ไม่มีอันนี้ ห้องที่มี AI จะไม่เรียกชื่อ) แล้ว `tutor_reply`, `explain_check`, `session_summary` (หลัง PR นี้)
 - May: ช่องชื่อในหน้าตั้งค่า (หลัง PR นี้)
 
 ## Notes for next time
