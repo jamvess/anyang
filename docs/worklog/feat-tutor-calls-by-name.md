@@ -5,7 +5,7 @@
 | Owner | Junior |
 | Branch | `feat/tutor-calls-by-name` |
 | Checklist item | ยังไม่มีใน `docs/team/sprint-checklists.md` · เป้าข้อ 2 ของ advisor ("ติวเตอร์เรียกชื่อผู้ใช้แทน 'คุณ' และผู้ใช้ตั้งชื่อได้") · ใกล้กับ S5 "API ของบัญชี + persona บน DB … โปรไฟล์ (UM-08, UM-09)" · เพิ่มเข้าเช็คลิสต์ใน `/work-done` |
-| Status | paused · 2026-11-28 · รอ Junior review test |
+| Status | in progress · 2026-11-29 |
 
 ## สิ่งที่มีอยู่แล้ว (สำรวจ 28 พ.ย.)
 
