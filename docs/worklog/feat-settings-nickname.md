@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 (29 พ.ย. · draft) `/spec-feature UM-08 UM-09` → `specs/features/platform/settings-page.md` · หน้า `/settings` ช่อง "ชื่อที่ให้ติวเตอร์เรียก" · ค่าเริ่มจาก `GET /me/profile` · บันทึกด้วย `PATCH /me/profile` เฉพาะ `nickname` · กฎตาม `display-name.md` §2.3 และ §9 (หน้าตั้งค่า) · ลิงก์ "ตั้งค่า" ที่หัวหน้า home
 - [x] 2. 🙋 (29 พ.ย. · approved) May review spec (หน้าตา, ข้อความ, คำถามใน §10)
-- [ ] 3. 🤖 `/spec-to-tests` → `apps/web/tests/settings/*.test.tsx` (red)
-- [ ] 4. 🙋 May review test
+- [x] 3. 🤖 (29 พ.ย. · red) `/spec-to-tests` → `apps/web/tests/settings/SettingsForm.test.tsx` (16 test) + `apps/web/tests/preps/PrepListSettingsLink.test.tsx` (1 test)
+- [x] 4. 🙋 (29 พ.ย. · ok) May review test
 - [ ] 5. 🤖 `pnpm gen:api` จาก API ของ #181 (ต้องมี route `PATCH /me/profile` ก่อน) แล้ว `/implement-feature`
 - [ ] 6. 🙋 ลองในเบราว์เซอร์ด้วยบัญชีทดสอบ: ตั้งชื่อ → เปิดห้องติวใหม่ → หัวห้องและคำทักใช้ชื่อนั้น · ลบชื่อ → กลับเป็น "คุณ"
 
@@ -32,7 +32,7 @@
 
 ## Next step
 
-ขั้น 3: `/spec-to-tests specs/features/platform/settings-page.md`
+ขั้น 5: รอ #181 มี route `PATCH /me/profile` · แล้ว `pnpm gen:api` (API ของ branch #181 ในเครื่อง) และ `/implement-feature specs/features/platform/settings-page.md` · test 2 ไฟล์ review แล้ว ห้ามแก้
 
 ## Waiting on
 
