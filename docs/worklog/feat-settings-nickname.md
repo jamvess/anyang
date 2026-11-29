@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature UM-08 UM-09` → `specs/features/platform/settings-page.md` · หน้า `/settings` ช่อง "ชื่อที่ให้ติวเตอร์เรียก" · ค่าเริ่มจาก `GET /me/profile` · บันทึกด้วย `PATCH /me/profile` เฉพาะ `nickname` · กฎตาม `display-name.md` §2.3 และ §9 (หน้าตั้งค่า) · ลิงก์ "ตั้งค่า" ที่หัวหน้า home
-- [ ] 2. 🙋 May review spec (หน้าตา, ข้อความ, คำถามใน §10)
+- [x] 1. 🤖 (29 พ.ย. · draft) `/spec-feature UM-08 UM-09` → `specs/features/platform/settings-page.md` · หน้า `/settings` ช่อง "ชื่อที่ให้ติวเตอร์เรียก" · ค่าเริ่มจาก `GET /me/profile` · บันทึกด้วย `PATCH /me/profile` เฉพาะ `nickname` · กฎตาม `display-name.md` §2.3 และ §9 (หน้าตั้งค่า) · ลิงก์ "ตั้งค่า" ที่หัวหน้า home
+- [x] 2. 🙋 (29 พ.ย. · approved) May review spec (หน้าตา, ข้อความ, คำถามใน §10)
 - [ ] 3. 🤖 `/spec-to-tests` → `apps/web/tests/settings/*.test.tsx` (red)
 - [ ] 4. 🙋 May review test
 - [ ] 5. 🤖 `pnpm gen:api` จาก API ของ #181 (ต้องมี route `PATCH /me/profile` ก่อน) แล้ว `/implement-feature`
@@ -25,15 +25,18 @@
 
 ## Decisions
 
+- 2026-11-29 · หน้าเว็บไม่ตรวจกฎของชื่อเอง ให้ API ตัดสินแล้วแสดงผล `422` · หน้าเว็บไม่มีค่า `guards.max_persona_text_chars` · ต่างจาก `display-name.md` §9 → บอก Junior
+
 - 2026-11-29 · ทำแค่ชื่อ ภาษาเพิ่มทีหลัง · `PATCH` ใน #181 รับแค่ `nickname` (`display-name.md` §9) · ไม่ให้ Junior แก้ spec และ test ที่เขียนไปแล้ว
 - 2026-11-29 · หน้าใหม่ `/settings` ลิงก์จากหัวหน้า home · ใช้ต่อได้ตอนเพิ่มภาษาและ persona (UM-09)
 
 ## Next step
 
-ขั้น 1: `/spec-feature UM-08 UM-09` สำหรับหน้า `/settings` (อ่าน `display-name.md` บน `origin/feat/tutor-calls-by-name` ก่อน)
+ขั้น 3: `/spec-to-tests specs/features/platform/settings-page.md`
 
 ## Waiting on
 
+- Junior: แก้ `display-name.md` §9 ประโยค "ตรวจในหน้าเว็บด้วยกฎ §2.3" ให้ตรงกับ `settings-page.md` §10 ข้อ 1
 - Junior: #181 implement `PATCH /me/profile` (ขั้น 5 ต้องใช้ route นี้ generate type)
 
 ## Notes for next time

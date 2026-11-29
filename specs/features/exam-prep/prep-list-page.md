@@ -26,7 +26,7 @@
    - ขั้นจาก `stage`: `materials` "รออัปโหลดไฟล์" · `processing` "กำลังอ่านไฟล์" · `scope` "รอตรวจขอบเขต" · `tutoring` "พร้อมติว"
    - `readiness` ไม่เป็น null → "ความพร้อม {readiness × 100 ปัดเป็นจำนวนเต็ม}%" · `topics_not_passed` ไม่เป็น null → "ยังไม่ผ่าน {n} หัวข้อ" · เป็น null (ตอนนี้ API ส่ง null เสมอ) → ไม่แสดง
 5. **การ์ดพาไปที่ไหน** (ฟังก์ชันเดียว `prepHref(prep)` · ขั้น 3 เพิ่มหน้าได้ที่นี่): `scope` → `/preps/{id}/scope` · `tutoring` → `/preps/{id}/room` · `materials` → `/preps/{id}/upload` · `processing` → `/preps/{id}/progress` (หน้าของ `upload-page.md` · PR #142) · ทุกการ์ดเป็นลิงก์
-6. ลิงก์ "ออกจากระบบ" → `/logout` (#138)
+6. ลิงก์ "ออกจากระบบ" → `/logout` (#138) · ก่อนหน้านั้นมีลิงก์ "ตั้งค่า" → `/settings` (May 29 พ.ย. · `specs/features/platform/settings-page.md` §2.2)
 7. ไม่มี token บนเครื่อง dev (`AUTH_REQUIRED=false`) → API ตอบ stub ของ `GET /exam-preps` · หน้าแสดงรายการของ stub (ไม่ต้อง login)
 
 ### 2.2 หน้า `/preps/new` (S08 · `components/preps/CreatePrepForm.tsx`)
