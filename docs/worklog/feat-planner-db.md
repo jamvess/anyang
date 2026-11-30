@@ -20,9 +20,9 @@
 - [x] 2. 🙋 (30 พ.ย. · approved) Junior review spec + ตอบ §10 (คาดว่า: เขียน `planner_decisions` ด้วย service role แบบ `ai_calls` หรือเพิ่ม insert policy ผ่าน JWT ผู้ใช้ · `previous_mode` อ่านจาก `planner_decisions` ล่าสุดหรือ `tutor_sessions.mode` · ต้องมี migration ไหม เช่น index `(session_id, created_at)`)
 - [x] 3. 🤖 (30 พ.ย. · red) `/spec-to-tests` → unit (fake client) + integration บน `anyang-dev` + isolation ของ `planner_decisions` (SA-06)
 - [x] 4. 🙋 (30 พ.ย. · ok) Junior review test · เพิ่ม comment ใน `_same_tenant_user` ว่าพึ่ง JWT hook ที่เลือก membership แรกสุด
-- [ ] 5. 🤖 `/implement-feature` จน green · ruff · pytest ทั้งหมด
-- [ ] 6. 🙋 (ถ้ามี migration) Junior review SQL แล้ว `npx supabase db push` ขึ้น `anyang-dev` (ก่อน merge เพื่อให้ integration เขียว · Junior ขอดู SQL ก่อน push) · บอกกลุ่ม (migration/RLS)
-- [ ] 7. 🤖 handoff ให้ Jam ใน PR: ฟังก์ชันไหนเรียกตอนไหนในห้องติว
+- [x] 5. 🤖 (30 พ.ย. · green) `/implement-feature` จน green · ruff · pytest ทั้งหมด · `app/db/planner.py` + `0010` · unit 2265 ผ่าน · integration 106 ผ่านบน CI (Supabase ในเครื่องของ CI apply `0010` แล้ว) · ในเครื่องไม่มี Docker จึงไม่ได้รัน integration เอง
+- [x] 6. 🙋 (30 พ.ย. · Junior ok SQL · count = 0 บน dev · `db push` ขึ้น `anyang-dev` แล้ว · `migration list` 0001–0010 ตรงกัน · unlink แล้ว · staging ตรวจทีหลังพร้อม 0005–0010) Junior review SQL แล้ว `npx supabase db push` ขึ้น `anyang-dev` (ก่อน merge เพื่อให้ integration เขียว · Junior ขอดู SQL ก่อน push) · บอกกลุ่ม (migration/RLS)
+- [x] 7. 🤖 (30 พ.ย. · ใน PR #183 body) handoff ให้ Jam ใน PR: ฟังก์ชันไหนเรียกตอนไหนในห้องติว
 
 ## Definition of done
 
@@ -41,10 +41,11 @@
 
 ## Next step
 
-ข้อ 4: Junior review `tests/unit/test_planner_repository.py`, `tests/integration/test_planner_db.py` และ `test_SA06_planner_decisions_isolated` ท้าย `test_rls_isolation.py` · ok → ข้อ 5 `/implement-feature` (`app/db/planner.py` + `supabase/migrations/0010_planner_decisions_owner.sql` · integration ต้องมี `0010` บน `anyang-dev` ก่อนถึงจะเขียว → ต้อง `db push` ก่อน merge หรือรันบน Supabase ในเครื่อง)
+บอกกลุ่มเรื่อง migration/RLS ของ `0010` · ข้อ 7 handoff อยู่ใน PR body แล้ว → `/work-done` · ก่อน merge ต้องได้ ok จาก Jam (ด้านล่าง)
 
 ## Waiting on
 
+- Junior: ตรวจ `select count(*) from planner_decisions` = 0 บน `anyang-staging` ก่อน push 0005–0010 ขึ้น staging
 - Jam: ok `ai-orchestration.md` v1.10 (§2.5.7, §3.2) และ `stage-machine.md` §11 เรื่อง `problems_today` (Junior บอกก่อน merge)
 
 ## Notes for next time
