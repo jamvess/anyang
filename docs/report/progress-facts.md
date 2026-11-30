@@ -27,7 +27,7 @@
 | เรื่อง | proposal | ตอนนี้ | ที่มา | |
 |---|---|---|---|---|
 | วิชานำร่อง | LNG, Algebra ม.ปลาย, Calculus, CSC 241 Database, Intro to Physics | **MTH** (ข้อมูลจริงที่ใช้วัดผลคือ MTH10101) · **coding 1** (รหัสวิชา ____) · **วิชาท่องจำ 1 วิชา (____ รอทีมตกลง)** | `evals/topics/mth10101/` | ❓ |
-| รูปแบบการเรียน | 3 โหมด: ถามตอบ, แบบทดสอบ, ฝึกข้อสอบเก่า | ห้องแชทเดียว ไม่มีปุ่มเลือกโหมด · tutor เลือกหัวข้อและให้โจทย์เอง · Probe → Teach → Verify · ใบ้ทีละระดับก่อนเฉลย | requirements TM-01, TM-03, TM-04, AM-07 · `specs/features/tutor/stage-machine.md` | ✔ |
+| รูปแบบการเรียน | 3 โหมด: ถามตอบ, แบบทดสอบ, ฝึกข้อสอบเก่า | ห้องแชทเดียว ไม่มีปุ่มเลือกโหมด · tutor เลือกหัวข้อและให้โจทย์เอง · Probe → Teach → Verify · ผิดแล้วอธิบายทันที + โจทย์แบบเดียวกันจนทำเองได้ (Jam 30 พ.ย. · แทนใบ้ทีละระดับ) | requirements TM-01, TM-03, TM-04, AM-07 · `specs/features/tutor/stage-machine.md` | ✔ |
 | ขอบเขตก่อนติว | ไม่มี | ระบบสกัดหัวข้อ + ดาวความสำคัญจากชีทและข้อสอบเก่า → ผู้ใช้ตรวจและยืนยันก่อนเริ่ม | SM-01, SM-03, SM-09 | ✔ |
 | persona | ไม่มี | AI Tutor + AI Buddy เลือก preset หรือบรรยายเอง | UM-03 ถึง UM-05 | ✔ |
 | requirement ทั้งหมด | ไม่มีตัวเลข | 91 ข้อ: Must 74 (active 57, new 10, changed 7) · Should 14 (deferred 3, obsolete 1) · Could 2 (deferred) | `specs/requirements/requirements.md` v1.3 | ✔ |
@@ -44,7 +44,7 @@
 | ดาวความสำคัญ | คิดจากสัดส่วนข้อสอบเก่าที่หัวข้อนั้นออก (code ไม่ใช่ LLM) | ใช้งานจริง | `domain/stars.py` · `scope/compute-importance.md` | ✔ |
 | ตรวจคำตอบ | SymPy ตรวจทีละบรรทัด → LLM จำแนกประเภทความผิด → merge rules รวมผล | ใช้งานจริง | `domain/checker.py`, `math/` · `check/` 6 ไฟล์ | ✔ |
 | อ่านลายมือ | vision → LaTeX รายบรรทัด → ผู้ใช้ยืนยันก่อนตรวจทุกครั้ง | ใช้งานจริง | `check/ocr-confirm-card.md`, `check/photo-check-in-room.md` | ✔ |
-| ใบ้ทีละระดับ | hint ladder ก่อนเฉลย | ใช้งานจริง | `domain/hint_ladder.py` | ✔ |
+| ใบ้ทีละระดับ | hint ladder ก่อนเฉลย | ใช้งานจริงในเครื่อง · **30 พ.ย. ทีมเปลี่ยนเป็นอธิบายทันที** (ตั้ง `max_hints_before_solution: 0` + ต่อ stage machine) | `domain/hint_ladder.py` | ⚠ |
 | BKT mastery | อัปเดต mastery หลังทุก attempt ลง DB | ใช้งานจริง (`room_db_state.py` เรียก `record_attempt`) | `domain/bkt.py` · `planner/bkt-mastery.md` | ✔ |
 | Planner, stage machine | เลือกหัวข้อพร้อมเหตุผล · เดิน Probe → Teach → Verify | **มีโมดูล + test แล้ว ยังไม่ต่อเข้าห้องติว** (งาน S5 และเทอม 2) | `domain/planner.py`, `domain/stage_machine.py` | ⚠ |
 | กันเฉลยหลุด | ตรวจว่าคำพูดของ tutor เผยคำตอบก่อนเวลาไหม | **มีโมดูล + test แล้ว (#176) ยังไม่ต่อเข้าห้อง** | `domain/answer_leak.py` | ⚠ |

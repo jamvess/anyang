@@ -73,9 +73,9 @@
   <g font-size="12">
     <text x="318" y="240">ยืนยันขอบเขต</text>
     <text x="450" y="316" text-anchor="middle">ส่งคำตอบ</text>
-    <text x="450" y="356" text-anchor="middle">ผิด · ใบ้ แล้วลองใหม่</text>
-    <text x="592" y="388" text-anchor="end">จบโจทย์ · บันทึก + BKT</text>
-    <text x="450" y="468" text-anchor="middle">สร้างโจทย์ · ตรวจเฉลยด้วย SymPy</text>
+    <text x="450" y="356" text-anchor="middle">ยังไม่จบ · ทำต่อ</text>
+    <text x="592" y="388" text-anchor="end">ตอบแล้ว · บันทึก + BKT</text>
+    <text x="450" y="468" text-anchor="middle">ผิด: โจทย์แบบเดียวกัน · ถูก: ถัดไป · ตรวจเฉลยด้วย SymPy</text>
     <text x="555" y="20" text-anchor="middle">จบการติว (สรุปผลในแชท) หรือออกกลางคัน</text>
     <text x="555" y="44" text-anchor="middle">กลับเข้าห้องติว (ใช้ session เดิมถ้ายังเปิดอยู่)</text>
   </g>

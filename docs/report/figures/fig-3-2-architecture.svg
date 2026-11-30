@@ -31,7 +31,7 @@
   <text x="360" y="166" text-anchor="middle" font-size="12">นำเข้าเอกสาร · ติว · ตรวจคำตอบ</text>
   <rect x="270" y="194" width="180" height="56" fill="#fff" stroke="#333" stroke-width="1.5"/>
   <text x="360" y="215" text-anchor="middle" font-weight="bold">domain</text>
-  <text x="360" y="232" text-anchor="middle" font-size="12">BKT · ดาว · คำใบ้ · เลือกหัวข้อ</text>
+  <text x="360" y="232" text-anchor="middle" font-size="12">BKT · ดาว · ขั้นการสอน · เลือกหัวข้อ</text>
   <text x="360" y="246" text-anchor="middle" font-size="11" fill="#555">ไม่ติดต่อ DB หรือ AI</text>
   <rect x="270" y="270" width="180" height="46" fill="#fff" stroke="#333" stroke-width="1.5"/>
   <text x="360" y="291" text-anchor="middle" font-weight="bold">math</text>
