@@ -7,7 +7,7 @@
 - **ตัวอย่างทำอย่างไร:** THAI2 (3.10) อธิบายแผนภาคการศึกษาที่ 2 ทีละขั้นพร้อมวิธีทดสอบ (manual E2E, usability test 5 คนต่อกลุ่ม, think-aloud, SUS) · ENG มี evaluation plan (metrics, comparisons) และ ablation design
 - **ปรับใช้กับเรา:** ตารางการทดสอบ 3 ระยะแบบ THAI2 (ผู้ทดสอบ · สิ่งที่ให้ทำ · สิ่งที่วัด · เกณฑ์ก่อนไประยะถัดไป) · การวัดผลการเรียนรู้เป็นสมการแบบ ENG · ตารางการ calibrate ค่า [C] ตอบคอมเมนต์ข้อ 1 · ไม่ใช้ SUS (Jam 27 พ.ย.)
 - **ยังไม่มี spec ของการทดสอบ 3 ระยะ:** ไม่มีไฟล์ไหนกำหนดจำนวนผู้ทดสอบ ระยะเวลา หรือเป้าของ normalized gain (fact sheet ❓, 1.2 ตาราง 1.2 ❓) · ตัวเลขเหล่านี้ในร่างเป็นข้อเสนอของผม ติด ❓ ไว้ทุกตัว
-- **ที่มาที่มี:** รูป 1.3 (กลุ่ม 7) · `learning-model.md` §9 · `config/learning.yaml` (วิธี calibrate ของแต่ละค่า [C]) · `ai-orchestration.md` (golden set 100 คำตอบก่อน Beta · Vertex ตั้งแต่ Beta) · `architecture.md` (staging = Alpha · prod = Beta, Pilot) · 1.2 ข้อ 4 (Hake, Feng)
+- **ที่มาที่มี:** รูป 1.2 (กลุ่ม 7) · `learning-model.md` §9 · `config/learning.yaml` (วิธี calibrate ของแต่ละค่า [C]) · `ai-orchestration.md` (golden set 100 คำตอบก่อน Beta · Vertex ตั้งแต่ Beta) · `architecture.md` (staging = Alpha · prod = Beta, Pilot) · 1.2 ข้อ 4 (Hake, Feng)
 
 ---
 ## 5.2 แผนการประเมิน
@@ -45,7 +45,7 @@ $$g = \frac{\text{คะแนนหลัง} - \text{คะแนนก่อ�
 
 | ข้อความ | ที่มา | |
 |---|---|---|
-| 3 ระยะ · ช่วงเวลา ม.ค. ก.พ. มี.ค. | รูป 1.3 (7.2 ม.ค. ❓ · 7.3 ก.พ. ❓ · 7.4 มี.ค. ❓) | ✔ ❓ |
+| 3 ระยะ · ช่วงเวลา ม.ค. ก.พ. มี.ค. | รูป 1.2 (7.2 ม.ค. ❓ · 7.3 ก.พ. ❓ · 7.4 มี.ค. ❓) | ✔ ❓ |
 | จำนวนผู้ทดสอบ · จำนวน session · 2 สัปดาห์ · สัมภาษณ์ | ข้อเสนอของ Claude · Jam ตกลง 30 พ.ย. | ✔ |
 | staging = Alpha · prod = Beta, Pilot | `architecture.md` Environments | ✔ |
 | Vertex ตั้งแต่ Beta | `ai-orchestration.md` "ตั้งแต่ Beta ทุก tier ต้องใช้ provider ที่ไม่นำข้อมูลไป train" · AI-07 | ✔ |
