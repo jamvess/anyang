@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="500" viewBox="0 0 780 500" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="14">
+  <!-- รูปที่ 3.6 ขั้นการสอนของหนึ่งหัวข้อ (stage machine) · ร่าง 1 (Claude, 30 พ.ย. 2569) · ทุกลูกศรตัดสินด้วยโปรแกรม -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="780" height="500" fill="#fff"/>
+
+  <circle cx="40" cy="200" r="7" fill="#333"/>
+
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="90" y="180" width="140" height="40" rx="12"/>
+    <rect x="340" y="180" width="140" height="40" rx="12"/>
+    <rect x="580" y="330" width="140" height="50" rx="12"/>
+    <rect x="580" y="60" width="140" height="40" rx="12" stroke-width="2.5"/>
+    <rect x="580" y="428" width="140" height="50" rx="12"/>
+    <rect x="90" y="60" width="140" height="40" rx="12" stroke-dasharray="6 4"/>
+    <rect x="340" y="330" width="140" height="50" rx="12" stroke-dasharray="6 4"/>
+  </g>
+  <text x="160" y="205" text-anchor="middle" font-weight="bold">Probe</text>
+  <text x="410" y="205" text-anchor="middle" font-weight="bold">Practice</text>
+  <text x="650" y="352" text-anchor="middle" font-weight="bold">Verify</text>
+  <text x="650" y="370" text-anchor="middle" font-size="12" fill="#444">โจทย์ทักษะเดิม</text>
+  <text x="650" y="85" text-anchor="middle" font-weight="bold">Done</text>
+  <text x="650" y="450" text-anchor="middle" font-weight="bold">Park</text>
+  <text x="650" y="468" text-anchor="middle" font-size="12" fill="#444">พักไว้ กลับมาทีหลัง</text>
+  <text x="160" y="85" text-anchor="middle">Teach: สอนพื้นฐาน</text>
+  <text x="410" y="352" text-anchor="middle" font-weight="bold">Teach</text>
+  <text x="410" y="370" text-anchor="middle" font-size="12" fill="#444">ตามประเภทความผิด</text>
+
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M47,200 H88"/>
+    <path d="M40,193 V80 H88"/>
+    <path d="M230,80 H360 V178"/>
+    <path d="M230,200 H338"/>
+    <path d="M180,220 V355 H338"/>
+    <path d="M410,220 V328"/>
+    <path d="M430,180 V150 H460 V178"/>
+    <path d="M480,190 H530 V80 H578"/>
+    <path d="M480,345 H578"/>
+    <path d="M580,368 H482"/>
+    <path d="M650,330 V210 H482"/>
+    <path d="M650,380 V426"/>
+  </g>
+
+  <g font-size="12" fill="#333">
+    <text x="46" y="140">ยังไม่เคยเรียน</text>
+    <text x="284" y="193" text-anchor="middle">ถูก (ทำเอง)</text>
+    <text x="186" y="290">ผิด</text>
+    <text x="416" y="280">ผิด</text>
+    <text x="445" y="143" text-anchor="middle">ถูก · ทักษะถัดไป ยากขึ้น</text>
+    <text x="536" y="130">ผ่านเกณฑ์ (หัวข้อ 3.7)</text>
+    <text x="529" y="338" text-anchor="middle">ให้โจทย์</text>
+    <text x="531" y="386" text-anchor="middle">ผิด · มุมใหม่</text>
+    <text x="658" y="270">ถูก (ทำเอง)</text>
+    <text x="658" y="408">ผิดติดกัน 3 ครั้ง</text>
+  </g>
+
+  <g font-size="12" fill="#444">
+    <text x="30" y="440">Park อีกทาง: ทักษะเดียวกันครบ 10 ข้อในวันเดียว</text>
+    <text x="30" y="458">กล่องเส้นประ: Teach ไม่ใช่สถานะที่ค้าง สอนแล้วให้โจทย์ในรอบเดียวกัน</text>
+  </g>
+</svg>
