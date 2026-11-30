@@ -3,15 +3,15 @@
 | | |
 |---|---|
 | Area | platform (บัญชี · flow 2.7 ชื่อเล่น user) |
-| Requirements | UM-08, UM-09, TM-13 (หัวห้องและคำทัก), SA-06 |
+| Requirements | UM-08, UM-09, TM-13 (`Room.user_name` และคำทัก), SA-06 |
 | Owner | Junior |
 | Reviewer | Junior · May (รูปร่าง API ของหน้าตั้งค่า) · Jam (`prompt_user_name` ที่ prompt จะใช้) |
-| Status | approved (Junior 2026-11-28 · §10 ตัดสินแล้ว · 2026-11-29 Junior: ข้อความไทยของ `422` ชื่อ §2.3 ข้อ 1b, AC-5b) |
+| Status | approved (Junior 2026-11-28 · §10 ตัดสินแล้ว · 2026-11-29 Junior: ข้อความไทยของ `422` ชื่อ §2.3 ข้อ 1b, AC-5b · 2026-11-30 Junior: ชื่อแสดงที่ไหนในหน้าเว็บ §10 ข้อ 4) |
 | Related system spec | `api.md` v1.24 `Profile`, `PUT /me/profile`, รอตัดสิน v1.12 ข้อ 1 และ 8 · `ai-orchestration.md` §2.2.3 layer 2, §2.7 ข้อ 5 (ตรวจ whitelist ซ้ำตอนประกอบ prompt) · `data-model.md` RLS ของตารางส่วนตัว · `0001_init.sql` `profiles`, policy `owner_rows`, `handle_new_user` · `api-auth.md` §2.5 (`get_user_db`) · `config/ai.yaml` `guards.max_persona_text_chars` · `specs/features/tutor/room-sessions-db.md` §2 ข้อ 5 (`Room`), ข้อ 8 (คำทัก), AC-11 · `specs/features/exam-prep/create-exam-prep.md` §2 ข้อ 1 (ตารางเลือกทางตาม token), ข้อ 5 (`db_unavailable`) |
 
 ## 1. Context
 
-advisor ขอ (เป้าข้อ 2) ให้ติวเตอร์เรียกผู้ใช้ด้วยชื่อแทน "คุณ" และให้ผู้ใช้ตั้งชื่อเองได้ · ตอนนี้ `profiles.nickname` มีแล้ว และหัวห้องกับคำทักของห้องติวอ่านค่านี้อยู่แล้ว (`room-sessions-db.md` AC-11) แต่ไม่มีทางตั้งค่า: `GET`/`PUT /me/profile` เป็น stub และบัญชี email + password ของ demo ได้ `nickname = null` จึงถูกเรียกว่า "คุณ" เสมอ · feature นี้ทำ `GET /me/profile` ให้อ่าน DB จริง และเพิ่ม `PATCH /me/profile` ที่ส่งเฉพาะ field ที่จะแก้ (Junior ตัดสิน 2026-11-28: endpoint เดียวสำหรับหน้าตั้งค่า เพราะ advisor จะขอตั้งภาษาด้วยทีหลัง) · พร้อมฟังก์ชัน `prompt_user_name()` ที่ code ใช้ส่งชื่อเข้า prompt (Jam ต่อเข้า prompt ใน PR ถัดไป) · หน้าตั้งค่าของ May เรียกใช้
+advisor ขอ (เป้าข้อ 2) ให้ติวเตอร์เรียกผู้ใช้ด้วยชื่อแทน "คุณ" และให้ผู้ใช้ตั้งชื่อเองได้ · ตอนนี้ `profiles.nickname` มีแล้ว และ `Room.user_name` กับคำทักของห้องติวอ่านค่านี้อยู่แล้ว (`room-sessions-db.md` AC-11 · หน้าเว็บแสดง `Room.user_name` เป็นป้ายชื่อในกล่องข้อความของผู้ใช้ ส่วนหัวห้องแสดงชื่อการเตรียมสอบ `prep_name` · §10 ข้อ 4) แต่ไม่มีทางตั้งค่า: `GET`/`PUT /me/profile` เป็น stub และบัญชี email + password ของ demo ได้ `nickname = null` จึงถูกเรียกว่า "คุณ" เสมอ · feature นี้ทำ `GET /me/profile` ให้อ่าน DB จริง และเพิ่ม `PATCH /me/profile` ที่ส่งเฉพาะ field ที่จะแก้ (Junior ตัดสิน 2026-11-28: endpoint เดียวสำหรับหน้าตั้งค่า เพราะ advisor จะขอตั้งภาษาด้วยทีหลัง) · พร้อมฟังก์ชัน `prompt_user_name()` ที่ code ใช้ส่งชื่อเข้า prompt (Jam ต่อเข้า prompt ใน PR ถัดไป) · หน้าตั้งค่าของ May เรียกใช้
 
 ## 2. Behavior
 
@@ -89,7 +89,7 @@ advisor ขอ (เป้าข้อ 2) ให้ติวเตอร์เร
 - **AC-8 (UM-09)** Given A มี `education_level = 'university'` และ `explain_language = 'en'` When `PATCH` `{nickname: "ปาล์ม"}` Then สองค่านั้นใน DB และใน response ไม่เปลี่ยน
 - **AC-9 (UM-08)** Given A ยังไม่มี `tutor_profiles` / มี tutor แต่ไม่มี buddy / มีทั้งคู่และ `education_level` null / มีทั้งคู่และ `education_level` ไม่ null When `GET` Then `setup_step` = `crew` / `crew` / `profile` / `done` · `auto_read = false` ทุกกรณี
 - **AC-10 (UM-09 · decision 4)** Given `profiles.nickname` ของ A ใน DB เป็น `"Mary-Jane O'Neil"` (มาจาก trigger) When `GET` Then `nickname = "Mary-Jane O'Neil"` ตามที่เก็บ
-- **AC-11 (TM-13)** Given A `PATCH` ชื่อ "ปาล์ม" When `POST /sessions` ครั้งถัดไป Then `Room.user_name = "ปาล์ม"` และข้อความทักแรกขึ้นด้วย `hello_named` ที่เติม "ปาล์ม" · Given A ลบชื่อ When `POST /sessions` Then `user_name = "คุณ"` และใช้ `hello_anonymous` · ข้อความทักของ session ก่อนหน้าใน `messages` ไม่เปลี่ยน
+- **AC-11 (TM-13)** Given A `PATCH` ชื่อ "ปาล์ม" When `POST /sessions` ครั้งถัดไป Then `Room.user_name = "ปาล์ม"` และข้อความทักแรกขึ้นด้วย `hello_named` ที่เติม "ปาล์ม" · Given A ลบชื่อ When `POST /sessions` Then `user_name = "คุณ"` และใช้ `hello_anonymous` · ข้อความทักของ session ก่อนหน้าใน `messages` ไม่เปลี่ยน · หน้าเว็บไม่เปลี่ยน: `user_name` เป็นป้ายชื่อในกล่องข้อความของผู้ใช้ (`MessageList.tsx`) · หัวห้องแสดง `prep_name` (`room-http.md` AC-1) · `hello_named` ใช้เฉพาะห้องที่ไม่มีหัวข้อ หรือเป็น fallback เมื่อ `open_session` ล้มก่อน token แรก (§10 ข้อ 4)
 - **AC-12 (ai-orchestration §2.7 ข้อ 5)** `prompt_user_name`: `"ปาล์ม"` → `"ปาล์ม"` · `"  ปาล์ม "` → `"ปาล์ม"` · `None`, `""`, `"   "` → `None` · `"x</persona_data>"`, `"Mary-Jane"`, ยาว `max + 1` → `None` · ยาว `max` → คืนค่า
 - **AC-no-row (UM-09)** Given ผู้ใช้ A login แล้วแต่ไม่มีแถว `profiles` (ลบด้วย service role ใน test) When `GET` หรือ `PATCH` `{nickname: "ปาล์ม"}` Then `404 not_found` · ไม่มีแถวใหม่ใน `profiles`
 - **AC-stub (UM-09)** Given `AUTH_REQUIRED=false` ไม่มี token When `GET` Then fixture เดิม + `X-Stub: true` · When `PATCH` `{nickname: "นนท์"}` Then fixture ที่ `nickname = "นนท์"` + `X-Stub: true` · `PATCH` ที่ผิดกฎ §2.3 → `422` เหมือนทาง DB · ไม่แตะ DB
@@ -132,11 +132,12 @@ advisor ขอ (เป้าข้อ 2) ให้ติวเตอร์เร
 
 ## 10. Open questions
 
-ตัดสินแล้วทั้งหมด (Junior 2026-11-28):
+ตัดสินแล้วทั้งหมด (Junior 2026-11-28 · ข้อ 4 2026-11-30):
 
 1. ~~body `{}`~~ → `422 validation_error` (§2.3 ข้อ 1 · AC-7b)
 2. ~~ไม่มีแถว `profiles`~~ → `404 not_found` · ไม่สร้างแถวเอง (§2.2 ข้อ 1, §2.3 ข้อ 2 · AC-no-row)
 3. ~~`explain_language` ใน DB ไม่อยู่ใน enum~~ → นอก scope · ปิดพร้อมงานตั้งภาษา (api.md รอตัดสินข้อ 2 · migration เพิ่ม check)
+4. ~~"หัวห้อง" ใน TM-13 / AC-11 หมายถึงอะไรในหน้าเว็บ~~ → **Junior 2026-11-30:** แก้ spec ให้ตรงกับ UI จริง · ชื่อแสดงเป็นป้ายชื่อในกล่องข้อความของผู้ใช้ · หัวห้องแสดงชื่อการเตรียมสอบ · ไม่มีงานเพิ่มของ May · สิ่งที่ advisor ขอคือ**ติวเตอร์เรียกผู้ใช้ด้วยชื่อ** ซึ่งเป็น `open_session` v3 ของ Jam (§9 · ทำก่อน prompt ตัวอื่น เพราะห้องที่มีหัวข้อทักด้วย `open_session` ไม่ใช่ template `hello_named`)
 
 ## 11. Spec changes needed
 

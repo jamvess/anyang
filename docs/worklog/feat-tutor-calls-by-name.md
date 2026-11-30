@@ -28,12 +28,18 @@
 ## Definition of done
 
 - ผู้ใช้ที่มี token อ่านและตั้งชื่อที่ให้ติวเตอร์เรียกได้ · ค่าที่ไม่ผ่านกฎได้ `422 validation_error` · ลบชื่อแล้วกลับเป็น "คุณ"
-- หัวห้องและคำทักของ session ใหม่ใช้ชื่อที่ตั้ง (TM-13 AC-11 เดิมยังผ่าน)
+- `Room.user_name` (ป้ายชื่อในกล่องข้อความของผู้ใช้) และคำทัก template ของ session ใหม่ใช้ชื่อที่ตั้ง (TM-13 AC-11 เดิมยังผ่าน)
 - isolation test ของ `profiles` ผ่าน (SA-06)
 - api.md อัปเดต · CI ผ่าน · `/code-review` แล้ว
 - PR บอกชัดว่า Jam ต้องแก้ prompt อะไร และ May ต้องทำอะไรในหน้าตั้งค่า
 
+## Done (30 พ.ย.)
+
+- spec AC-11 / §10 ข้อ 4 ตรงกับ UI จริง · Junior review `tests/unit/test_profile_nickname_message.py` แล้ว (ok) · 80 passed
+
 ## Decisions
+
+- 2026-11-30 · Junior: AC-11 "หัวห้อง" → แก้ spec ให้ตรงกับ UI จริง (ชื่ออยู่ที่ป้ายชื่อในกล่องข้อความของผู้ใช้ · หัวห้องแสดง `prep_name`) · ไม่มีงานเพิ่มของ May · ที่ advisor ขอ (ติวเตอร์เรียกชื่อ) คือ `open_session` v3 ของ Jam · spec §10 ข้อ 4
 
 - 2026-11-28 · ภาษาที่ใช้อธิบาย (`explain_language`) ไม่อยู่ใน scope · Junior สั่ง
 - 2026-11-28 · Junior: `PATCH /me/profile` ส่งบาง field (ไม่ใช่ endpoint แยก) เพราะจะเพิ่มภาษาทีหลัง · `nickname` ใช้กฎ persona + ตัดช่องว่าง · ว่าง/null → null → "คุณ" · `GET` คืนชื่อดิบจาก Google แต่ `prompt_user_name()` กรองก่อนเข้า prompt
@@ -58,7 +64,7 @@
 
 ## Next step
 
-Junior `/work-done` ใน worktree `C:\Users\Junior\projects\anyang-name`: review `tests/unit/test_profile_nickname_message.py` ก่อน · ตัดสินคำว่า "หัวห้อง" ใน AC-11 (แก้ spec ว่าเป็นป้ายชื่อในกล่องข้อความ หรือให้ May แสดงชื่อที่หัวห้อง) · ส่งข้อความกลุ่ม (api.md shared + handoff Jam `open_session` v3 ก่อน, May #182) · `/code-review` · **ถาม Junior ก่อน merge**
+`/work-done`: ส่งข้อความกลุ่ม (api.md v1.25 shared · Jam `open_session` v3 ก่อน · May ไม่มีงานหัวห้องเพิ่ม) · `/code-review` · **ถาม Junior ก่อน merge #181**
 
 ## Waiting on
 
