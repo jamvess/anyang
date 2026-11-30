@@ -69,6 +69,7 @@ PoC คือการลองทำส่วนที่ยากที่ส�
 - **Metrics:** RPM / TPM / RPD จากหน้า Rate Limit ของ AI Studio · call ต่อ session · อัตรา 429 (แยกต่อนาที / ต่อวัน) และ 503 ต่อ attempt · latency p50 / p95 ต่อ purpose · คุณภาพของ flash-lite: schema retry และ schema fail ต่อ purpose, สัดส่วนโจทย์จาก `generate_problem` ที่ SymPy parse ได้ · session/วัน = RPD ÷ call ต่อ session · session พร้อมกันที่ไม่ชน RPM
 - **ผ่านเมื่อ:** ได้ตัวเลขครบตาม Metrics และตอบได้ว่า "พอ / ไม่พอ" สำหรับ (ก) dev ของทีม ≥ 5 session/วัน [C] (ข) demo กับเพื่อน 1 กลุ่ม ≥ 30 session/วัน [C] (ค) ผู้ใช้ห้องติวพร้อมกันได้กี่คนโดยไม่โดน 429 (คิดจาก RPM / TPM และยืนยันด้วยรอบ burst) · model ที่นับว่า "พอ" ต้องไม่มี schema fail ที่ทำให้ห้องไม่มีโจทย์
 - **ไม่ทดสอบ:** ingestion ทั้ง pipeline (`merge_topics` ใช้ token มาก) · embedding · คุณภาพการสอนเทียบกับ Vertex (ต้องใช้ golden set ของ Jam)
+- **ผล (28 พ.ย. · `specs/poc/reports/P9-lite.md`):** **พอแค่ dev ของคนเดียว** · flash-lite 15 RPM · 250K TPM · 500 RPD · `gemini-3.5-flash` ถูกนับเป็น 3.6 Flash 20 RPD · (ก) dev ≥ 5 session/วัน PASS กับ flash-lite (~23 session 3 โจทย์ · ~7 session 10 โจทย์) · (ข) demo ≥ 30 session/วัน FAIL · (ค) ผู้ใช้ 1 คนไม่โดน 429 · 3 คนพร้อมกัน 429 33% · **Vertex คงเป็นทางหลักของ staging, demo และ Beta** · comment ใน `config/ai.yaml` ส่งต่อ Jam
 
 ## P8-lite · SDD/TDD ด้วย Claude Code · ทั้งทีม · S4
 

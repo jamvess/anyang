@@ -205,6 +205,8 @@
 - [x] ⭐ ก่อนอัดวิดีโอ · `POST /materials/{id}/retry` ใช้งานจริง ให้ไฟล์ที่ "ลองใหม่ได้" ลองใหม่ได้จริง (UC-02 E5 · CM-07 · ไฟล์ค้างไม่มีทางไปต่อ 3 ครั้งในการซ้อม journey)
   - 19 พ.ย. (PR #171 · `specs/features/exam-prep/material-retry.md`): ทางจริงด้วย JWT · `failed` → `uploaded`/`confirmed` แบบมีเงื่อนไข (กดซ้ำ → `409 not_failed`) · เริ่ม classify/ingest ใหม่เบื้องหลังใต้ `ai_call_context` · `api.md` v1.23 · ลองกับ API จริง: `sheet-04.pdf` → `classified` ใน 11 s · `ai_calls` มี tenant + user · ปุ่มในแถว S10/S11 + AC-19 ของ `upload-page.md` เป็นงานของ May
   - 19 พ.ย. (PR #170): `classify_material` `max_tokens` 300 → 1000 (`config/ai.yaml` 1.25 · ข้อสอบสแกน `midterm-2559-1.pdf` ถูกตัดที่ 284/300)
+- [x] เป้าข้อ 9 ของ advisor · P9-lite: โควตา free tier ของ Google AI Studio พอสำหรับแอปไหม
+  - 30 พ.ย. (PR #180 · `specs/poc/reports/P9-lite.md`): พอแค่ dev ของคนเดียวกับ `gemini-3.5-flash-lite` (15 RPM · 500 RPD · ~7–23 session/วัน) · demo และผู้ใช้พร้อมกันไม่พอ · Vertex คงเดิม · `architecture.md` v1.4 · `setup.md` แถว `GEMINI_API_KEY` · **Jam:** comment free tier ที่ `provider:` ใน `config/ai.yaml` (ร่างใน #180) + schema error 23% ของ `generate_problem` บน flash-lite
 
 ### S5 · 30 พ.ย.–11 ธ.ค.
 
