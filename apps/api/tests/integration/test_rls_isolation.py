@@ -274,3 +274,29 @@ def test_SA06_profiles_isolated(admin: Client, users: tuple[TenantUser, TenantUs
 
     row = admin.table("profiles").select("nickname").eq("user_id", b.user_id).single().execute()
     assert row.data["nickname"] == "บี"
+
+
+def test_SA06_planner_decisions_isolated(
+    admin: Client, users: tuple[TenantUser, TenantUser]
+) -> None:
+    """planner-db.md AC-tenant: A sees only its own decisions, never B's (needs 0010)."""
+    a, b = users
+
+    def row(user: TenantUser) -> dict:
+        return {
+            "tenant_id": user.tenant_id,
+            "user_id": user.user_id,
+            "session_id": user.rows["tutor_sessions"],
+            "exam_prep_id": user.rows["exam_preps"],
+            "mode": "normal",
+            "reason_code": "next_in_order",
+            "decision": {},
+            "inputs": {},
+        }
+
+    own_id = admin.table("planner_decisions").insert(row(a)).execute().data[0]["id"]
+    other_id = admin.table("planner_decisions").insert(row(b)).execute().data[0]["id"]
+
+    visible = {r["id"] for r in a.client.table("planner_decisions").select("id").execute().data}
+    assert own_id in visible
+    assert other_id not in visible

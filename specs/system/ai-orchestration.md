@@ -1,6 +1,6 @@
-# AI Orchestration Design (v1.9)
+# AI Orchestration Design (v1.10)
 
-ฉบับ markdown สำหรับ repo ของเอกสาร AI Orchestration Design v1.0 (30 ก.ย. 2569) พร้อมการแก้ v1.1: เกณฑ์ mastery 0.95, ระดับอ่อน 0.5, ความพร้อม = Σ(r × mastery) ÷ Σr, spaced review ตาม Cepeda/SM-2, เพดาน 10 ข้อ/skill/วัน, จำนวนข้อต่อ skill จำลองจาก BKT, circuit breaker ตาม Resilience4j · v1.2 (26 ต.ค. 2569): ระดับเป้าตามดาวและ mode + เพดาน mastery ตามระดับยากสุดที่ทำถูกเอง (learning-model.md §4) · v1.3 (28 ต.ค. 2569): §2.4.3 กฎเทียบรายบรรทัดของ SymPy service (`specs/features/check/sympy-service.md`) · v1.4 (31 ต.ค. 2569): ผล PoC P1 P2 P3 ใน §2.3.3, §2.3.7 (A2b แทน A2 สำหรับ PDF สแกน), §2.10 (model ของแต่ละ tier) และ §3.6 · v1.5 (31 ต.ค. 2569): ผล P3a บน Vertex ใน §2.3.7, §2.10, §3.6 (tier main, small · prompt A5/A6 v2) · v1.6 (31 ต.ค. 2569): §2.11 call ที่ไม่มี tenant ลงแค่ log (`ai-calls-log.md`) · v1.8 (9 พ.ย. 2569): purpose `open_session` (main) และ `typed_answer` (small · ชั่วคราวแทน `route_intent` + `normalize_math`) · `tutor_reply` v2 รู้โจทย์และบทสนทนา (`demo-room.md`) · v1.7 (8 พ.ย. 2569): purpose `explain_check` (tier main) ใน §2.2 ตาราง call ต่อ turn, §2.10 และตาราง purpose (`photo-check-in-room.md`) · v1.9 (22 พ.ย. 2569): §2.7 persona จากคำบรรยาย (preset ตั้งต้น · `voice_id` จาก preset · preview ไม่เห็นคำบรรยาย) และ §2.10 fallback ของ persona (`persona-extract.md`)
+ฉบับ markdown สำหรับ repo ของเอกสาร AI Orchestration Design v1.0 (30 ก.ย. 2569) พร้อมการแก้ v1.1: เกณฑ์ mastery 0.95, ระดับอ่อน 0.5, ความพร้อม = Σ(r × mastery) ÷ Σr, spaced review ตาม Cepeda/SM-2, เพดาน 10 ข้อ/skill/วัน, จำนวนข้อต่อ skill จำลองจาก BKT, circuit breaker ตาม Resilience4j · v1.2 (26 ต.ค. 2569): ระดับเป้าตามดาวและ mode + เพดาน mastery ตามระดับยากสุดที่ทำถูกเอง (learning-model.md §4) · v1.3 (28 ต.ค. 2569): §2.4.3 กฎเทียบรายบรรทัดของ SymPy service (`specs/features/check/sympy-service.md`) · v1.4 (31 ต.ค. 2569): ผล PoC P1 P2 P3 ใน §2.3.3, §2.3.7 (A2b แทน A2 สำหรับ PDF สแกน), §2.10 (model ของแต่ละ tier) และ §3.6 · v1.5 (31 ต.ค. 2569): ผล P3a บน Vertex ใน §2.3.7, §2.10, §3.6 (tier main, small · prompt A5/A6 v2) · v1.6 (31 ต.ค. 2569): §2.11 call ที่ไม่มี tenant ลงแค่ log (`ai-calls-log.md`) · v1.8 (9 พ.ย. 2569): purpose `open_session` (main) และ `typed_answer` (small · ชั่วคราวแทน `route_intent` + `normalize_math`) · `tutor_reply` v2 รู้โจทย์และบทสนทนา (`demo-room.md`) · v1.7 (8 พ.ย. 2569): purpose `explain_check` (tier main) ใน §2.2 ตาราง call ต่อ turn, §2.10 และตาราง purpose (`photo-check-in-room.md`) · v1.9 (22 พ.ย. 2569): §2.7 persona จากคำบรรยาย (preset ตั้งต้น · `voice_id` จาก preset · preview ไม่เห็นคำบรรยาย) และ §2.10 fallback ของ persona (`persona-extract.md`) · v1.10 (30 พ.ย. 2569 · Junior · บอก Jam): §2.5.7 และ §3.2 `planner_decisions` มี `exam_prep_id`, `user_id` · อ่านได้เฉพาะเจ้าของ · `previous_mode` จากแถวล่าสุดของ prep (`planner-db.md`)
 
 **ตัวเลขทุกตัวในเอกสารนี้เป็นค่าอธิบาย ค่าจริงที่โค้ดใช้อยู่ใน `config/learning.yaml` และ `config/ai.yaml` ที่มาของแต่ละตัวอยู่ใน `learning-model.md`**
 
@@ -586,7 +586,7 @@ Output ที่เก็บลง `attempts` และส่ง SSE `verdict` �
 
 - `exam_preps.daily_minutes` (nullable), `user_stats.avg_minutes_per_problem`
 - `topic_progress.review_step`, `next_review_at`, `parked_reason`, `parked_at`
-- `planner_decisions` (session_id, mode, decision, reason_code, inputs jsonb) ใช้ debug และตอบคำถามว่า "ทำไมระบบเลือกแบบนี้"
+- `planner_decisions` (session_id, exam_prep_id, user_id, mode, decision, reason_code, inputs jsonb) ใช้ debug และตอบคำถามว่า "ทำไมระบบเลือกแบบนี้" · 1 แถวต่อการเรียก planner · อ่านได้เฉพาะเจ้าของ (inputs มี mastery) · เขียนแล้วไม่แก้ · mode ครั้งก่อน (`previous_mode` · บอกผู้ใช้เมื่อ mode เปลี่ยน §2.5.2) = `mode` ของแถวล่าสุดของ prep · `tutor_sessions.mode` เป็นข้อมูลอย่างเดียว (`specs/features/planner/planner-db.md`)
 
 1. นาทีต่อวัน: ถามแบบ optional ใน S08 และเรียนรู้จากการใช้งานจริง
 2. เกณฑ์ ratio 0.8 / 1.2 / ≤ 3 วัน (`planner.tight_ratio`, `planner.triage_ratio`, `planner.triage_days_left`) เป็นค่าเริ่มต้น ปรับตอน pilot
@@ -848,7 +848,7 @@ Auto-read: client ขอ TTS ทีละประโยคที่ stream จ�
 | `attempts` | ดู 2.2.6 | 2.4 |
 | `topic_progress` | ดู 2.2.6 | 2.2, 2.5 |
 | `user_stats` | user_id, avg_minutes_per_problem | 2.5 |
-| `planner_decisions` | session_id, mode, decision, reason_code, inputs | 2.5 |
+| `planner_decisions` | session_id, exam_prep_id, user_id, mode, decision, reason_code, inputs | 2.5 |
 | `buddy_events` | session_id, topic_id, role, trigger, seed, message_id | 2.1 |
 | `checker_disagreements` | attempt_id, sympy_result, llm_result | 2.4 |
 | `golden_answers` | image_path, lines, label_verdict, label_error_type, label_line · **เทอม 2** (เก็บเคส dispute ตาม 2.4.7) ยังไม่อยู่ใน migration · v1 เก็บ golden set เป็นไฟล์ใน `evals/` | 2.4, 2.11 |
