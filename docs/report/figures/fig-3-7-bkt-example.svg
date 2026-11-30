@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="470" viewBox="0 0 820 470" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="13">
+  <!-- รูปที่ 3.7 ตัวอย่างค่าความเข้าใจของหัวข้อ 3 ดาวตาม BKT และหลังเพดาน · ร่าง 1 (Claude, 30 พ.ย. 2569)
+       ค่าคำนวณด้วย app/domain/bkt.py กับ config/learning.yaml ปัจจุบัน (p_init 0.3, p_transit 0.15, p_guess 0.2, p_slip 0.1, ระดับเป้า 3) -->
+  <rect width="820" height="470" fill="#fff"/>
+
+  <!-- grid + axis -->
+  <g stroke="#e2e2e2" stroke-width="1">
+    <line x1="80" y1="40" x2="680" y2="40"/>
+    <line x1="80" y1="115" x2="680" y2="115"/>
+    <line x1="80" y1="190" x2="680" y2="190"/>
+    <line x1="80" y1="265" x2="680" y2="265"/>
+  </g>
+  <line x1="80" y1="340" x2="680" y2="340" stroke="#888" stroke-width="1"/>
+  <g font-size="12" fill="#555" text-anchor="end">
+    <text x="70" y="44">1.0</text>
+    <text x="70" y="119">0.75</text>
+    <text x="70" y="194">0.5</text>
+    <text x="70" y="269">0.25</text>
+    <text x="70" y="344">0</text>
+  </g>
+  <text x="22" y="190" font-size="12" fill="#555" text-anchor="middle" transform="rotate(-90 22 190)">ค่าความเข้าใจ</text>
+
+  <!-- pass threshold -->
+  <line x1="80" y1="55" x2="680" y2="55" stroke="#555" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="688" y="59" font-size="12" fill="#333">เกณฑ์ผ่าน 0.95</text>
+  <text x="688" y="194" font-size="12" fill="#333">ขอบ "อ่อน" 0.5</text>
+
+  <!-- series: mastery_eff (dashed) -->
+  <polyline points="180,190 280,190 380,190 480,190 580,122.5 680,41" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="7 5"/>
+  <g fill="#fff" stroke="#333" stroke-width="2">
+    <rect x="176" y="186" width="8" height="8"/>
+    <rect x="276" y="186" width="8" height="8"/>
+    <rect x="376" y="186" width="8" height="8"/>
+    <rect x="476" y="186" width="8" height="8"/>
+    <rect x="576" y="118.5" width="8" height="8"/>
+  </g>
+
+  <!-- series: raw BKT mastery (solid) -->
+  <polyline points="80,250 180,127.1 280,61.2 380,44.3 480,66.3 580,45.3 680,41" fill="none" stroke="#111" stroke-width="2"/>
+  <g fill="#111" stroke="#fff" stroke-width="2">
+    <circle cx="80" cy="250" r="5"/>
+    <circle cx="180" cy="127.1" r="5"/>
+    <circle cx="280" cy="61.2" r="5"/>
+    <circle cx="380" cy="44.3" r="5"/>
+    <circle cx="480" cy="66.3" r="5"/>
+    <circle cx="580" cy="45.3" r="5"/>
+    <circle cx="680" cy="41" r="5"/>
+  </g>
+
+  <!-- selective value labels -->
+  <g font-size="12" fill="#333">
+    <text x="92" y="240">0.30</text>
+    <text x="188" y="146">0.71</text>
+    <text x="388" y="36">0.99</text>
+    <text x="488" y="85">0.91</text>
+    <text x="588" y="140">0.725</text>
+    <text x="676" y="30" text-anchor="end">ผ่าน 0.997</text>
+  </g>
+
+  <!-- direct series labels -->
+  <text x="300" y="98" font-size="13" fill="#111">ค่าจาก BKT</text>
+  <text x="200" y="214" font-size="13" fill="#111">ค่าหลังเพดานตามความยาก (ใช้ตัดสินระดับและผ่าน)</text>
+
+  <!-- x labels -->
+  <g font-size="12" fill="#333" text-anchor="middle">
+    <text x="80" y="360">เริ่ม</text>
+    <text x="180" y="360">ข้อ 1</text><text x="180" y="376">ง่าย ✓</text>
+    <text x="280" y="360">ข้อ 2</text><text x="280" y="376">ง่าย ✓</text>
+    <text x="380" y="360">ข้อ 3</text><text x="380" y="376">ง่าย ✓</text>
+    <text x="480" y="360">ข้อ 4</text><text x="480" y="376">กลาง ✗</text>
+    <text x="580" y="360">ข้อ 5</text><text x="580" y="376">กลาง ✓</text>
+    <text x="680" y="360">ข้อ 6</text><text x="680" y="376">ยาก ✓</text>
+  </g>
+  <text x="380" y="400" font-size="12" fill="#555" text-anchor="middle">คำตอบที่ทำเองตามลำดับ (ความยากของโจทย์ · ✓ ถูก ✗ ผิด)</text>
+
+  <!-- legend -->
+  <g font-size="12" fill="#333">
+    <line x1="150" y1="440" x2="190" y2="440" stroke="#111" stroke-width="2"/>
+    <circle cx="170" cy="440" r="5" fill="#111" stroke="#fff" stroke-width="2"/>
+    <text x="198" y="444">ค่าจาก BKT (สมการที่ 2.1–2.3)</text>
+    <line x1="420" y1="440" x2="460" y2="440" stroke="#333" stroke-width="2" stroke-dasharray="7 5"/>
+    <rect x="436" y="436" width="8" height="8" fill="#fff" stroke="#333" stroke-width="2"/>
+    <text x="468" y="444">ค่าหลังเพดาน (mastery_eff)</text>
+  </g>
+</svg>
