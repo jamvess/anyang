@@ -27,7 +27,7 @@
 | ต้นทุนต่อโจทย์ (flash-lite · n = 10 โจทย์) | มีตัวเลข | **6.5 request · 8.7K token in · 0.85K out** (รวม retry) · session 3 โจทย์ + chat 2 = 21 request | **PASS** |
 | (ก) dev ของทีม ≥ 5 session/วัน [C] | ≥ 5 | flash-lite: 500 ÷ 21 ≈ **23** session 3 โจทย์ · 500 ÷ 68 ≈ **7** session 10 โจทย์ · 3.6 Flash: 20 ÷ 21 < **1** | flash-lite **PASS** · Flash **FAIL** |
 | (ข) demo กับเพื่อน 1 กลุ่ม ≥ 30 session/วัน [C] | ≥ 30 | สูงสุด 23 (3 โจทย์) · 7 (10 โจทย์) | **FAIL** |
-| (ค) ผู้ใช้พร้อมกันโดยไม่โดน 429 | ยืนยันด้วย burst | ผู้ใช้ 1 คนแบบคนจริง (think 30 s) peak **12 request/นาที** ใน 15 RPM · 0 ครั้ง 429 · ผู้ใช้ 1 คนยิงต่อกันชน RPM ที่ request 16 · **ผู้ใช้ 3 คน: 429 39/118 (33%) ต่อนาทีทั้งหมด · จบ 1/40 session** · token ~16K/นาที ไกลจาก 250K → ตัวจำกัดคือ RPM | **1 คน** |
+| (ค) ผู้ใช้พร้อมกันโดยไม่โดน 429 | ยืนยันด้วย burst | ผู้ใช้ 1 คนแบบคนจริง (think 30 s) peak **12 request/นาที** ใน 15 RPM · 0 ครั้ง 429 · ผู้ใช้ 1 คนยิงต่อกันชน RPM ที่ request 16 · **ผู้ใช้ 3 คน (session 0–5 ที่รันพร้อมกันจริง): 429 5/84 (6%) ต่อนาทีทั้งหมด · 5 จาก 6 session ถูกหยุดด้วย 429** (แก้ 30 พ.ย. · เดิมเขียน 39/118 = 33% และจบ 1/40 ซึ่งนับ session 6–39 ที่สคริปต์เริ่มต่อกันภายใน 2.5 s หลังชน RPM: 34 ครั้งเป็น 429 ของสคริปต์ ไม่ใช่ของผู้ใช้ · §6) · token ~16K/นาที ไกลจาก 250K → ตัวจำกัดคือ RPM | **1 คน** |
 | คุณภาพ: ห้องต้องไม่ไม่มีโจทย์เพราะ schema fail | ไม่มี | session 10 โจทย์: `generate_problem` schema error 3/13 call (23%) หลัง retry แต่ได้โจทย์ครบ 10 · SymPy ยืนยันทุกข้อ · `check_answer` ไม่มี schema error | **PASS** (เสีย request เพิ่ม) |
 | latency flash-lite | (ดูประกอบ) | call p50 0.9 s · `tutor_reply` TTFT p95 1.0 s · `explain_check` TTFT p95 2.4 s · 503 "high demand" 2 ครั้งใน ~230 request | — |
 | ingestion 1 วิชา (ประมาณ) | ดูประกอบ | ~17 generate request · input สูงสุด 46K/call · flash-lite: 3% ของ RPD แต่ P3 ตัด flash-lite ออกจาก A5/A6 เพราะคุณภาพ · 3.6 Flash: 17/20 RPD = 1 วิชา/วันไม่เหลือให้ติว · embedding: 116 chunk แต่ token ต่อ call สูงสุด 45.7K > 30K TPM → ต้องกระจายเกิน 1 นาที | **ไม่พอ** (คุณภาพ / RPD) |
@@ -45,6 +45,8 @@
 - [x] (30 พ.ย.) `specs/poc/README.md` P9-lite: ติ๊กว่าเสร็จ + ลิงก์ report นี้
 
 ## 6. ความเสี่ยงที่เหลือ
+
+- **ข้อจำกัดของ `load.py` (self-review #180 · 30 พ.ย. · ไม่แก้สคริปต์ Junior ตัดสิน · ผลที่ commit มาจากสคริปต์นี้):** session ที่ถูกหยุดด้วย 429 ต่อนาที → สคริปต์เริ่ม batch ถัดไปทันทีไม่รอนาทีถัดไป (เหตุที่ตัวเลข (ค) เดิมผิด · ตัวเลขใหม่ใช้แค่ session 0–5) · `--concurrency` เป็น batch ไม่ใช่ N คนตลอด (session ที่หยุดก่อนทำให้คนพร้อมกันน้อยลง จึงอาจต่ำกว่าภาระจริงของ 3 คน) · attempt ที่ timeout ไม่ถูกนับ (นับ request ต่ำ) · ถ้าโจทย์แรกสร้างไม่ได้ session ไม่ส่ง `open_session` · session ที่ไม่ได้โจทย์เลยหรือเจอ circuit open ยังนับว่า "จบ" · `quota_id` อ่านแค่ id แรกของ 429 · `--concurrency 0` วนไม่จบ · test ใน `poc/P9-lite` ต้องตั้ง `AUTH_REQUIRED=false` และ flow test ข้ามนอก Windows (ใช้ฟอนต์ LeelawUI) · คำสั่งใน `poc/P9-lite/README.md` ไม่ตรงกับไฟล์ผลบางไฟล์ (`burst-1user-flash-lite.json` มาจากสคริปต์รุ่นก่อน · `session10` ใช้ `--problems 10`) · ถ้าจะรันซ้ำต้องแก้ข้อเหล่านี้ก่อน
 
 - ตัวเลขโควตาไม่รับประกันและเปลี่ยนได้โดยไม่แจ้ง (เอกสารทางการเลิกลงตัวเลขแล้ว) · RPD 500 ยังไม่ได้ยืนยันด้วยการชนจริง
 - schema error 23% ของ `generate_problem` บน flash-lite (น่าจะ JSON + LaTeX แบบ P3) · ส่งต่อ Jam · บน Vertex ยังไม่ได้วัดอัตรานี้แยก
