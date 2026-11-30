@@ -88,7 +88,7 @@
 | ระบบภายนอก 2 ระบบ | `use-cases.md` ไม่ได้แยก actor ภายนอก · ผมเพิ่ม บริการ AI และ Google ตามรูปแบบ use case diagram · AI Tutor และ AI Buddy เป็นส่วนของระบบ ไม่ใช่ actor | ⚠ May ตรวจ |
 | UC-01 สมัครด้วยอีเมล + ยืนยันอีเมล + อีเมลซ้ำ | `components/auth/SignupForm.tsx` (`checkEmail`, `user_already_exists`) | ✔ |
 | tenant + profile อัตโนมัติ | `0001_init.sql` `handle_new_user` trigger | ✔ |
-| Google, เลือก preset, ตั้งค่าตัวเอง ยังไม่ทำ | ไม่มีหน้าใน `apps/web/app` · API `GET /personas/presets`, `PUT /me/profile` มีแล้ว · 5-1 แถวบัญชี | ✔ |
+| Google, เลือก preset, ตั้งค่าตัวเอง ยังไม่ทำ | ไม่มีหน้าใน `apps/web/app` · API `GET /personas/presets`, `PUT /me/profile` มีแค่ contract ที่ตอบเป็น stub (`routers/persona.py` · ตรวจ 30 พ.ย.) · 5-1 แถวบัญชี | ✔ |
 | persona จากคำบรรยาย (3b) | `POST /personas/extract` (#178) · หน้าเว็บยังไม่ต่อ (fact sheet D) | ✔ |
 | UC-02 ขั้น 2 ชนิดไฟล์, 2c | `UploadPage.tsx` `ACCEPT = ".pdf,image/*,.heic,.pptx,.docx"` · แต่ `services/ingestion.py` `NOT_YET` ให้ PPTX, DOCX ล้มตั้งแต่ classify ("ไฟล์ชนิดนี้ยังอ่านไม่ได้ ส่งเป็น PDF หรือรูปแทนได้" · `ingestion.md` §2.5 ข้อ 3) · แก้ 29 พ.ย. ตอนร่าง 3.5 | ✔ |
 | UC-02 ขั้น 3 ยืนยันประเภทไฟล์ | `UploadPage.tsx` ขั้น `kinds` → `POST /materials/confirm` (ของจริงเมื่อมี token) · ⚠ 5-1 แถว "ไฟล์" เขียนว่าหน้ายืนยันประเภทยังไม่ทำ ซึ่งไม่ตรงกับโค้ด → แก้ 5-1 แล้ว | ✔ |
