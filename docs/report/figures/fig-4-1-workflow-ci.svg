@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="14">
+  <!-- รูปที่ 4.1 ขั้นตอนพัฒนาหนึ่งงานและ CI/CD · ร่าง 1 (Claude, 30 พ.ย. 2569) · CLAUDE.md "How we work" · .github/workflows · infra/ -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="980" height="470" fill="#fff"/>
+
+  <text x="20" y="28" font-weight="bold">ขั้นตอนพัฒนาหนึ่งงาน (branch แยกต่องาน)</text>
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="20" y="44" width="170" height="78"/>
+    <rect x="215" y="44" width="170" height="78"/>
+    <rect x="410" y="44" width="170" height="78"/>
+    <rect x="605" y="44" width="170" height="78"/>
+    <rect x="800" y="44" width="160" height="78"/>
+  </g>
+  <g text-anchor="middle">
+    <text text-anchor="middle" x="105" y="70" font-weight="bold">1. spec</text>
+    <text text-anchor="middle" x="105" y="90" font-size="12">Claude Code ร่าง</text>
+    <text text-anchor="middle" x="105" y="108" font-size="12">คนตัดสินและ approve</text>
+    <text text-anchor="middle" x="300" y="70" font-weight="bold">2. test</text>
+    <text text-anchor="middle" x="300" y="90" font-size="12">เขียนจาก acceptance criteria</text>
+    <text text-anchor="middle" x="300" y="108" font-size="12">คน review ก่อนเขียนโค้ด</text>
+    <text text-anchor="middle" x="495" y="70" font-weight="bold">3. เขียนโค้ด</text>
+    <text text-anchor="middle" x="495" y="90" font-size="12">Claude Code จน test ผ่าน</text>
+    <text text-anchor="middle" x="495" y="108" font-size="12">ห้ามแก้ test ที่คน review แล้ว</text>
+    <text text-anchor="middle" x="690" y="70" font-weight="bold">4. self-review</text>
+    <text text-anchor="middle" x="690" y="90" font-size="12">code review อัตโนมัติ</text>
+    <text text-anchor="middle" x="690" y="108" font-size="12">แก้ข้อที่พบจริง</text>
+    <text text-anchor="middle" x="880" y="70" font-weight="bold">5. pull request</text>
+    <text text-anchor="middle" x="880" y="90" font-size="12">ระบุ spec และ</text>
+    <text text-anchor="middle" x="880" y="108" font-size="12">requirement ID</text>
+  </g>
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M190,83 H213"/>
+    <path d="M385,83 H408"/>
+    <path d="M580,83 H603"/>
+    <path d="M775,83 H798"/>
+    <path d="M880,122 V170 H120 V196"/>
+  </g>
+
+  <!-- CI -->
+  <rect x="20" y="198" width="560" height="196" fill="#f3f3f3" stroke="#666"/>
+  <text x="35" y="218" font-size="12" fill="#444">CI · GitHub Actions · รันทุก pull request · merge ได้เมื่อผ่านทุก job</text>
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="35" y="230" width="250" height="68"/>
+    <rect x="310" y="230" width="255" height="68"/>
+    <rect x="35" y="312" width="250" height="68"/>
+    <rect x="310" y="312" width="255" height="68"/>
+  </g>
+  <g text-anchor="middle">
+    <text text-anchor="middle" x="160" y="254" font-weight="bold">api</text>
+    <text text-anchor="middle" x="160" y="274" font-size="12">lint · format · unit test</text>
+    <text text-anchor="middle" x="160" y="290" font-size="12">ใช้ fake AI provider</text>
+    <text text-anchor="middle" x="437" y="254" font-weight="bold">api-integration</text>
+    <text text-anchor="middle" x="437" y="274" font-size="12">Supabase ใหม่ + migration ทุกไฟล์</text>
+    <text text-anchor="middle" x="437" y="290" font-size="12">integration test + test แยก tenant</text>
+    <text text-anchor="middle" x="160" y="336" font-weight="bold">web</text>
+    <text text-anchor="middle" x="160" y="356" font-size="12">lint · typecheck · test · build</text>
+    <text text-anchor="middle" x="437" y="336" font-weight="bold">web-deploy (preview)</text>
+    <text text-anchor="middle" x="437" y="356" font-size="12">deploy หน้าเว็บตัวอย่างบน Vercel</text>
+    <text text-anchor="middle" x="437" y="372" font-size="12">เมื่อแก้ apps/web</text>
+  </g>
+
+  <!-- merge + deploy -->
+  <rect x="620" y="250" width="150" height="80" rx="12" fill="#fff" stroke="#333" stroke-width="2"/>
+  <text x="695" y="282" text-anchor="middle" font-weight="bold">merge เข้า main</text>
+  <text x="695" y="302" text-anchor="middle" font-size="12">ทำเองหลัง CI ผ่าน</text>
+  <text x="695" y="318" text-anchor="middle" font-size="12">งานเสี่ยงต้องแจ้งกลุ่มก่อน</text>
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="800" y="210" width="160" height="72"/>
+    <rect x="800" y="300" width="160" height="72"/>
+  </g>
+  <g text-anchor="middle">
+    <text text-anchor="middle" x="880" y="234" font-weight="bold">Cloud Build</text>
+    <text text-anchor="middle" x="880" y="254" font-size="12">build image → Cloud Run</text>
+    <text text-anchor="middle" x="880" y="270" font-size="12">staging ภายใน ~4 นาที</text>
+    <text text-anchor="middle" x="880" y="324" font-weight="bold">web-deploy</text>
+    <text text-anchor="middle" x="880" y="344" font-size="12">GitHub Actions → Vercel</text>
+    <text text-anchor="middle" x="880" y="360" font-size="12">(เมื่อแก้ apps/web)</text>
+  </g>
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M580,290 H618"/>
+    <path d="M770,280 H785 V246 H798"/>
+    <path d="M770,300 H785 V336 H798"/>
+  </g>
+
+  <text x="20" y="430" font-size="12" fill="#444">ทุกงานเริ่มด้วย /work-start และจบด้วย /work-done ซึ่งเป็นคำสั่งของ Claude Code ที่ทีมเขียนเอง · ความคืบหน้าของงานเก็บใน docs/worklog/ ให้สมาชิกคนอื่นทำต่อได้</text>
+  <text x="20" y="450" font-size="12" fill="#444">ไม่ต้องรอเพื่อน approve (ทีมตกลง 31 ต.ค. 2569 เพราะอยู่ต่างเขตเวลา) · เพื่อนตรวจย้อนหลังได้ และแก้ใน pull request ใหม่</text>
+</svg>
