@@ -80,9 +80,10 @@ async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
 @app.exception_handler(RequestValidationError)
 async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
     errors = exc.errors()
-    for_user = [e["msg"] for e in errors if e["type"] == USER_MESSAGE]
-    if for_user:
-        return error_response(422, "validation_error", for_user[0])
+    # the Thai rule message only when it is the whole story: with any other error in the body,
+    # the default message lists them all (display-name.md §2.3 item 1b)
+    if errors and all(e["type"] == USER_MESSAGE for e in errors):
+        return error_response(422, "validation_error", errors[0]["msg"])
     message = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in errors)
     return error_response(422, "validation_error", message)
 

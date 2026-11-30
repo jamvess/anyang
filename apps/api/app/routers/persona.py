@@ -14,12 +14,13 @@ import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
+from pydantic import ValidationError
 
 from app import stubs
 from app.ai.call_context import ai_call_context
 from app.ai.gateway import AIProviderError, AISchemaError, Gateway, get_gateway
 from app.auth import AuthContext, get_auth
-from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError
+from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError, unavailable
 from app.db.profile import ProfileRecord, ProfileRepository, get_profile_repository
 from app.domain.profile import setup_step
 from app.models.error import (
@@ -202,7 +203,13 @@ def _answer(read: Any) -> Any:
         return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
     if record is None:
         return error_response(404, "not_found", NO_PROFILE)
-    return _profile_of(record)
+    try:
+        return _profile_of(record)
+    except ValidationError as error:
+        # free text columns with no CHECK (0001_init.sql): a value outside the API enums is an
+        # unexpected row shape, a 503 like any other database failure, never a bare 500
+        unavailable("profiles row shape", error)
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
 
 
 # GET leaves 404 out of its OpenAPI docs: test_persona_api_contract.py (reviewed) fixes its
