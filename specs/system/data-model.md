@@ -11,6 +11,7 @@ SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจ�
 | `0007_topic_progress_d_max.sql` | `topic_progress.d_max` (ระดับยากสูงสุดที่ตอบถูกเอง 0–3 · `mastery_eff` ของ learning-model §4 ใช้) (`specs/features/planner/topic-progress-db.md` §5 · Jam ช่วง solo 2026-11-14 · ขึ้น anyang-dev แล้ว (14–15 พ.ย.)) |
 | `0008_materials_storage.sql` | `materials.content_type` (ชนิดที่ API ตรวจแล้ว · null ในแถวเก่า) + `materials.uploaded_at` (null = ขอ URL แล้วยังไม่แจ้ง `/uploaded`) · bucket private `materials` (`file_size_limit` = `guards.max_material_mb` · ชนิดไฟล์ = ของ materials + ห้องติว) · storage policy `select`/`insert`/`delete` ของ `authenticated` เฉพาะโฟลเดอร์แรก = `current_tenant_id()` · ไม่มี `update` และไม่มีของ `anon` (`specs/features/exam-prep/materials-db.md` §2.2, §5 · Junior 2026-11-17 · ขึ้น anyang-dev แล้ว (17 พ.ย.)) |
 | `0009_materials_path_guard.sql` | trigger `materials_path_guard` บน `materials` (เฉพาะ role `authenticated`): insert ต้องมี `storage_path` = `{tenant_id}/{exam_prep_id}/{id}` · update เปลี่ยน `storage_path`, `tenant_id`, `exam_prep_id` ไม่ได้ · เติม `uploaded_at = created_at` ให้แถวเก่าที่ `status <> 'uploaded'` (`specs/features/exam-prep/materials-db.md` §2.2 ข้อ 7, 9 · Junior 2026-11-17 · ขึ้น anyang-dev แล้ว (17 พ.ย.)) |
+| `0010_planner_decisions_owner.sql` | `planner_decisions.user_id` + `exam_prep_id` (ไม่ null · ตารางว่าง) · policy `tenant_rows` (select) → `owner_read` + `owner_insert` (tenant + `auth.uid()` · ไม่มี update/delete) · trigger `planner_decisions_guard` (`authenticated`: session ต้องเป็นของ tenant, user และ prep เดียวกัน · #148) · trigger `tutor_sessions_topic_guard` (`authenticated`: `current_topic_id` ใหม่ต้องเป็นหัวข้อของ prep ของ session) · index `planner_decisions (exam_prep_id, user_id, created_at desc)`, `(session_id)`, `problems (topic_id, created_at)` (`specs/features/planner/planner-db.md` · Junior 2026-11-30) |
 | `0004_tutor_sessions_scope_nullable.sql` | `tutor_sessions.scope_version_id` เป็น null ได้: session ที่เริ่มก่อนยืนยัน scope (`room-sessions-db.md` · Junior 2026-11-11 · ขึ้น anyang-dev และ anyang-staging แล้ว) · FK เดิมยังอยู่ |
 
 ## กฎทั่วไป
@@ -20,6 +21,7 @@ SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจ�
 - `tenant_id` อยู่ใน JWT เป็น custom claim ใส่โดย `custom_access_token_hook` ต้องเปิด hook นี้ใน Supabase (Authentication → Hooks)
 - สมัครสมาชิกแล้ว trigger `handle_new_user` สร้าง personal tenant + membership + profile ให้อัตโนมัติ
 - งานเบื้องหลัง (ingestion) ใช้ service role ซึ่งข้าม RLS จึงต้องใส่ `tenant_id` เองทุกครั้ง
+- **`planner_decisions` เป็น log ส่วนตัว** (`0010` · Junior 2026-11-30): `inputs` มี mastery ของผู้ใช้ จึงเป็นแบบ owner (select + insert · tenant + `user_id = auth.uid()`) ไม่ใช่ log ของ tenant · เขียนแล้วไม่แก้ (ไม่มี update/delete policy) · ห้องติวเขียนด้วย JWT ผู้ใช้ ไม่ใช้ service role · `previous_mode` ของ planner = `mode` ของแถวล่าสุดของ prep · `tutor_sessions.mode` เป็นข้อมูลอย่างเดียว ไม่ใช้ตัดสิน (`planner-db.md`)
 - ค่า threshold ไม่อยู่ใน DB ทั้งหมดอยู่ใน `config/learning.yaml`
 - Storage path: `{tenant_id}/{exam_prep_id}/{material_id}` (uuid ล้วน ไม่มีนามสกุล) ใน bucket `materials` และตั้ง storage policy ให้อ่านได้เฉพาะ prefix ของ tenant ตัวเอง (`0008`) · ผู้ใช้ตั้ง `materials.storage_path` เองไม่ได้ (trigger ของ `0009`)
 - `tutor_sessions.scope_version_id` เป็น null ได้ (`0004` · Junior 2026-11-11): null = **session ที่เริ่มก่อนยืนยัน scope** (ทางของ demo ระหว่างที่ ingestion และ `scope/confirm` ยังไม่จริง · `specs/features/tutor/room-sessions-db.md`) · **กฎของ planner (Jam):** เมื่อ ingestion + confirm จริงแล้ว session ใหม่ต้องผูก `exam_preps.active_scope_version_id` เสมอ ถ้า prep มี scope ที่ยืนยันแล้ว และ planner ต้องรับมือ session เก่าที่เป็น null (เช่น ไม่เลือกหัวข้อจาก scope ให้ session นั้น หรือผูก version ที่ active ตอนเปิด session ครั้งถัดไป)
@@ -242,6 +244,7 @@ erDiagram
   topics ||--o{ topic_progress : "topic_id"
   users ||--o| user_stats : "user_id"
   tutor_sessions ||--o{ planner_decisions : "session_id"
+  exam_preps ||--o{ planner_decisions : "exam_prep_id"
   tutor_sessions ||--o{ buddy_events : "session_id"
   topics |o--o{ buddy_events : "topic_id"
   messages |o--o{ buddy_events : "message_id"
@@ -334,8 +337,12 @@ erDiagram
   planner_decisions {
     uuid id PK
     uuid session_id FK
+    uuid exam_prep_id FK
+    uuid user_id FK
+    text mode
     jsonb decision
     text reason_code
+    jsonb inputs
   }
   buddy_events {
     uuid id PK

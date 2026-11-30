@@ -16,8 +16,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature TM-04 TM-18` → `specs/features/planner/planner-db.md` · repository ที่ Jam เรียกตอนต่อห้องติว: บันทึก decision 1 แถว/การตัดสิน · อ่าน `previous_mode` ของ prep · อ่าน/เขียน `stage`, `mode`, `current_topic_id` ของ session · อ่าน/เขียน `topic_progress.stage`, `fail_streak`, `parked_*` · นับ `problems_today` ต่อ skill (วันกรุงเทพ) · ใส่คำถามที่ต้องตัดสินใน §10
-- [ ] 2. 🙋 Junior review spec + ตอบ §10 (คาดว่า: เขียน `planner_decisions` ด้วย service role แบบ `ai_calls` หรือเพิ่ม insert policy ผ่าน JWT ผู้ใช้ · `previous_mode` อ่านจาก `planner_decisions` ล่าสุดหรือ `tutor_sessions.mode` · ต้องมี migration ไหม เช่น index `(session_id, created_at)`)
+- [x] 1. 🤖 (30 พ.ย. · draft) `/spec-feature TM-04 TM-18` → `specs/features/planner/planner-db.md` · repository ที่ Jam เรียกตอนต่อห้องติว: บันทึก decision 1 แถว/การตัดสิน · อ่าน `previous_mode` ของ prep · อ่าน/เขียน `stage`, `mode`, `current_topic_id` ของ session · อ่าน/เขียน `topic_progress.stage`, `fail_streak`, `parked_*` · นับ `problems_today` ต่อ skill (วันกรุงเทพ) · ใส่คำถามที่ต้องตัดสินใน §10
+- [x] 2. 🙋 (30 พ.ย. · approved) Junior review spec + ตอบ §10 (คาดว่า: เขียน `planner_decisions` ด้วย service role แบบ `ai_calls` หรือเพิ่ม insert policy ผ่าน JWT ผู้ใช้ · `previous_mode` อ่านจาก `planner_decisions` ล่าสุดหรือ `tutor_sessions.mode` · ต้องมี migration ไหม เช่น index `(session_id, created_at)`)
 - [ ] 3. 🤖 `/spec-to-tests` → unit (fake client) + integration บน `anyang-dev` + isolation ของ `planner_decisions` (SA-06)
 - [ ] 4. 🙋 Junior review test
 - [ ] 5. 🤖 `/implement-feature` จน green · ruff · pytest ทั้งหมด
@@ -34,14 +34,17 @@
 ## Decisions
 
 - 2026-11-30 · Junior: เริ่มข้อนี้หลัง #181, #180 เพราะ Jam รอต่อ planner + stage machine เข้าห้องติว
+- 2026-11-30 · Junior (ก่อนร่าง spec): เขียนด้วย JWT ผู้ใช้ + insert policy ไม่ใช้ service role · `previous_mode` = แถว decision ล่าสุดของ prep ไม่มีคอลัมน์แยก · index ตาม hot path · กัน FK ข้าม tenant (#148) ในของใหม่ · อ่าน domain ของ Jam (#166, #168) ก่อน
+- 2026-11-30 · พบตอนร่าง: `planner_decisions` ไม่มี `user_id` (policy tenant ให้คนอื่นใน tenant อ่าน inputs ได้) และไม่มี `exam_prep_id` → spec §2.2 เพิ่มทั้งคู่ใน `0010` · `problems_today` ใช้ index เดิมของ `attempts` ได้ ไม่เพิ่ม index
+- 2026-11-30 · Junior §10: (1) เขียน `tutor_sessions.mode` เป็นข้อมูลอย่างเดียว การตัดสินอ่านจาก `planner_decisions` ล่าสุด (2) ออกจาก Park ล้าง `parked_*` (3) `problems_today` นับแถว `problems` ที่ให้ไปวันนี้ใน session ของผู้ใช้ (`problems.session_id → tutor_sessions.user_id`) โจทย์ที่ข้ามก็นับ · เพิ่ม index `problems (topic_id, created_at)` (4) `app/db/planner.py` แยก · §11: `data-model.md` ok · `ai-orchestration.md` v1.10 ร่างใน PR นี้ Junior บอก Jam ก่อน merge
 
 ## Next step
 
-ข้อ 1: `/spec-feature TM-04 TM-18` อ่าน `specs/features/planner/planner.md` (§2, AC-4, §10–11), `specs/features/tutor/stage-machine.md` (§2.1, §3, §5, §10–11), ai-orchestration §2.5.7, `app/db/room.py`, `app/db/ai_calls.py` แล้วร่าง `specs/features/planner/planner-db.md`
+ข้อ 3: `/spec-to-tests` จาก `specs/features/planner/planner-db.md` §4 (unit `tests/unit/test_planner_repository.py` · integration `tests/integration/test_planner_db.py` · เพิ่มกรณีใน `test_rls_isolation.py`) · test ต้องล้ม (ยังไม่มี `app.db.planner` และ `0010`)
 
 ## Waiting on
 
-ไม่มี
+- Jam: ok `ai-orchestration.md` v1.10 (§2.5.7, §3.2) และ `stage-machine.md` §11 เรื่อง `problems_today` (Junior บอกก่อน merge)
 
 ## Notes for next time
 
