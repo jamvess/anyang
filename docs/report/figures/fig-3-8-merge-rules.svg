@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="720" viewBox="0 0 780 720" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="14">
+  <!-- รูปที่ 3.8 กฎการรวมผลตรวจ (merge rules) · ร่าง 1 (Claude, 30 พ.ย. 2569) · specs/features/check/merge-rules.md §2 · app/domain/checker.py merge_check -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="780" height="720" fill="#fff"/>
+
+  <!-- input -->
+  <rect x="40" y="16" width="380" height="56" rx="12" fill="#f3f3f3" stroke="#333" stroke-width="1.5"/>
+  <text x="230" y="40" text-anchor="middle">บรรทัดคำตอบที่ผู้เรียนยืนยัน</text>
+  <text x="230" y="60" text-anchor="middle" font-size="12" fill="#444">ผลตรวจของ SymPy · ผลจำแนกของ LLM</text>
+
+  <!-- diamonds -->
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <polygon points="230,105 350,140 230,175 110,140"/>
+    <polygon points="230,205 350,240 230,275 110,240"/>
+    <polygon points="230,305 350,340 230,375 110,340"/>
+    <polygon points="230,405 350,440 230,475 110,440"/>
+    <polygon points="230,505 350,540 230,575 110,540"/>
+  </g>
+  <g text-anchor="middle" font-size="13">
+    <text x="230" y="145" text-anchor="middle">มีบรรทัดคำตอบ?</text>
+    <text x="230" y="245" text-anchor="middle">SymPy ตัดสินได้?</text>
+    <text x="230" y="336" text-anchor="middle">คำตอบสุดท้าย</text>
+    <text x="230" y="353" text-anchor="middle">เท่าเฉลย?</text>
+    <text x="230" y="436" text-anchor="middle">อยู่ในรูป</text>
+    <text x="230" y="453" text-anchor="middle">ที่โจทย์ถาม?</text>
+    <text x="230" y="536" text-anchor="middle">ทุกบรรทัดตาม</text>
+    <text x="230" y="553" text-anchor="middle">จากบรรทัดก่อน?</text>
+  </g>
+
+  <!-- outcomes -->
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="410" y="115" width="340" height="50"/>
+    <rect x="410" y="215" width="340" height="50" rx="10" stroke-dasharray="6 4"/>
+    <rect x="410" y="312" width="340" height="56"/>
+    <rect x="410" y="412" width="340" height="56"/>
+    <rect x="410" y="515" width="340" height="50"/>
+    <rect x="130" y="610" width="200" height="44" stroke-width="2.5"/>
+  </g>
+  <g font-size="13">
+    <text x="580" y="137" text-anchor="middle" font-weight="bold">ผิด · ไม่ได้ตอบ</text>
+    <text x="580" y="155" text-anchor="middle" font-size="12" fill="#444">ไม่เรียก SymPy และ LLM</text>
+    <text x="580" y="237" text-anchor="middle" font-weight="bold">ใช้ผลของ LLM</text>
+    <text x="580" y="255" text-anchor="middle" font-size="12" fill="#444">พร้อมค่าความมั่นใจ · ผู้เรียนแย้งผลได้</text>
+    <text x="580" y="334" text-anchor="middle" font-weight="bold">ผิด</text>
+    <text x="580" y="352" text-anchor="middle" font-size="12" fill="#444">บรรทัดแรกที่ผิดจาก SymPy</text>
+    <text x="580" y="364" text-anchor="middle" font-size="12" fill="#444">ประเภทความผิดจาก LLM</text>
+    <text x="580" y="434" text-anchor="middle" font-weight="bold">ยังไม่อยู่ในรูปที่โจทย์ถาม</text>
+    <text x="580" y="452" text-anchor="middle" font-size="12" fill="#444">ประเภทความผิด: เข้าใจหลักการผิด</text>
+    <text x="580" y="537" text-anchor="middle" font-weight="bold">ถูกแต่มีบรรทัดผิด</text>
+    <text x="580" y="555" text-anchor="middle" font-size="12" fill="#444">ผิดสองครั้งหักล้างกัน · นับเป็นผิด</text>
+    <text x="230" y="638" text-anchor="middle" font-weight="bold">ถูก</text>
+  </g>
+
+  <!-- arrows -->
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M230,72 V103"/>
+    <path d="M230,175 V203"/>
+    <path d="M230,275 V303"/>
+    <path d="M230,375 V403"/>
+    <path d="M230,475 V503"/>
+    <path d="M230,575 V608"/>
+    <path d="M350,140 H408"/>
+    <path d="M350,240 H408"/>
+    <path d="M350,340 H408"/>
+    <path d="M350,440 H408"/>
+    <path d="M350,540 H408"/>
+  </g>
+  <g font-size="12" fill="#333">
+    <text x="372" y="133">ไม่</text>
+    <text x="372" y="233">ไม่</text>
+    <text x="372" y="333">ไม่</text>
+    <text x="372" y="433">ไม่</text>
+    <text x="372" y="533">ไม่</text>
+    <text x="238" y="194">ใช่</text>
+    <text x="238" y="294">ใช่</text>
+    <text x="238" y="394">ใช่</text>
+    <text x="238" y="494">ใช่</text>
+    <text x="238" y="596">ใช่</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12" fill="#333">
+    <rect x="40" y="680" width="34" height="18" fill="#fff" stroke="#333"/>
+    <text x="82" y="694">โปรแกรมตัดสินถูกหรือผิด</text>
+    <rect x="260" y="680" width="34" height="18" rx="6" fill="#fff" stroke="#333" stroke-dasharray="5 3"/>
+    <text x="302" y="694">LLM ตัดสินถูกหรือผิด</text>
+    <text x="460" y="694">นับเพิ่มความเข้าใจเฉพาะผล "ถูก"</text>
+  </g>
+</svg>
