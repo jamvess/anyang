@@ -29,6 +29,7 @@ Jam ทำ domain ของ planner (`app/domain/planner.py` · #166) และ 
 2. ลบ policy `tenant_rows` เดิม · เพิ่ม policy แบบ owner (เหมือน `tutor_sessions`): `owner_read` **select** using `tenant_id = current_tenant_id() and user_id = auth.uid()` · `owner_insert` **insert** with check เงื่อนไขเดียวกัน · **ไม่มี update / delete policy**: เป็น log ที่เขียนแล้วไม่แก้ (ai-orchestration §2.5.7 · debug ย้อนหลัง) · ลบได้ทางเดียวคือ cascade จาก session / prep / user
 3. **กัน FK ข้าม tenant (#148):** trigger `planner_decisions_guard` `before insert` ตรวจเฉพาะ role `authenticated` (แบบ `0009` · `security invoker` · `search_path = ''`): ต้องมี `tutor_sessions` แถวที่ `id = new.session_id` และ `tenant_id = new.tenant_id` และ `user_id = new.user_id` และ `exam_prep_id = new.exam_prep_id` · ไม่มี → `raise ... errcode '42501'` · เพราะ RLS ของ `tutor_sessions` (`owner_rows`) ซ่อน session ของคนอื่น การ "ไม่เห็น" จึงเท่ากับ "ไม่ใช่ของเรา" · ตรวจ `exam_prep_id` ด้วยเพื่อให้ `previous_mode` ของ prep หนึ่งไม่ปนกับอีก prep
 4. index: `planner_decisions (exam_prep_id, user_id, created_at desc)` สำหรับ `previous_mode` (§2.3) · `planner_decisions (session_id)` สำหรับ FK cascade และการดูย้อนหลังต่อ session
+5. `mode` มี check ค่าของ `Mode` เหมือน `tutor_sessions.mode` (`0011` · self-review #183): `owner_insert` ให้ผู้ใช้ insert ตรงได้ และ `previous_mode` คืนค่า `mode` ของแถวโดยตรง
 
 ### 2.3 บันทึกและอ่าน decision
 
@@ -41,7 +42,7 @@ Jam ทำ domain ของ planner (`app/domain/planner.py` · #166) และ 
 1. `save_session_stage(session_id, stage, mode, current_topic_id) -> bool` update `tutor_sessions` ของ session ที่ยังไม่จบ (`ended_at is null`) · คืน `True` เมื่อ update 1 แถว · session จบแล้ว / ไม่ใช่ของเรา / ไม่มี → `False` ไม่ error (เหมือน `end_session`)
 2. **`mode` เป็นข้อมูลอย่างเดียว** (Junior 2026-11-30 · §10 ข้อ 1): บอกว่า session นี้ติวใน mode ไหน ไม่มี code ไหนอ่าน `tutor_sessions.mode` เพื่อตัดสินอะไร · การตัดสินทุกอย่าง (`previous_mode` · `mode_changed`) อ่านจากแถวล่าสุดของ `planner_decisions` (§2.3 ข้อ 2) เท่านั้น
 3. `stage` รับค่าของ `Stage` ใน `stage_machine.py` (`probe`, `verify`, `practice`, `done`, `park`) หรือ `None` · `mode` รับ `Mode` หรือ `None` · ค่านอก check ของ `0001` → DB ปฏิเสธ → `DbUnavailableError`
-4. **กัน FK ข้าม tenant ของ `current_topic_id` (#148):** คอลัมน์นี้เพิ่งมี code เขียนเป็นครั้งแรกใน feature นี้ จึงเพิ่ม trigger `tutor_sessions_topic_guard` `before update of current_topic_id` (role `authenticated` · แบบ `0009`): ค่าใหม่ไม่ null ต้องเป็น `topics` ที่ `exam_prep_id = new.exam_prep_id` และ `tenant_id = new.tenant_id` · ไม่ใช่ → `42501` · insert ของ `tutor_sessions` ไม่ตั้ง `current_topic_id` อยู่แล้ว (`create_session`) จึงตรวจเฉพาะ update · FK อื่นของ `tutor_sessions` (`exam_prep_id`, `scope_version_id`) อยู่ใน #148
+4. **กัน FK ข้าม tenant ของ `current_topic_id` (#148):** คอลัมน์นี้เพิ่งมี code เขียนเป็นครั้งแรกใน feature นี้ จึงเพิ่ม trigger `tutor_sessions_topic_guard` `before update of current_topic_id` (role `authenticated` · แบบ `0009`): ค่าใหม่ไม่ null ต้องเป็น `topics` ที่ `exam_prep_id = new.exam_prep_id` และ `tenant_id = new.tenant_id` · ไม่ใช่ → `42501` · ตรวจทั้ง **insert** และ update ของ `current_topic_id` หรือ `exam_prep_id` (`0011` · self-review #183: `owner_rows` ของ `tutor_sessions` เป็น `for all` จึง insert ตรงผ่าน PostgREST พร้อม `current_topic_id` ของ tenant อื่นได้ และย้าย session ไป prep อื่นโดยหัวข้อเดิมค้างได้) · FK อื่นของ `tutor_sessions` (`exam_prep_id`, `scope_version_id`) อยู่ใน #148
 
 ### 2.5 stage ของหัวข้อ
 
@@ -98,7 +99,7 @@ Jam ทำ domain ของ planner (`app/domain/planner.py` · #166) และ 
 
 ## 5. Data changes
 
-Migration ใหม่ `supabase/migrations/0010_planner_decisions_owner.sql`
+Migration ใหม่ `supabase/migrations/0010_planner_decisions_owner.sql` และ `0011_planner_guards_insert.sql` (self-review #183 · `0010` ขึ้น `anyang-dev` ไปแล้วจึงไม่แก้ไฟล์เดิม)
 
 | Table | Column / index / policy | เพิ่ม / แก้ |
 |---|---|---|
@@ -110,6 +111,8 @@ Migration ใหม่ `supabase/migrations/0010_planner_decisions_owner.sql`
 | `planner_decisions` | index `(exam_prep_id, user_id, created_at desc)` · index `(session_id)` | เพิ่ม |
 | `tutor_sessions` | trigger `tutor_sessions_topic_guard` (before update of `current_topic_id` · `authenticated`) | เพิ่ม |
 | `problems` | index `(topic_id, created_at)` | เพิ่ม |
+| `tutor_sessions` | `0011`: trigger `tutor_sessions_topic_guard` ตรวจตอน insert + update ของ `current_topic_id`, `exam_prep_id` | แก้ |
+| `planner_decisions` | `0011`: `check (mode in ('normal','tight','triage','final'))` | เพิ่ม |
 
 ## 6. API / SSE changes
 

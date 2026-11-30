@@ -18,6 +18,7 @@ from typing import Annotated, Any, Protocol
 from uuid import UUID
 
 from fastapi import Depends
+from postgrest.exceptions import APIError
 from supabase import Client
 
 from app.auth import AuthContext, get_auth, get_user_db
@@ -29,6 +30,7 @@ from app.domain.stage_machine import ParkReason, Stage
 from app.settings import get_settings
 
 _TOPIC_STAGE_COLUMNS = "stage,fail_streak,skill_coverage,parked_reason,parked_at"
+_UNIQUE_VIOLATION = "23505"
 
 
 @dataclass(frozen=True)
@@ -114,7 +116,10 @@ def inputs_json(inputs: PlannerInputs) -> dict[str, Any]:
 
 
 def today_start(now: datetime) -> datetime:
-    """Midnight in Bangkok of the day `now` falls on (spec §2.6 item 4 · api.md: no DST)."""
+    """Midnight in Bangkok of the day `now` falls on (spec §2.6 item 4 · api.md: no DST).
+    A naive `now` would be read as the server's local time, so it is refused."""
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
     return datetime.combine(bangkok_today(now), time(0), tzinfo=BANGKOK)
 
 
@@ -272,19 +277,23 @@ class SupabasePlannerRepository:
         park_reason: ParkReason | None,
     ) -> None:
         """Update first; insert with `mastery = bkt.p_init` only when the topic has no row. An
-        upsert of the whole row would overwrite `mastery`, which BKT owns (spec §2.5 item 2)."""
+        upsert of the whole row would overwrite `mastery`, which BKT owns (spec §2.5 item 2).
+        When another request creates the row between the two (a double submit, or the BKT
+        upsert of the same attempt), the insert hits the primary key and the update runs again."""
         changes = topic_stage_changes(stage, fail_streak, park_reason, datetime.now(UTC))
 
-        def query() -> None:
-            table = self._db.table("topic_progress")
-            updated = (
-                table.update(changes)
+        def update() -> bool:
+            return bool(
+                self._db.table("topic_progress")
+                .update(changes)
                 .eq("user_id", str(self._user_id))
                 .eq("topic_id", str(topic_id))
                 .execute()
                 .data
             )
-            if updated:
+
+        def query() -> None:
+            if update():
                 return
             row = {
                 "tenant_id": str(self._tenant_id),
@@ -294,7 +303,11 @@ class SupabasePlannerRepository:
                 "mastery": self._p_init,
                 **changes,
             }
-            self._db.table("topic_progress").insert(row).execute()
+            try:
+                self._db.table("topic_progress").insert(row).execute()
+            except APIError as error:
+                if error.code != _UNIQUE_VIOLATION or not update():
+                    raise
 
         self._run("topic_progress stage", query)
 
@@ -303,12 +316,14 @@ class SupabasePlannerRepository:
         per skill (spec §2.6). `problems` has no `user_id` and its RLS shows the whole tenant, so
         the inner join to `tutor_sessions` (owner RLS) is also filtered on this user."""
 
+        start = today_start(now).isoformat()  # a naive now is a caller bug, not a 503
+
         def query() -> dict[UUID, int]:
             rows = (
                 self._db.table("problems")
                 .select("skill_id,tutor_sessions!inner(user_id)")
                 .eq("topic_id", str(topic_id))
-                .gte("created_at", today_start(now).isoformat())
+                .gte("created_at", start)
                 .eq("tutor_sessions.user_id", str(self._user_id))
                 .execute()
                 .data
