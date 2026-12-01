@@ -34,7 +34,7 @@ __all__ = [
 ]
 
 
-_RATED_AFTER_READ = "40001"  # 0015: a self-rating was saved after the room read the row
+_RATED_AFTER_READ = "PT409"  # 0016 (0015 used 40001, which PostgREST retries): rated after the read
 
 
 class ProgressChangedError(Exception):

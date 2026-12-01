@@ -73,7 +73,7 @@ def test_PM08_a_practice_write_from_before_a_rating_is_refused(admin: Client, ma
             practice(owner, prep, topic, 2, read["self_rated_at"]), on_conflict="user_id,topic_id"
         ).execute()
 
-    assert refused.value.code == "40001", refused.value
+    assert refused.value.code == "PT409", refused.value
     after = progress_row(owner, topic)
     assert after is not None and (after["attempts_n"], after["self_rating"]) == (1, 5)
 
@@ -98,4 +98,4 @@ def test_PM08_a_practice_insert_racing_a_rating_insert_is_refused(admin: Client,
     with pytest.raises(APIError) as refused:
         mine.upsert(practice(owner, prep, topic, 1, None), on_conflict="user_id,topic_id").execute()
 
-    assert refused.value.code == "40001", refused.value
+    assert refused.value.code == "PT409", refused.value
