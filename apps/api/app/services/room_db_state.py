@@ -184,6 +184,9 @@ class DbRoomState:
         topic_id = UUID(str(pending.topic_id))
         prep_id = self._session.exam_prep_id
         failed = object()  # a read that failed: no write from a wrong start (§2.3 item 2)
+        # The time of the read, not of the write: a self-rating saved in between stays newer than
+        # last_seen_at, so it is still pending for the next attempt (self-rating-stars.md §2.2).
+        seen_at = datetime.now(UTC)
         # Two reads at once: they run before the tutor speaks (self-review PR #135).
         row, topics = await asyncio.gather(
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
@@ -209,7 +212,7 @@ class DbRoomState:
             "attempts_n": after.attempts,
             "correct_n": correct_n + is_correct,
             "d_max": after.d_max,
-            "last_seen_at": datetime.now(UTC),
+            "last_seen_at": seen_at,
         }
         await self._db(
             "save topic progress", lambda: self._problems.save_topic_progress(**fields), None
