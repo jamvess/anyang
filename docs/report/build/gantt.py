@@ -8,7 +8,7 @@ root = Path(sys.argv[1])
 src = (root / "docs/report/progress-draft/1-5-gantt.md").read_text(encoding="utf-8")
 FIG = root / "docs/report/figures"
 FONT = "Sarabun, 'TH Sarabun New', Tahoma, sans-serif"
-OWNER = {"ทุกคน": "ทุกคน", "Junior": "Junior", "May": "May", "Jam": "Jam"}
+OWNER = {"ทุกคน": "ทุกคน", "Junior": "มนสิชา", "May": "จันทรัศม์", "Jam": "เวสสภู", "Jam, Junior, May": "ทุกคน"}
 
 
 def table_after(heading):
@@ -124,7 +124,7 @@ for r_i, r in enumerate(rows):
         body.append(f'  <rect x="6" y="{y}" width="{W - 12}" height="{RH}" fill="#f2f2f2"/>')
     label = task if is_group else SHORT.get(code, task)
     weight = ' font-weight="bold"' if is_group else ""
-    body.append(f'  <text x="10" y="{y + 14}"{weight}>{esc(code)}</text><text x="44" y="{y + 14}"{weight}>{esc(label)}</text><text x="326" y="{y + 14}" fill="#444">{esc(owner)}</text>')
+    body.append(f'  <text x="10" y="{y + 14}"{weight}>{esc(code)}</text><text x="44" y="{y + 14}"{weight}>{esc(label)}</text><text x="326" y="{y + 14}" fill="#444">{esc(OWNER.get(owner, owner))}</text>')
     for c_i, c in enumerate(cells[:len(months)]):
         if c:
             body.append(bar(X0 + c_i * CW + 4, y + 4, CW - 8, RH - 8, c))

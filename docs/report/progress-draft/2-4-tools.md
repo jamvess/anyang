@@ -21,14 +21,14 @@
 
 | ส่วน | เครื่องมือที่ใช้ | ทางเลือกที่พิจารณา | เหตุผลที่เลือก |
 |---|---|---|---|
-| Frontend และ Backend | Next.js, TypeScript, KaTeX · FastAPI (Python), Pydantic | — | ทีมคุ้นเคย แสดงสมการได้เร็ว ใช้ SymPy ได้โดยตรง และตรวจ structured output ได้ [Google 2025] |
-| ฐานข้อมูลและ hosting | Supabase (PostgreSQL, pgvector), Vercel, Cloud Run | — | รวมฐานข้อมูล vector การยืนยันตัวตน และไฟล์ พร้อม Row-Level Security |
-| LLM | Gemini 3.5 Flash ผ่าน Vertex AI | AI Studio · Claude | ผ่านเกณฑ์ของ PoC และไม่ติดโควตาของ free tier |
-| อ่านลายมือ | Gemini 3.5 Flash-Lite | Claude · Mathpix | อ่านถูกร้อยละ 95.2 ของบรรทัด (P1) |
-| Embedding | Gemini Embedding 768 มิติ | 3072 มิติ · BGE-M3 | ค้นหน้าที่ตอบคำถามได้ 19 จาก 20 ข้อ (P3) |
+| Frontend และ Backend | Next.js, TypeScript, KaTeX<br>FastAPI (Python), Pydantic | — | ทีมคุ้นเคย แสดงสมการได้เร็ว เรียก SymPy ได้โดยตรง และตรวจ structured output ได้ [Google 2025] |
+| ฐานข้อมูลและ hosting | Supabase (PostgreSQL, pgvector), Vercel, Cloud Run | — | รวมฐานข้อมูล vector การยืนยันตัวตน และที่เก็บไฟล์ พร้อม Row-Level Security |
+| LLM | Gemini 3.5 Flash ผ่าน Vertex AI | AI Studio, Claude | ผ่านเกณฑ์ของ PoC และไม่ติดโควตาของบริการฟรี |
+| อ่านลายมือ | Gemini 3.5 Flash-Lite | Claude, Mathpix | อ่านถูกร้อยละ 95.2 ของบรรทัด (P1) |
+| Embedding | Gemini Embedding 768 มิติ | 3072 มิติ, BGE-M3 | ค้นหน้าที่ตอบคำถามได้ 19 จาก 20 ข้อ (P3) |
 | ตรวจคำตอบคณิตศาสตร์ | SymPy | ให้ LLM ตัดสิน | ตัดสินความเท่ากันได้แน่นอน |
 | Retrieval และการควบคุม AI | เขียนเอง | LangChain, LlamaIndex | โมดูลเล็ก ทดสอบง่าย และควบคุม prompt ได้ทั้งหมด |
-| CI/CD และผู้ช่วยเขียนโค้ด | GitHub Actions, Cloud Build, Claude Code | — | test ทุก pull request และ deploy อัตโนมัติ (หัวข้อ 4.1) |
+| CI/CD และผู้ช่วยเขียนโค้ด | GitHub Actions, Cloud Build, Claude Code | — | รัน test ทุก pull request และ deploy อัตโนมัติ (หัวข้อ 4.1) |
 
 ---
 

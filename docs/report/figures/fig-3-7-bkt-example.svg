@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="470" viewBox="0 0 820 470" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="13">
-  <!-- รูปที่ 3.7 ตัวอย่างค่าความเข้าใจของหัวข้อ 3 ดาวตาม BKT และหลังเพดาน · ร่าง 1 (Claude, 30 พ.ย. 2569)
+  <!-- รูปที่ 3.7 ตัวอย่างค่าความเข้าใจของหัวข้อ 3 ดาวตาม BKT และหลังจำกัดตามความยาก · ร่าง 1 (Claude, 30 พ.ย. 2569)
        ค่าคำนวณด้วย app/domain/bkt.py กับ config/learning.yaml ปัจจุบัน (p_init 0.3, p_transit 0.15, p_guess 0.2, p_slip 0.1, ระดับเป้า 3) -->
   <rect width="820" height="470" fill="#fff"/>
 
@@ -59,7 +59,7 @@
 
   <!-- direct series labels -->
   <text x="300" y="98" font-size="13" fill="#111">ค่าจาก BKT</text>
-  <text x="200" y="214" font-size="13" fill="#111">ค่าหลังเพดานตามความยาก (ใช้ตัดสินระดับและผ่าน)</text>
+  <text x="200" y="214" font-size="13" fill="#111">ค่าหลังจำกัดตามความยาก (ใช้ตัดสินระดับและการผ่าน)</text>
 
   <!-- x labels -->
   <g font-size="12" fill="#333" text-anchor="middle">
@@ -80,6 +80,6 @@
     <text x="198" y="444">ค่าจาก BKT (สมการที่ 2.1–2.3)</text>
     <line x1="420" y1="440" x2="460" y2="440" stroke="#333" stroke-width="2" stroke-dasharray="7 5"/>
     <rect x="436" y="436" width="8" height="8" fill="#fff" stroke="#333" stroke-width="2"/>
-    <text x="468" y="444">ค่าหลังเพดาน (mastery_eff)</text>
+    <text x="468" y="444">ค่าหลังจำกัดตามความยาก (m_eff)</text>
   </g>
 </svg>

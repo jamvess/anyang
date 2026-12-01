@@ -5,6 +5,7 @@
 **ร่าง 1 (30 พ.ย.):** เขียนหลังทุกบทย่อเสร็จ ตาม outline (ปัญหา → สิ่งที่สร้าง → ผลวัดหลัก → แผน · ไม่เกิน 1 หน้าต่อภาษา) · ตัวเลขทุกตัวมาจากบทที่ 4 · ไม่มีการอ้างอิงในบทคัดย่อ
 
 ---
+
 ## บทคัดย่อ
 
 <!-- infotable -->
@@ -20,9 +21,9 @@
 | คณะ | วิศวกรรมศาสตร์ |
 | ปีการศึกษา | 2569 |
 
-นักศึกษาจำนวนมากเตรียมสอบด้วยการอ่านชีทซ้ำ ซึ่งได้ผลน้อยกว่าการฝึกทำโจทย์ ไม่รู้ว่าควรอ่านหัวข้อใดก่อน และเมื่อทำโจทย์ผิดก็ไม่มีใครชี้ว่าผิดที่ขั้นใด โครงงานนี้พัฒนา "อ่านยัง?" ห้องติวเตรียมสอบที่ผู้เรียนอัปโหลดชีท สไลด์ และข้อสอบเก่า แล้วติวกับ AI Tutor ในห้องแชทเดียว ระบบสกัดหัวข้อที่ต้องสอบพร้อมดาวความสำคัญจากข้อสอบเก่าให้ผู้เรียนยืนยัน จากนั้น AI Tutor ให้โจทย์ ตรวจคำตอบที่พิมพ์หรือเขียนด้วยลายมือทีละบรรทัด และเมื่อตอบผิดจะชี้บรรทัดแรกที่ผิด แสดงวิธีทำ แล้วให้โจทย์แบบเดียวกันจนผู้เรียนทำได้เอง หลักการออกแบบคือโปรแกรมเป็นผู้ตัดสินใจ ส่วน Large Language Model (LLM) ทำหน้าที่พูด การเลือกหัวข้อ ขั้นการสอน ความเข้าใจ และความพร้อมสอบคำนวณด้วยโปรแกรมที่ทดสอบได้ โดยความเข้าใจใช้ Bayesian Knowledge Tracing ร่วมกับเพดานตามความยากของโจทย์ และคำตอบคณิตศาสตร์ตรวจด้วย SymPy
+นักศึกษาจำนวนมากเตรียมสอบด้วยการอ่านชีทซ้ำ ซึ่งได้ผลน้อยกว่าการฝึกทำโจทย์ ไม่รู้ว่าควรอ่านหัวข้อใดก่อน และเมื่อทำโจทย์ผิดก็ไม่มีผู้ชี้ว่าผิดที่ขั้นตอนใด โครงงานนี้พัฒนา "อ่านยัง?" ห้องติวเตรียมสอบที่ผู้เรียนอัปโหลดชีท สไลด์ และข้อสอบเก่า แล้วติวกับ AI Tutor ในห้องแชทเดียว ระบบสกัดหัวข้อที่ต้องสอบพร้อมดาวความสำคัญจากข้อสอบเก่าให้ผู้เรียนยืนยัน จากนั้น AI Tutor ให้โจทย์และตรวจคำตอบที่พิมพ์หรือเขียนด้วยลายมือทีละบรรทัด เมื่อตอบผิด ระบบชี้บรรทัดแรกที่ผิด แสดงวิธีทำ และให้โจทย์แบบเดียวกันจนผู้เรียนทำได้เอง หลักการออกแบบคือแยกการตัดสินใจออกจากการสร้างข้อความ การเลือกหัวข้อ ขั้นการสอน ความเข้าใจ และความพร้อมสอบ คำนวณด้วยโปรแกรมที่ให้ผลแน่นอนและทดสอบได้ โดยประเมินความเข้าใจด้วย Bayesian Knowledge Tracing และจำกัดค่าสูงสุดตามระดับความยากของโจทย์ที่ทำถูก คำตอบคณิตศาสตร์ตรวจด้วย SymPy ส่วน Large Language Model (LLM) ใช้อ่านเอกสารและลายมือ และเรียบเรียงคำอธิบาย
 
-ในภาคการศึกษาที่ 1 ระบบต้นแบบใช้งานได้ตั้งแต่สมัครสมาชิกจนจบการติว requirement ระดับ Must ใช้งานได้ 36 จาก 74 ข้อ ผลการวัดกับรายวิชา MTH10101 พบว่าการอ่านลายมือถูกร้อยละ 95.2 ของ 125 บรรทัด การตรวจคำตอบถูกทั้ง 50 คำตอบ และหัวข้อ 3 ดาวตรงกับเฉลยร้อยละ 83 แต่การสกัดหัวข้อตรงเพียงร้อยละ 74 จึงให้ผู้เรียนยืนยันขอบเขตทุกครั้ง ภาคการศึกษาที่ 2 จะเชื่อม planner และ stage machine เข้ากับห้องติว และทดสอบกับผู้เรียน 3 ระยะ
+ในภาคการศึกษาที่ 1 ระบบต้นแบบใช้งานได้ตั้งแต่สมัครสมาชิกจนจบการติว requirement ระดับ Must ใช้งานได้ 36 จาก 74 ข้อ และการตรวจคำตอบคณิตศาสตร์ตรงกับเฉลยทั้ง 50 คำตอบในชุดข้อมูลทดสอบ ภาคการศึกษาที่ 2 จะเชื่อมการวางลำดับการเรียนเข้ากับห้องติว และทดสอบกับผู้เรียน 3 ระยะ
 
 **คำสำคัญ:** ระบบติวด้วยปัญญาประดิษฐ์, Large Language Model, Bayesian Knowledge Tracing, การตรวจคำตอบอัตโนมัติ, การเตรียมสอบ
 
@@ -41,9 +42,9 @@
 | Faculty | Engineering |
 | Academic Year | 2026 |
 
-Many students prepare for exams by rereading notes, which works less well than practice testing, and no one shows them where their mistakes are. This project develops "Anyang?", a study room where a learner uploads notes and past exams, confirms the exam topics that the system extracts and rates, and studies with an AI Tutor in one chat. The tutor checks typed or handwritten answers line by line; for a wrong answer, it shows the first wrong line and the solution, then gives similar problems until the learner solves one alone. The design principle is that code decides and the Large Language Model (LLM) speaks: testable code computes topic selection, teaching stages, mastery (Bayesian Knowledge Tracing capped by problem difficulty) and exam readiness, and SymPy judges math answers.
+Many students prepare for exams by rereading notes, which works less well than practice testing, and no one shows them where their mistakes are. This project develops "Anyang?", a study room where a learner uploads notes and past exams, confirms the exam topics that the system extracts and rates, and studies with an AI Tutor in one chat. The tutor checks typed or handwritten answers line by line; for a wrong answer, it shows the first wrong line and the solution, then gives similar problems until the learner solves one alone. The design separates decisions from text generation: deterministic, testable code computes topic selection, teaching stages, mastery (Bayesian Knowledge Tracing, capped by the difficulty of the problems solved) and exam readiness, and SymPy checks math answers, while the Large Language Model (LLM) reads documents and handwriting and phrases explanations.
 
-In the first semester, the prototype runs end to end, and 36 of 74 Must requirements work. On MTH10101 test sets, handwriting reading scored 95.2% on 125 lines, answer checking matched all 50 answers, and 83% of three-star topics matched, while topic extraction matched only 74%, so learners confirm the scope. Next semester, the team will connect the planner and stage machine and test with learners in three phases.
+In the first semester, the prototype runs from sign-up to the end of a tutoring session, 36 of 74 Must requirements work, and math answer checking matched all 50 answers in the test set. Next semester, the team will connect learning-path planning to the tutoring room and test the system with learners in three phases.
 
 **Keywords:** AI tutoring, Large Language Model, Bayesian Knowledge Tracing, automated answer checking, exam preparation
 

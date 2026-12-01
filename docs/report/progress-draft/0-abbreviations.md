@@ -24,7 +24,6 @@
 | PR | Pull Request |
 | p95 | ค่าที่ percentile 95 |
 | RAG | Retrieval-Augmented Generation |
-| SaaS | Software as a Service |
 | SSE | Server-Sent Events |
 | UC | Use Case |
 | UX | User Experience |

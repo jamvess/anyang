@@ -63,3 +63,16 @@ AI Tutor · AI Buddy · AI gateway · learning model · pipeline · prompt · Ba
 | neural network · feature · train | — | |
 | hallucination · structured output · JSON Schema · prompt injection · indirect prompt injection | — | |
 | multimodal · LaTeX · open source | — | |
+
+## เพิ่ม 1 ธ.ค. (ปรับภาษาตามคอมเมนต์ของ Jam: คำต้องเป็นทางการ และคำเฉพาะต้องอธิบายตั้งแต่ครั้งแรกที่ใช้)
+
+| ใช้ | ไม่ใช้ | หมายเหตุ |
+|---|---|---|
+| แยกการตัดสินใจออกจากการสร้างข้อความ · โปรแกรมที่ให้ผลแน่นอน (deterministic) | โปรแกรมตัดสินใจ LLM ทำหน้าที่พูด | ชื่อหลักการข้อ 1 (หัวข้อ 3.2) |
+| การจำกัดค่าตามความยาก (difficulty cap) · ค่าหลังจำกัดตามความยาก ($m_{eff}$) | เพดาน · ค่าหลังเพดาน | |
+| ตัวจำลอง AI (fake provider) | fake provider เฉย ๆ | |
+| ตัวตรวจการเปิดเผยเฉลย · การป้องกันการเปิดเผยเฉลย | ตัวตรวจเฉลยหลุด · การกันเฉลยหลุด | |
+| prompt แยกตามฉบับ (version) | prompt ที่มีหมายเลขรุ่น | |
+| ชื่อจริงของสมาชิก (เวสสภู มนสิชา จันทรัศม์) ในตารางและรูป | Jam, Junior, May | |
+| planner · stage machine · Probe, Practice, Teach, Verify, Park, Done | — | อธิบายครั้งแรกในหัวข้อ 1.4 และ 3.6 |
+| รายการในตารางคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่ | คั่นด้วย "·" | |

@@ -27,7 +27,7 @@
 
   <!-- 3 LLM -->
   <rect x="550" y="238" width="220" height="70" rx="14" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <text x="660" y="264" text-anchor="middle">3  อ่านลายมือเป็น LaTeX</text>
+  <text x="660" y="264" text-anchor="middle">3  อ่านคำตอบจากรูป</text>
   <text x="660" y="284" text-anchor="middle">ทีละบรรทัด</text>
   <text x="660" y="302" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#555">extract_answer</text>
 
@@ -38,7 +38,8 @@
 
   <!-- 5 program -->
   <rect x="290" y="420" width="220" height="56" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <text x="400" y="453" text-anchor="middle">5  SymPy ตรวจทีละบรรทัด</text>
+  <text x="400" y="443" text-anchor="middle">5  ตรวจทีละบรรทัด</text>
+  <text x="400" y="463" text-anchor="middle" font-size="11">ตามรูปแบบคำตอบ (คณิตศาสตร์: SymPy)</text>
 
   <!-- 6 LLM -->
   <rect x="550" y="500" width="220" height="70" rx="14" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
@@ -62,9 +63,9 @@
 
   <!-- 9 program -->
   <rect x="290" y="846" width="220" height="96" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <text x="400" y="872" text-anchor="middle">9  เลือกโจทย์ถัดไป</text>
-  <text x="400" y="896" text-anchor="middle">ผิด: โจทย์แบบเดียวกัน (Verify)</text>
-  <text x="400" y="920" text-anchor="middle">ถูกเอง: ทักษะหรือหัวข้อถัดไป</text>
+  <text x="400" y="872" text-anchor="middle">9  กำหนดโจทย์ถัดไป</text>
+  <text x="400" y="896" text-anchor="middle">ผิด: ทักษะเดิม (Verify)</text>
+  <text x="400" y="920" text-anchor="middle">ถูกเอง: ยากขึ้นหรือทักษะถัดไป</text>
 
   <!-- 9b LLM -->
   <rect x="550" y="966" width="220" height="56" rx="14" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
@@ -73,7 +74,7 @@
 
   <!-- 9c program -->
   <rect x="290" y="1046" width="220" height="56" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <text x="400" y="1079" text-anchor="middle">ตรวจเฉลยด้วย SymPy</text>
+  <text x="400" y="1079" text-anchor="middle">ตรวจเฉลยก่อนส่งให้ผู้เรียน</text>
 
   <!-- end user -->
   <rect x="30" y="1122" width="220" height="50" rx="8" fill="#fff" stroke="#333" stroke-width="1.5"/>

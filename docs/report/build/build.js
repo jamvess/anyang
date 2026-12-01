@@ -231,6 +231,9 @@ function equation(body) {
   });
 }
 
+// The empty paragraph Word needs after a table. When a table ends a chapter, the next element starts a
+// new page anyway, so the gap is swapped for a 1 pt line: otherwise it alone can spill onto a blank page.
+const tableGaps = new Set();
 function blocks(md, mode) {
   // mode: "body" (## = H2) or "front" (## = H1)
   const out = [];
@@ -261,7 +264,8 @@ function blocks(md, mode) {
       flush(); const rows = [];
       while (i < L.length && L[i].startsWith("|")) rows.push(L[i++]);
       i--; out.push(info ? infoTable(rows) : table(rows)); info = false;
-      out.push(P([new TextRun({ text: "", size: 12 })], { spacing: { before: 0, after: 0 } }));
+      const gap = P([new TextRun({ text: "", size: 12 })], { spacing: { before: 0, after: 0 } });
+      tableGaps.add(gap); out.push(gap);
       continue;
     }
     if (line.startsWith("$$")) {
@@ -381,6 +385,7 @@ const body = [];
 for (const [title, files] of CHAPTERS) {
   body.push(P([new TextRun({ text: title })], { heading: HeadingLevel.HEADING_1 }));
   for (const f of files) body.push(...blocks(formal(f), "body"));
+  if (tableGaps.has(body[body.length - 1])) body[body.length - 1] = tinyEnd();
 }
 body.push(...blocks(formal("6-references.md"), "front"));
 
