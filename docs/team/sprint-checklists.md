@@ -215,7 +215,8 @@
 - [ ] API ของบัญชี + persona บน DB: Google OAuth (UM-02) · preset และ custom persona (UM-03, UM-04, UM-05) · โปรไฟล์ (UM-08, UM-09)
   - 30 พ.ย. (PR #181 · `specs/features/platform/display-name.md` · advisor goal 2): ชื่อที่ติวเตอร์เรียก · `GET /me/profile` อ่าน DB จริงเมื่อมี token · `PATCH /me/profile` `{nickname}` (ว่าง/null → "คุณ" · ผิดกฎ → `422` ข้อความไทย) · `prompt_user_name()` กรองก่อนเข้า prompt · `api.md` v1.25 · ไม่มี migration · ชื่อแสดงที่ป้ายชื่อในกล่องข้อความของผู้ใช้ หัวห้องยังเป็น `prep_name` (Junior 30 พ.ย.) · **Jam:** `open_session` v3 รับ `user_name` ก่อน (ห้องที่มีหัวข้อทักด้วย AI ยังไม่เรียกชื่อ) แล้ว `tutor_reply`, `explain_check`, `session_summary` · **May:** ช่องชื่อใน #182 · เหลือ: Google OAuth, persona บน DB, ระดับการศึกษา + ภาษา
 - [ ] ไฟล์: note รายไฟล์, เพิ่มไฟล์ทีหลัง, ลบไฟล์ (CM-04, CM-05, CM-10)
-- [ ] ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12)
+- [x] ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12)
+  - PR #188 · `specs/features/scope/scope-edit-chat.md` · `0013` (`scope_messages` เจ้าของเท่านั้น · `apply_scope_edit` security invoker) + `0014` (`confirmed_at` ใช้นาฬิกา DB) ขึ้น `anyang-dev` แล้ว · แก้ผ่านแชท 8 op ทั้งหมดหรือไม่เลย · change log บน DB · SM-06 ส่วนเสียงยังไม่มี · 🔶 Jam: prompt `scope_edit` v1 + eval · May: ต่อ S13/S14 กับ API จริง
 - [x] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
   - PR #183 · `app/db/planner.py` + `0010` (owner RLS · guard FK ข้าม tenant) · ต่อเข้าห้องติวเป็นของ Jam
 
