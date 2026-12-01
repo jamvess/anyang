@@ -1,12 +1,14 @@
 """What the runner writes when S11's "ลองใหม่" is pressed, before the request returns, and the run
-that follows (specs/features/exam-prep/ingestion-retry.md §2.2 item 4, §2.3 items 4 and 5 · AC-11,
-AC-12, AC-17, AC-18 runner side · AC-22). Fake provider, in-memory store, fake documents: the
-`World` of test_ingestion_pipeline.py.
+that follows (specs/features/exam-prep/ingestion-retry.md §2.3 items 4 and 5 · AC-17, AC-18
+runner side · AC-22). Fake provider, in-memory store, fake documents: the `World` of
+test_ingestion_pipeline.py.
+
+Changed 2 Dec (May ok): the file retry tests (AC-11, AC-12) were removed with `retry_file`; the
+file retry is Junior's (#171 · material-retry.md).
 
 Interfaces these tests expect (to be built by /implement-feature):
-- `IngestionRunner.retry_file(material_id)` (async) · `IngestionRunner.retry_steps(prep_id)`
-  (async) · see test_ingestion_retry_api.py. Both write before they return and do not wait for
-  the AI work, which runs in the background (`classify` or `start`).
+- `IngestionRunner.retry_steps(prep_id)` (async) · see test_ingestion_retry_api.py. It writes
+  before it returns and does not wait for the AI work, which runs in the background (`start`).
 """
 
 import asyncio
@@ -23,7 +25,6 @@ from tests.unit.test_ingestion_pipeline import (
     THAI_PAGE,
     TWO_TOPICS,
     World,
-    classified,
     demo_world,
     local,
 )
@@ -60,49 +61,6 @@ def steps(world: World) -> dict[str, str]:
         j["stage"]: j["status"]
         for j in world.rows("ingestion_jobs", exam_prep_id=world.prep, material_id=None)
     }
-
-
-async def test_CM07_retry_file_failed_while_reading_resets_it_before_reading_again():
-    """AC-11 (runner side): `confirmed`, no error, the failed job `queued` when `retry_file`
-    returns; then the file is read and the scope built in the background."""
-    world = World(
-        {
-            "extract_topics_local": [local(("ลิมิต", "1-1"))],
-            "merge_topics": [TWO_TOPICS],
-        }
-    )
-    sheet = world.add("sheet-01.pdf", "sheet", [THAI_PAGE], status="failed")
-    world.store.set_error(sheet, TRY_AGAIN)
-    world.store.add_job(world.prep, "extract", "failed", material_id=sheet, error="boom")
-    runner = IngestionRunner(world.deps)
-
-    await runner.retry_file(sheet)
-
-    row = material(world, sheet)
-    assert (row["status"], row["error"]) == ("confirmed", None)
-    [job] = world.rows("ingestion_jobs", material_id=sheet, stage="extract")
-    assert job["status"] == "queued"
-    task = runner.start(world.prep)  # the task retry_file started
-    assert not task.done()
-    await asyncio.wait_for(task, timeout=20)
-    assert material(world, sheet)["status"] == "ready"
-
-
-async def test_CM07_retry_file_failed_while_classifying_resets_it_then_classifies():
-    """AC-12 (runner side): `uploaded`, no error when `retry_file` returns, A1 not called yet;
-    then A1 runs in the background."""
-    world = World({"classify_material": [classified("sheet")]})
-    sheet = world.add("sheet-01.pdf", "sheet", [THAI_PAGE], status="failed", kind_confirmed=False)
-    world.store.set_error(sheet, TRY_AGAIN)
-    world.store.add_job(world.prep, "classify", "failed", material_id=sheet, error="boom")
-    runner = IngestionRunner(world.deps)
-
-    await runner.retry_file(sheet)
-
-    row = material(world, sheet)
-    assert (row["status"], row["error"]) == ("uploaded", None)
-    assert world.requests("classify_material") == []
-    await until(lambda: material(world, sheet)["status"] == "classified")
 
 
 @pytest.mark.parametrize(

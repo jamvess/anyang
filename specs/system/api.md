@@ -1,4 +1,4 @@
-# API (v1.23)
+# API (v1.27)
 
 Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้างอัตโนมัติที่ `/docs` · frontend generate types จาก `/openapi.json`
 
@@ -21,7 +21,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | GET | `/personas/presets` | preset ของ tutor และ buddy |
 | POST | `/personas/extract` | free text → params + รายการที่ทำไม่ได้ + ประโยคตัวอย่าง |
 | GET / PUT | `/me/tutor-profile` · `/me/buddy-profile` | อ่านและบันทึก persona |
-| GET / PUT | `/me/profile` | ชื่อเล่น ระดับการศึกษา ภาษา |
+| GET / PUT / PATCH | `/me/profile` | ชื่อเล่น ระดับการศึกษา ภาษา · `PATCH` แก้บาง field (v1.25) |
 
 **Persona และโปรไฟล์ (v1.12 · ข้อเสนอ รอ Junior ตัดสิน):** UC-01 (S04–S06, S30) · ai-orchestration §2.7 · UM-03, UM-04, UM-05, UM-07, UM-08, UM-09 · ยังไม่มี feature spec ของหน้าจอ · ทุก field ต้องมี และไม่มี field อื่น · ของผู้ใช้จาก token เสมอ ไม่รับ `user_id` · UM-06 เป็น `deferred` จึงไม่มี checklist ที่ mark อัตโนมัติ
 
@@ -39,10 +39,12 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `personality` | `"curious"` \| `"playful"` \| `"diligent"` | buddy |
 
 - **`GET /personas/presets`** · `{tutors: PersonaPreset[], buddies: PersonaPreset[]}` · `PersonaPreset` = `{id: string, title: string, sample: string, params}` · `title` เช่น "ใจเย็น" · `sample` คือประโยคตัวอย่าง (UM-03) · tutor 3 แบบ, buddy 2 แบบ · "ไม่เอาเพื่อน" เป็นตัวเลือกของหน้าเว็บ ไม่ใช่ preset
-- **`POST /personas/extract`** · body `{kind: "tutor" \| "buddy", description: string (ไม่ว่าง)}` · response `{params, refused: string[], sample: string}` (AI: `persona_extract`, `persona_preview` · UM-05, UM-07)
+- **`POST /personas/extract`** · body `{kind: "tutor" \| "buddy", description: string (ไม่ว่าง), base_preset_id?: string}` · response `{params, refused: string[], sample: string}` (AI: `persona_extract`, `persona_preview` · UM-05, UM-07)
   - `params` ตาม `kind` · `refused` คือส่วนที่ทำให้ไม่ได้ พร้อมแสดงในกล่อง "ทำให้ไม่ได้: …" (UC-01 E4) · ไม่มีก็ `[]`
+  - **v1.24 · `base_preset_id`** (ไม่บังคับ · Jam 2026-11-22 · `specs/features/ai/persona-extract.md` §2.2): preset ที่ผู้ใช้เลือกไว้ใน S04 · ค่าที่คำบรรยายไม่ได้พูดถึงมาจาก preset นี้ · ไม่ส่ง → preset แรกของ `kind` · ไม่มี id นี้หรือเป็นของอีก `kind` → `422 validation_error` · `voice_id` มาจาก preset เสมอ (AI ไม่เลือก) · หน้า S05 ควรส่ง id ของ preset ที่เลือกไว้
   - ไม่เก็บอะไร · กด "บันทึก" แล้วค่อย `PUT` · ปรับต่อก็ส่ง `description` ใหม่ทั้งก้อน
-  - error: `422 validation_error` · `422 message_too_long` (เกิน `guards.max_message_chars`) · `429 rate_limited` + `Retry-After` (ตัวนับเดียวกับข้อความในห้องติว · `gateway-guards.md` §2.1) · `503 persona_unavailable` (AI ล่ม · UC-01 E5)
+  - **v1.24 · ทางที่มี token ทำงานจริง:** เรียก `persona_extract` → code รวมค่ากับ preset → `persona_preview` · ไม่มี token → stub เดิม (`X-Stub`) · ไม่อ่านไม่เขียน DB
+  - error: `422 validation_error` · `422 message_too_long` (เกิน `guards.max_message_chars`) · `429 rate_limited` + `Retry-After` (ตัวนับเดียวกับข้อความในห้องติว · `gateway-guards.md` §2.1) · `503 persona_unavailable` (AI ล่ม · UC-01 E5 · v1.24: `message` "ตอนนี้แปลงคำบรรยายไม่ได้ ลองใหม่ หรือใช้แบบสำเร็จรูปที่เลือกไว้" · AI ตัวใดตัวหนึ่งล้มก็ได้ 503 ไม่คืน params ครึ่งเดียว)
 - **`GET /me/tutor-profile`** · `{params: TutorParams, description: string | null, version: integer ≥ 1}` · ยังไม่ตั้ง → `404 not_found` (UM-09)
 - **`PUT /me/tutor-profile`** · body `{params: TutorParams, description: string | null}` · response เหมือน `GET` · `description` เก็บใน `description_raw` และ**ไม่เข้า prompt** (§2.7) · แก้แล้ว `version` เพิ่ม · มีผลตั้งแต่ turn ถัดไป · `description` เกิน `guards.max_message_chars` → `422 message_too_long` (ใช้กับ `PUT /me/buddy-profile` ด้วย)
 - **`GET /me/buddy-profile`** · `{enabled: boolean, params: BuddyParams | null, description: string | null, version: integer ≥ 1}` · ยังไม่ตั้ง → `404 not_found`
@@ -59,6 +61,8 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `setup_step` | `"crew"` \| `"profile"` \| `"done"` | คำนวณที่ backend ตามลำดับ: `crew` เมื่อยังไม่มี tutor หรือ buddy profile · `profile` เมื่อ `education_level` เป็น null · ไม่งั้น `done` · หน้าเว็บใช้พากลับหน้าที่ค้าง (UC-01 E6) |
 
 - **`PUT /me/profile`** · body ทุก field ยกเว้น `setup_step` · `nickname` ใช้กฎเดียวกับ `name` ของ persona เพราะเข้า prompt ทุก turn (§2.2) · `education_level` ไม่เป็น null · error `422 validation_error`
+- **v1.25 · `GET /me/profile` ที่มี token อ่าน DB จริง** (Junior 2026-11-28 · `specs/features/platform/display-name.md`): `nickname` คืนตามที่เก็บ ไม่กรอง · `auto_read` เป็น `false` จนกว่าจะมีคอลัมน์ (ข้อ 1) · ไม่มีแถว `profiles` → `404 not_found` (ไม่สร้างแถวเอง) · DB ล่ม → `503 db_unavailable` · ไม่มี token → stub เดิม (`X-Stub`) · `PUT` ยังเป็น stub
+- **v1.25 · `PATCH /me/profile`** · body มีเฉพาะ field ที่จะแก้ · ตอนนี้รับแค่ `{nickname: string | null}` (ภาษาเพิ่มเป็น field ของ `PATCH` นี้ทีหลัง) · `nickname` ตัดช่องว่างหัวท้าย · ว่างหรือ `null` → เก็บ `null` (ลบชื่อ ห้องติวกลับไปเรียก "คุณ") · ไม่ว่าง → กฎเดียวกับ `PUT` · ผิดกฎ → `422 validation_error` ที่ `message` เป็นข้อความไทยให้หน้าเว็บแสดงได้เลย "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)" (`{max}` = `guards.max_persona_text_chars`) · field อื่น, `{}` หรือผิดชนิด → `422 validation_error` · response `Profile` ของแถวหลังแก้ · ไม่มีแถว → `404 not_found` · `503 db_unavailable` · ไม่มี token → stub ที่คืน fixture ทับด้วย field ที่ส่ง (`X-Stub`)
 
 **รอตัดสิน (v1.12 · Junior)** · ข้อเสนอเขียนโดย Jam ช่วง solo 2026-11-04 (PR #107) · stub ทำตามข้อเสนอนี้ไปก่อน ถ้าเปลี่ยนให้แก้ api.md + stub + test ใน PR ใหม่
 
@@ -69,7 +73,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 5. **`voice_id` และ preset:** รายการเสียงที่อนุญาตและ params ของ preset เก็บที่ไหน (config หรือตาราง) · stub ใช้ค่าชั่วคราวและตรวจแค่ `th-TH-`
 6. **การลบ:** `DELETE /me` ต้องลบ `auth.users` ด้วย service role และลบไฟล์ใน Storage · ทำให้จบใน request หรือเป็น job · `DELETE /exam-preps/{id}` ลบได้แม้มี session เปิดอยู่ไหม
 7. **error code ใหม่:** `persona_unavailable` · ใช้ซ้ำ: `message_too_long`, `rate_limited`
-8. **`nickname` ที่ trigger คัดลอกจาก Google:** `handle_new_user` ใส่ชื่อดิบ (อาจมี `-`, `'` หรือยาวเกินเพดาน) ซึ่งไม่ผ่านกฎของ `PUT` · ข้อเสนอคือ S06 ให้แก้ก่อนส่ง และ backend กรองค่าก่อนเข้า prompt ถ้าผู้ใช้ยังไม่ผ่าน S06
+8. **(ตัดสินแล้ว v1.25 · Junior 2026-11-28: ไม่กรองตอนเก็บหรืออ่าน · code กรองด้วย `prompt_user_name()` ตอนประกอบ prompt ตาม ai-orchestration §2.7 ข้อ 5 · หน้าตั้งค่าให้ผู้ใช้แก้)** **`nickname` ที่ trigger คัดลอกจาก Google:** `handle_new_user` ใส่ชื่อดิบ (อาจมี `-`, `'` หรือยาวเกินเพดาน) ซึ่งไม่ผ่านกฎของ `PUT` · ข้อเสนอคือ S06 ให้แก้ก่อนส่ง และ backend กรองค่าก่อนเข้า prompt ถ้าผู้ใช้ยังไม่ผ่าน S06
 
 ### Exam prep และ scope (flow 2.3)
 
@@ -84,7 +88,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | POST | `/exam-preps/{id}/materials/confirm` | 202 เริ่ม ingest + สกัดหัวข้อ |
 | GET | `/exam-preps/{id}/ingestion` | ความคืบหน้าทีละขั้น |
 | POST | `/materials/{id}/retry` | อ่านไฟล์ที่ล้มใหม่ (UC-02 E5) |
-| POST | `/exam-preps/{id}/ingestion/retry` | ทำขั้นรวมที่ล้มใหม่ (หัวข้อ + ดาว · v1.23) |
+| POST | `/exam-preps/{id}/ingestion/retry` | ทำขั้นรวมที่ล้มใหม่ (หัวข้อ + ดาว · v1.27) |
 | GET | `/exam-preps/{id}/scope` | หัวข้อ draft + ดาว + เหตุผล |
 | GET | `/topics/{id}/sources` | ข้อความต้นฉบับ + เลขหน้า |
 | POST | `/exam-preps/{id}/scope/chat` | **SSE:** `token`, `scope_patch`, `done` |
@@ -134,7 +138,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 - **`GET /exam-preps/{id}/materials`** · `Material[]` เรียงตามเวลาที่สร้าง · หน้า S10 poll จนทุกไฟล์มี `kind` · ไม่รวมไฟล์ที่ขอที่อัปโหลดแล้วแต่ยังไม่แจ้ง `/uploaded` (v1.21)
 - **`POST /exam-preps/{id}/materials/confirm`** · body `{materials: [{id, kind}]}` (ไฟล์ที่จะยืนยัน อย่างน้อย 1 ไฟล์ · `id` ไม่ซ้ำ · ไฟล์ `failed` ไม่ต้องส่ง · `kind` ตาม enum ของ `Material`) · `202` + `{queued: integer}` (จำนวนไฟล์ที่เริ่ม ingest · ขั้น 3) · ตั้ง `kind_confirmed = true` · ไฟล์ใน body ที่ `status` ไม่ใช่ `classified` (ยัง classify ไม่เสร็จ หรือยืนยันไปแล้ว) → `409 not_classified` · ไฟล์ที่ไม่ได้ส่งมาไม่ถูกเช็ค จึงเพิ่มไฟล์ทีหลังได้ (CM-05) · `id` ซ้ำ → `422 validation_error` · `id` ที่ไม่ใช่ไฟล์ของ prep นี้ → `422 unknown_material`
 
-**v1.21 · ทางที่มี token ทำงานจริง** (Junior 2026-11-17 · `specs/features/exam-prep/materials-db.md`): 4 endpoint ข้างบนอ่านเขียน `materials` ด้วย JWT ของผู้ใช้ (RLS) และ Supabase Storage จริง · ไม่มี token → แบบ v1.14 (`AUTH_REQUIRED=false` → stub เดิม + `X-Stub` · `true` → `401`) · bucket private ชื่อ `materials` · object path `{tenant_id}/{exam_prep_id}/{material_id}` เป็น uuid ล้วน **ไม่มีนามสกุล** · ชื่อไฟล์ใช้แสดงผลอย่างเดียว · storage policy ให้ `authenticated` อ่าน/เขียน/ลบได้เฉพาะ prefix ของ tenant ตัวเอง · `upload_url` คือ signed upload URL ของ Supabase ที่ browser `PUT` ไฟล์ได้ตรงๆ พร้อม `Content-Type` ไม่ต้องมี token · confirm ตรวจทุกไฟล์ใน body ก่อนเขียน (มีทั้งสองแบบ → `422 unknown_material` ก่อน `409 not_classified`) · Storage ล่ม → `503 db_unavailable` ตัวเดิม · `DELETE` ยังเป็น stub · `/retry` ทำงานจริงแล้ว (v1.23)
+**v1.21 · ทางที่มี token ทำงานจริง** (Junior 2026-11-17 · `specs/features/exam-prep/materials-db.md`): 4 endpoint ข้างบนอ่านเขียน `materials` ด้วย JWT ของผู้ใช้ (RLS) และ Supabase Storage จริง · ไม่มี token → แบบ v1.14 (`AUTH_REQUIRED=false` → stub เดิม + `X-Stub` · `true` → `401`) · bucket private ชื่อ `materials` · object path `{tenant_id}/{exam_prep_id}/{material_id}` เป็น uuid ล้วน **ไม่มีนามสกุล** · ชื่อไฟล์ใช้แสดงผลอย่างเดียว · storage policy ให้ `authenticated` อ่าน/เขียน/ลบได้เฉพาะ prefix ของ tenant ตัวเอง · `upload_url` คือ signed upload URL ของ Supabase ที่ browser `PUT` ไฟล์ได้ตรงๆ พร้อม `Content-Type` ไม่ต้องมี token · confirm ตรวจทุกไฟล์ใน body ก่อนเขียน (มีทั้งสองแบบ → `422 unknown_material` ก่อน `409 not_classified`) · Storage ล่ม → `503 db_unavailable` ตัวเดิม · `DELETE` ยังเป็น stub · **v1.23 (Junior 2026-11-19 · `specs/features/exam-prep/material-retry.md`):** `/retry` ทางจริงด้วย JWT ของผู้ใช้ · ไม่ใช่ไฟล์ของผู้ใช้ → `404 not_found` · update เฉพาะตอนยัง `failed` (กดซ้ำหรือชนกัน → `409 not_failed`) · เริ่ม classify หรือ ingest ใหม่เบื้องหลังโดยไม่รอ · DB ล่ม → `503 db_unavailable` · ไม่มี token → stub เดิม
 
 **รอตัดสิน (v1.10 · Junior)** · ข้อเสนอเขียนโดย Jam ช่วง solo 2026-11-02 (PR #105) · stub ทำตามข้อเสนอนี้ไปก่อน ถ้าเปลี่ยนให้แก้ api.md + stub + test ใน PR ใหม่
 
@@ -227,8 +231,8 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `detail` | string \| null | ข้อความพร้อมแสดงจาก backend เช่น "14 หน้า", "12 ข้อ", "กำลังแยกรายข้อ" |
 | `error` | string \| null | ข้อความสั้นที่แสดงให้ผู้ใช้ได้ เมื่อ `status = "failed"` (UC-02 E5) |
 
-- **`POST /materials/{id}/retry`** · ปุ่ม "ลองใหม่" ของ UC-02 E5 · ไม่มี body · `202` + `Material` · อ่านไฟล์ใหม่ตั้งแต่ขั้นที่ล้ม · ล้มตอน classify (เห็นใน S10) → `status = "uploaded"` · ล้มตอน ingest (เห็นใน S11) → `status = "confirmed"` · `error` เป็น null · ไฟล์ที่ `status` ไม่ใช่ `failed` → `409 not_failed` · **v1.23 (May 2026-11-19 · `specs/features/exam-prep/ingestion-retry.md` §2.2):** มี token → อ่านแถวด้วย JWT (RLS) · ไม่พบหรือของ tenant อื่น → `404 not_found` · DB ล่ม → `503 db_unavailable` · **ก่อนตอบ** แถวไฟล์เปลี่ยนเป็น `uploaded` / `confirmed` แล้ว และ job ของไฟล์ที่ `failed` กลับเป็น `queued` (poll ถัดไปไม่เห็น `failed` เดิม) · งาน AI รันเบื้องหลัง ไม่รอใน request · ไม่มี token → stub เดิม
-- **`POST /exam-preps/{id}/ingestion/retry`** (v1.23 · `ingestion-retry.md` §2.3) · ปุ่ม "ลองใหม่" ที่ขั้นรวมของ S11 · ไม่มี body · `202` ไม่มี body (หน้าเว็บ poll `GET /ingestion` เอง) · ทำได้เมื่อขั้นรวม `topics` หรือ `stars` เป็น `failed` และไม่มีไฟล์ที่ `failed` ไม่งั้น `409 not_failed` (ไฟล์ที่ล้มลองใหม่ที่ไฟล์) · **ก่อนตอบ** `topics` และ `stars` กลับเป็น `queued` ทั้งคู่ (ดาวคิดจากหัวข้อชุดใหม่) แล้วสร้าง scope ใหม่เบื้องหลัง (หัวข้อชุดใหม่แทนชุดเดิม) · prep ไม่พบหรือของ tenant อื่น → `404 not_found` · DB ล่ม → `503 db_unavailable` · ไม่มี token → `202` + `X-Stub` ไม่ทำอะไร
+- **`POST /materials/{id}/retry`** · ปุ่ม "ลองใหม่" ของ UC-02 E5 · ไม่มี body · `202` + `Material` · อ่านไฟล์ใหม่ตั้งแต่ขั้นที่ล้ม · ล้มตอน classify (เห็นใน S10) → `status = "uploaded"` · ล้มตอน ingest (เห็นใน S11) → `status = "confirmed"` · `error` เป็น null · ไฟล์ที่ `status` ไม่ใช่ `failed` → `409 not_failed`
+- **`POST /exam-preps/{id}/ingestion/retry`** (v1.27 · May · `ingestion-retry.md` §2.3 · เลขหลัง v1.26 ของ #185) · ปุ่ม "ลองใหม่" ที่ขั้นรวมของ S11 · ไม่มี body · `202` ไม่มี body (หน้าเว็บ poll `GET /ingestion` เอง) · ทำได้เมื่อขั้นรวม `topics` หรือ `stars` เป็น `failed` และไม่มีไฟล์ที่ `failed` ไม่งั้น `409 not_failed` (ไฟล์ที่ล้มลองใหม่ที่ไฟล์) · **ก่อนตอบ** `topics` และ `stars` กลับเป็น `queued` ทั้งคู่ (ดาวคิดจากหัวข้อชุดใหม่) แล้วสร้าง scope ใหม่เบื้องหลัง (หัวข้อชุดใหม่แทนชุดเดิม) · prep ไม่พบหรือของ tenant อื่น → `404 not_found` · DB ล่ม → `503 db_unavailable` · ไม่มี token → `202` + `X-Stub` ไม่ทำอะไร
 - **`DELETE /materials/{id}`** · ปุ่ม "ไปต่อโดยไม่มีไฟล์นี้" ของ UC-02 E5 และการลบไฟล์ของ CM-10 · `204` ไม่มี body · ไฟล์ที่ `status` เป็น `confirmed` หรือ `ingesting` → `409 material_busy`
 
 **`POST /exam-preps/{id}/scope/chat`** (S13 · SM-06, SM-07 · A8 `scope_edit`) · body `{text: string (ไม่ว่าง)}` · ตอบเป็น SSE: `scope_patch` 0 ตัวขึ้นไป → `token` (`speaker = "tutor"`) → `done` (`{}`)
@@ -270,7 +274,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 5. **พูดใน S13 (SM-06):** `/sessions/{id}/uploads` และ `/transcribe` ผูกกับ session แต่ S13 ไม่มี session · **stub รอบนี้รับแค่ข้อความพิมพ์ ฝั่งเสียงของ SM-06 ยังไม่ครบ**
 6. **ข้อความพร้อมแสดง:** `steps.label` และ `files.detail` สร้างที่ backend แบบเดียวกับ `source_label` · May อาจอยากคุมข้อความเอง
 7. **error code ใหม่:** `not_failed`, `material_busy` · ใช้ซ้ำ: `scope_not_ready`, `message_too_long`, `rate_limited`
-8. **ขั้นรวมล้ม (`steps[].status = "failed"`):** เช่น A6 ล้มหลัง retry ครบ · `scope_ready` เป็น `false` และ S11 ต้องหยุด poll · ~~ยังไม่มีทางออกให้ผู้ใช้~~ **ตัดสินแล้ว v1.23 (May 2026-11-19 · `ingestion-retry.md`):** `POST /exam-preps/{id}/ingestion/retry` + ปุ่ม "ลองใหม่" ที่ขั้นแรกที่ล้มใน S11 (เฉพาะเมื่อไม่มีไฟล์ล้ม) · poll ไม่หยุดเมื่อขั้นล้ม
+8. **ขั้นรวมล้ม (`steps[].status = "failed"`):** เช่น A6 ล้มหลัง retry ครบ · `scope_ready` เป็น `false` และ S11 ต้องหยุด poll · ~~ยังไม่มีทางออกให้ผู้ใช้~~ **ตัดสินแล้ว v1.27 (May 2026-11-19 · `ingestion-retry.md`):** `POST /exam-preps/{id}/ingestion/retry` + ปุ่ม "ลองใหม่" ที่ขั้นแรกที่ล้มใน S11 (เฉพาะเมื่อไม่มีไฟล์ล้ม) · poll ไม่หยุดเมื่อขั้นล้ม
 
 ### ห้องติว (flow 2.2, 2.4, 2.5, 2.1)
 

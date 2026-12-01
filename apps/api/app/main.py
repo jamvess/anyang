@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException
 
 from app.auth import AUTH_ERRORS, get_auth, install_auth_errors
 from app.middleware import install_middleware
-from app.models.error import error_response
+from app.models.error import USER_MESSAGE, error_response
 from app.models.room import EVENT_MODELS
 from app.routers import exam_prep, health, persona, room, scope
 from app.settings import get_settings
@@ -79,7 +79,12 @@ async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
 
 @app.exception_handler(RequestValidationError)
 async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-    message = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors())
+    errors = exc.errors()
+    # the Thai rule message only when it is the whole story: with any other error in the body,
+    # the default message lists them all (display-name.md §2.3 item 1b)
+    if errors and all(e["type"] == USER_MESSAGE for e in errors):
+        return error_response(422, "validation_error", errors[0]["msg"])
+    message = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in errors)
     return error_response(422, "validation_error", message)
 
 

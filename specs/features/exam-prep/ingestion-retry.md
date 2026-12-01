@@ -30,15 +30,9 @@
 4. หลังกด ถ้าผล poll ครั้งถัดไปยัง `failed` อยู่ (เช่น API ยังไม่ได้เริ่ม) ปุ่มกลับมาให้กดได้ · ไม่มีตัวนับจำนวนครั้ง
 5. การ poll เดิมไม่เปลี่ยน: ขั้นหรือไฟล์ที่ล้มไม่ทำให้หยุด poll (หยุดเฉพาะ `scope_ready`, ไม่มีไฟล์, poll ล้ม · upload-page.md §2.2)
 
-### 2.2 API · `POST /materials/{id}/retry` (ต่อของจริง · เดิมเป็น stub)
+### 2.2 API · `POST /materials/{id}/retry` (ของ Junior · #171)
 
-1. ไม่มี token (`AUTH_REQUIRED=false`) → stub เดิม + `X-Stub` (ไม่เปลี่ยน)
-2. มี token: อ่านแถวด้วย JWT ของผู้ใช้ (RLS) · ไม่พบ (ไม่มีจริงหรือของ tenant อื่น) → `404 not_found` · DB ล่ม → `503 db_unavailable`
-3. `status` ไม่ใช่ `failed` → `409 not_failed` (api.md เดิม)
-4. **ก่อนตอบ** (เพื่อให้ poll ถัดไปไม่เห็น `failed` เดิม):
-   - `kind_confirmed = false` (ล้มตอน classify · S10) → `status = "uploaded"`, `error = null`
-   - `kind_confirmed = true` (ล้มตอน ingest · S11) → `status = "confirmed"`, `error = null` และแถว `ingestion_jobs` ของไฟล์นี้ที่ `failed` กลับเป็น `queued`
-5. ตอบ `202` + `Material` (แถวหลังข้อ 4) แล้วเริ่มงานเบื้องหลังโดยไม่รอ: classify ใหม่ (`runner.classify`) หรือ `runner.start(prep_id)` ซึ่งอ่านไฟล์ที่ `confirmed` แล้วสร้าง scope ใหม่เมื่อทุกไฟล์พร้อม (`ingestion.md` §2.1 ข้อ 3, §2.4 ข้อ 6) · งานเบื้องหลังมี tenant และ user ใน `ai_call_context` แบบ `/uploaded` และ `/confirm` (AI-04)
+**เปลี่ยน 2 ธ.ค. (May):** endpoint นี้ทำแล้วโดย Junior ใน #171 (`specs/features/exam-prep/material-retry.md`) ก่อน PR นี้ merge · ใช้ของ Junior ตามเดิม (backend เป็นของ Junior) · ส่วนของ spec นี้ที่เคยเขียนไว้ (ตั้งสถานะก่อนตอบ, `retry_file` ของ runner) และ AC-11, AC-12 ถูกตัดออก · AC-13 ถึง AC-16 ทดสอบโดย test ของ Junior (`test_material_retry_api.py`) · ปุ่มรายไฟล์บนหน้าเว็บ (§2.1) เรียก endpoint นี้เหมือนเดิม
 
 ### 2.3 API · `POST /exam-preps/{id}/ingestion/retry` (ใหม่)
 
@@ -76,8 +70,8 @@
 
 **API** (fake repo / fake runner · ไม่เรียก AI จริง · `apps/api/tests/unit/`)
 
-- **AC-11 (CM-07)** Given มี token · ไฟล์ของ tenant ตัวเอง `failed`, `kind_confirmed = true`, job `extract` `failed` When `POST /materials/{id}/retry` Then `202` · body `status = "confirmed"`, `error = null` · ก่อนตอบแถวไฟล์เป็น `confirmed` และ job `extract` เป็น `queued` · `runner.start(prep_id)` ถูกเรียก 1 ครั้ง · `classify` ไม่ถูกเรียก
-- **AC-12 (CM-07)** Given ไฟล์ `failed`, `kind_confirmed = false` When retry Then `202` · `status = "uploaded"`, `error = null` · `runner.classify(id)` 1 ครั้ง · `start` ไม่ถูกเรียก
+- **AC-11 (CM-07)** **ตัดออก 2 ธ.ค. (§2.2):** Given มี token · ไฟล์ของ tenant ตัวเอง `failed`, `kind_confirmed = true`, job `extract` `failed` When `POST /materials/{id}/retry` Then `202` · body `status = "confirmed"`, `error = null` · ก่อนตอบแถวไฟล์เป็น `confirmed` และ job `extract` เป็น `queued` · `runner.start(prep_id)` ถูกเรียก 1 ครั้ง · `classify` ไม่ถูกเรียก
+- **AC-12 (CM-07)** **ตัดออก 2 ธ.ค. (§2.2):** Given ไฟล์ `failed`, `kind_confirmed = false` When retry Then `202` · `status = "uploaded"`, `error = null` · `runner.classify(id)` 1 ครั้ง · `start` ไม่ถูกเรียก
 - **AC-13 (CM-07)** Given ไฟล์ `status` เป็น `ready` (และ `classified`, `confirmed`, `ingesting`, `uploaded` · parametrize) When retry Then `409 not_failed` · ไม่มีการเขียน · runner ไม่ถูกเรียก
 - **AC-14 (SA-06)** Given ไฟล์ `failed` ของ tenant อื่น (JWT มองไม่เห็น) When retry Then `404 not_found` · ไฟล์นั้นไม่เปลี่ยน · runner ไม่ถูกเรียก · ไม่มีไฟล์นี้จริง → `404` เหมือนกัน
 - **AC-15 (CM-07)** Given repo ล่ม (`DbUnavailableError`) When retry ไฟล์ หรือขั้นรวม Then `503 db_unavailable` · runner ไม่ถูกเรียก

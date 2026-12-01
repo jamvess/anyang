@@ -55,6 +55,7 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | 1 | `test_SM03_signal_and_stars_from_past_exams` (AC-1 ถึง AC-4) | ไม่ผิด แต่เปราะ: ดาวที่คาดไว้เขียนเป็นเลขตาม AC ซึ่งถือว่า `weight_other_instructor = 0.5` และ `three_star_min_r = 0.6` · ถ้าปรับค่าที่ติด [C] ใน config, test ล้มทั้งที่โค้ดถูก (`/code-review`) | ไม่แก้ test (คน review แล้ว) · ถ้าเปลี่ยนค่า ให้แก้ AC กับ test ไปพร้อมกัน |
 | 2 | ช่องโหว่ 2 ข้อ · ไม่มี test ของ spec §10 ข้อ 9 (`appearances` ที่ material ไม่อยู่ใน `exams` ไม่นับ) และข้อ 10 (ผู้ใช้แก้ดาวเองแต่ `current_reason = null` → เหตุผลคง `null`) | ช่องโหว่ ไม่ใช่ test ผิด: กฎสองข้อนี้เพิ่มตอน implement หลัง `/spec-to-tests` จึงไม่มี AC และไม่มี test · ข้อ 9 คือบั๊ก #1 ในตารางบั๊กด้านบน ซึ่งไม่มี test จับ (May review 11 พ.ย.) | ไม่แก้ spec · เสนอ Jam เพิ่ม test 2 ตัวใน PR ใหม่ (ไม่แก้ test เดิม) |
 | 3 | `test_SM09_user_three_star_lifts_its_prerequisites` (AC-13) | ไม่ผิด แต่ comment ทำให้เข้าใจผิด: เขียนว่าต้องมีอีกหัวข้อที่ออก "so the exams count" แต่ตาม §2 ขั้นที่ 1 ข้อสอบนับเมื่อ `Σ w_e > 0` ไม่ขึ้นกับว่ามีหัวข้อไหนออก (May review 11 พ.ย.) | ไม่แก้ spec · เสนอ Jam แก้ comment (assert เหมือนเดิม) |
+| 4 | ช่องโหว่ 2 ข้อ · (ก) ไม่มี test ที่ล็อกว่ากฎ 1–2 มาก่อนกฎ 5 สำหรับ prerequisite ที่**ตัวมันเอง**ถูกตัดออก (ต้องได้ 0) หรือผู้ใช้แก้ดาวเอง (ต้องคงดาวเดิม) ของหัวข้อ ★★★ · ไม่ใช่กรณีหัวข้อ ★★★ ถูกตัดออก ซึ่ง AC-11 ครอบแล้ว (ข) ไม่มี test ของ prerequisite ของหัวข้อ ★★★ ที่ออกเฉพาะชุดน้ำหนัก 0: กฎ 5 ต้องชนะกฎ 6 (ดาว = `stars.prerequisite_of_three_star_gets` จาก config fixture ตอนนี้ ★★ · เหตุผล `เป็นพื้นฐานของ` ไม่ใช่ `พบเฉพาะ…`) | ช่องโหว่ ไม่ใช่ test ผิด: code ถูกแล้ว (`stars.py` เช็ค `decided` ก่อน `first_parent`) · การสลับสองบรรทัดนี้ตรงๆ AC-8 จับได้ แต่ถ้าแก้ให้กฎ 5 ทำงานกับทุกหัวข้อที่ r = 0 ก่อน `_fixed()` (กฎ 1–2) test ทั้งหมดยังเขียว (Junior review 1 ธ.ค. · ขอบเขตจาก `/code-review`) | ไม่แก้ spec (§2 เขียนลำดับไว้แล้ว) · เสนอ Jam เพิ่ม test 3 ตัวใน PR ใหม่ (ไม่แก้ test เดิม) |
 
 ## 4. เวลาที่คนใช้
 
@@ -67,7 +68,9 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | อ่านผล `/code-review` และตัดสินใจ | | | | |
 | Claude ทำตาราง AC → test ภาษาไทยให้ May (11 พ.ย.) · เวลาเริ่มประมาณจาก commit เริ่ม branch 11:31:53 | Claude | ~11:32 | 11:35 | ~3 |
 | review test ย้อนหลัง (11 พ.ย.) · อ่านตารางสรุปของ Claude ไม่ได้อ่านโค้ด test เอง · ตอบ 3 คำถาม = 4 เรื่อง: 2 ช่องโหว่ + 1 comment จดใน §3 · test ของ AC-9 ไม่เช็คดาวของ B ไม่เป็นปัญหา (AC-5 เช็คแล้ว) จึงไม่จด | May | 11:35 | 11:36 | 1 |
-| รวม | | | | |
+| Claude ทำตาราง AC → test ภาษาไทยให้ Junior (1 ธ.ค.) | Claude | 10:01 | 10:03 | 2 |
+| review test ย้อนหลัง (1 ธ.ค.) · อ่านโค้ด test เองเฉพาะ 4 test (บรรทัด 99, 137, 246, 287 · AC-5/6, AC-9, AC-boundary, AC-weight-zero-one) ที่เหลืออ่านจากตาราง · ตอบ 3 คำถาม: จด 2 ช่องโหว่ใน §3 #4 · `relevance_weight` ไม่มี check จดใน §5 #6 · AC-9 ไม่เช็คดาวของ B ไม่เป็นปัญหา (เห็นด้วยกับ May) | Junior | 10:05 | 10:14 | 9 |
+| รวม | | | | รอ Jam กรอกแถว "อ่านผล `/code-review`" ก่อน · ที่มีตัวเลขแล้ว: คน 14 (Jam 4 · May 1 · Junior 9) · Claude ~11 |
 
 ## 5. สิ่งที่ spec ไม่ชัด
 
@@ -80,6 +83,7 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | 3 | `appearances` ที่ material ไม่อยู่ใน `exams` | implement | ไม่นับทั้งเป็นข้อสอบเก่าและชุดน้ำหนัก 0 (Jam ok) | spec §10 ข้อ 9 · `docs: update docs and checklist` |
 | 4 | ผู้ใช้แก้ดาวเองแต่ `current_reason = null` | implement | คง `null` (Jam ok) | spec §10 ข้อ 10 · `docs: update docs and checklist` |
 | 5 | `StarsConfig` ควรมีขอบเขตค่าไหม (spec ระบุแค่ `no_past_exam_method`) | review | มี: เพิ่ม `Field` bounds ตามเหตุผลเดียวกับ AC-19 | spec §11 · `fix: self-review findings` |
+| 6 | น้ำหนักข้อสอบติดลบ: code นับ `weight <= 0` เป็นชุดน้ำหนัก 0 แต่ spec พูดถึงแค่ 0 · `materials.relevance_weight` ใน `0001` ไม่มี check `>= 0` · ตอนนี้ค่ามาจาก `StarsConfig` (`Field(ge=0)`) ทางเดียว จึงยังไม่เกิด | review ย้อนหลัง (Junior 1 ธ.ค.) | ยังไม่ตัดสิน · ถ้าเพิ่มทางให้ผู้ใช้แก้น้ำหนัก ควรเพิ่ม check ใน DB | ไม่แก้ |
 
 ## 6. ผล (กรอกตอนจบ)
 
@@ -89,6 +93,6 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | % โค้ดที่ agent เขียน (`apps/api/app` · `apps/api/tests`) | 100% · 100% (203 · 459 บรรทัด) |
 | จำนวนรอบ red → green | 3 (ไม่มีรอบที่ต้องแก้ซ้ำ) · + test 2 ตัวที่เพิ่มหลัง review ถูกเขียนหลังโค้ด (ไม่ใช่ TDD) |
 | บั๊กที่จับได้ก่อน merge (แยกตามวิธีที่จับได้) | 3: Claude อ่านทวนตอน refactor 1 · `/code-review` 2 · unit test และ CI 0 (ทุกข้อเป็นกรณีที่ AC ไม่ได้เขียนไว้) |
-| test ที่ผิด | 0 ผิด · 1 เปราะ (ดาวที่คาดไว้ผูกกับค่า config · `/code-review` 8 พ.ย.) · จาก May review ย้อนหลัง 11 พ.ย.: 2 ช่องโหว่ (§10 ข้อ 9, 10 ไม่มี test) + 1 comment ทำให้เข้าใจผิด (AC-13) |
-| เวลาที่คนใช้รวม (นาที) | Jam: review test 4 + อ่านผล review (กรอก) · May: review ย้อนหลัง 1 (อ่านสรุปของ Claude ไม่ใช่โค้ด test) · Junior: review ย้อนหลัง (กรอก) |
-| จุดที่ spec ไม่ชัด | 5 (§5) · ไม่มีข้อไหนเปลี่ยน behavior ใน §2 |
+| test ที่ผิด | 0 ผิด · 1 เปราะ (ดาวที่คาดไว้ผูกกับค่า config · `/code-review` 8 พ.ย.) · จาก May review ย้อนหลัง 11 พ.ย.: 2 ช่องโหว่ (§10 ข้อ 9, 10 ไม่มี test) + 1 comment ทำให้เข้าใจผิด (AC-13) · จาก Junior review ย้อนหลัง 1 ธ.ค.: อีก 2 ช่องโหว่ (ลำดับกฎ 1–2 ก่อนกฎ 5 · กฎ 5 ก่อนกฎ 6) |
+| เวลาที่คนใช้รวม (นาที) | Jam: review test 4 + อ่านผล review (กรอก) · May: review ย้อนหลัง 1 (อ่านสรุปของ Claude ไม่ใช่โค้ด test) · Junior: review ย้อนหลัง 9 (อ่านโค้ด test เอง 4 test ที่เหลืออ่านจากตาราง) |
+| จุดที่ spec ไม่ชัด | 6 (§5) · ไม่มีข้อไหนเปลี่ยน behavior ใน §2 |

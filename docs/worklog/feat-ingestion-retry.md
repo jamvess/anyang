@@ -5,7 +5,7 @@
 | Owner | May |
 | Branch | `feat/ingestion-retry` |
 | Checklist item | ไม่มีใน checklist · UC-02 E5 ("ลองใหม่") + api.md "รอตัดสิน" ข้อ 8 (ขั้นรวมล้มไม่มีทางออก) · เจอ 19 พ.ย. (`merge_topics: ProviderRateLimited`) · เสนอเพิ่มเข้า checklist ของ May ตอน `/work-done` |
-| Status | in progress · 2026-11-19 |
+| Status | in progress · 2026-12-02 |
 
 ## Plan
 
@@ -27,6 +27,8 @@
 
 ## Decisions
 
+- 2026-12-02 · merge main: `POST /materials/{id}/retry` ใช้ของ Junior (#171 · `material-retry.md`) · ลบ `retry_file` ของ runner และ test รายไฟล์ที่ซ้ำ (AC-11, AC-12 + test API รายไฟล์ 6 ข้อ · May ok) · เก็บ endpoint ขั้นรวมเป็น api.md v1.27 (หลัง v1.26 ของ #185) และปุ่มบนหน้าเว็บ
+
 - 2026-11-19 · May เลือก: ครอบคลุมทั้งขั้นรวมและรายไฟล์ · "ไปต่อโดยไม่มีไฟล์นี้" ไม่ทำ (ต้องใช้ลบไฟล์ CM-10 · S5)
 - 2026-11-19 · May เลือก: May ทำ API เองด้วย (แบบ #160) · บอก Junior/Jam ในกลุ่ม
 - 2026-11-19 · May เลือก: กดแล้วไม่ถามยืนยัน ขั้นนั้นกลับเป็น ◐ แล้ว poll ต่อในหน้าเดิม
@@ -34,7 +36,7 @@
 
 ## Next step
 
-ขั้น 7 (🙋 May): เปิด API (Terminal 1 · `fastapi run` · `AUTH_REQUIRED="true"`) + เว็บ (Terminal 2) จาก branch นี้ · login · ไปหน้า `/preps/<id>/progress` ของ prep ที่ "หาหัวข้อ" ล้ม 19 พ.ย. (หน้าหลัก → การ์ดที่ขึ้น "กำลังอ่านไฟล์") · ขั้น "หาหัวข้อและลำดับการเรียน" มี ✕ และปุ่ม "ลองใหม่" → กด → ขั้นกลับเป็น ○/◐ → ไปหน้า scope เอง · ถ้า 429 อีก ปุ่มกลับมา กดได้อีก
+ลองในเบราว์เซอร์ (worklog ขั้นที่ค้าง): ปุ่ม "ลองใหม่" รายไฟล์ และที่ขั้นหาหัวข้อ · แล้ว `/work-done` · แจ้งกลุ่มก่อน merge (api.md เป็นไฟล์ร่วม)
 
 ## Waiting on
 

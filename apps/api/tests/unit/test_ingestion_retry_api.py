@@ -1,17 +1,16 @@
-""" "ลองใหม่" on S11: `POST /materials/{id}/retry` on the database and the new
-`POST /exam-preps/{id}/ingestion/retry` (specs/features/exam-prep/ingestion-retry.md §2.2, §2.3 ·
-AC-11 to AC-21, router side). No network: the repository and the ingestion reader are fakes of
-the rows the user's JWT can see (RLS), and the runner is a fake that records what it was asked.
-What the runner writes before it returns is tested in test_ingestion_retry_runner.py.
+""" "ลองใหม่" on S11: the new `POST /exam-preps/{id}/ingestion/retry`
+(specs/features/exam-prep/ingestion-retry.md §2.3 · router side). No network: the repository and
+the ingestion reader are fakes of the rows the user's JWT can see (RLS), and the runner is a fake
+that records what it was asked. What the runner writes before it returns is tested in
+test_ingestion_retry_runner.py.
+
+Changed 2 Dec (May ok): the file retry tests of §2.2 were removed. `POST /materials/{id}/retry` is
+Junior's (#171 · material-retry.md) and its own tests cover it (test_material_retry_api.py).
 
 Interfaces these tests expect (to be built by /implement-feature):
-- `IngestionRunner.retry_file(material_id) -> None` (async): sets the failed file back to
-  `uploaded` or `confirmed` (and its failed jobs to `queued`), then classifies or starts the prep
-  in the background · the existing `retry` is kept for the reviewed tests that await it.
 - `IngestionRunner.retry_steps(prep_id) -> None` (async): `topics` and `stars` back to `queued`,
   then `start(prep_id)` in the background.
-- the router `POST /materials/{id}/retry` uses `get_material_repository`, `get_ingestion_runner`
-  and `get_auth` (as `/uploaded` does) · `POST /exam-preps/{id}/ingestion/retry` uses
+- `POST /exam-preps/{id}/ingestion/retry` uses
   `get_ingestion_reader`, `get_ingestion_runner` and `get_auth` (as `GET /ingestion` does).
 """
 
@@ -27,7 +26,7 @@ from app.db.ingestion import InMemoryIngestionStore, get_ingestion_reader
 from app.db.materials import get_material_repository
 from app.main import app
 from app.services.ingestion import get_ingestion_runner
-from tests.unit.test_materials_db_api import PREP, USER, FakeRepo, add, assert_error
+from tests.unit.test_materials_db_api import PREP, USER, FakeRepo, assert_error
 
 DB_DOWN = "db_unavailable"
 
@@ -36,13 +35,9 @@ DB_DOWN = "db_unavailable"
 class FakeRunner:
     """Records the retries asked of it; nothing runs."""
 
-    files: list[uuid.UUID] = field(default_factory=list)
     steps: list[uuid.UUID] = field(default_factory=list)
     classified: list[uuid.UUID] = field(default_factory=list)
     started: list[uuid.UUID] = field(default_factory=list)
-
-    async def retry_file(self, material_id: uuid.UUID) -> None:
-        self.files.append(material_id)
 
     async def retry_steps(self, prep_id: uuid.UUID) -> None:
         self.steps.append(prep_id)
@@ -54,7 +49,7 @@ class FakeRunner:
         self.started.append(prep_id)
 
     def untouched(self) -> bool:
-        return not (self.files or self.steps or self.classified or self.started)
+        return not (self.steps or self.classified or self.started)
 
 
 @pytest.fixture
@@ -93,10 +88,6 @@ def signed_in(client: TestClient) -> TestClient:
     return client
 
 
-def retry_file(client: TestClient, material_id: uuid.UUID):
-    return client.post(f"/materials/{material_id}/retry")
-
-
 def retry_steps(client: TestClient, prep_id: uuid.UUID):
     return client.post(f"/exam-preps/{prep_id}/ingestion/retry")
 
@@ -124,89 +115,6 @@ def prep_jobs(store: InMemoryIngestionStore, prep: uuid.UUID) -> dict[str, str]:
         for j in store.rows("ingestion_jobs")
         if j["exam_prep_id"] == prep and j["material_id"] is None
     }
-
-
-# --- POST /materials/{id}/retry (§2.2) ----------------------------------------------------------
-
-
-def test_CM07_retry_a_file_failed_while_reading_comes_back_confirmed(
-    signed_in: TestClient, repo: FakeRepo, runner: FakeRunner
-) -> None:
-    """AC-11 (router side): 202, the row as it is after the reset, and the runner asked once."""
-    row = add(
-        repo,
-        status="failed",
-        error="อ่านไฟล์นี้ไม่สำเร็จ ลองใหม่ได้",
-        kind="sheet",
-        kind_confidence=0.9,
-        kind_confirmed=True,
-    )
-
-    response = retry_file(signed_in, row.id)
-
-    assert response.status_code == 202, response.text
-    assert "x-stub" not in response.headers
-    body = response.json()
-    assert (body["id"], body["status"], body["error"]) == (str(row.id), "confirmed", None)
-    assert runner.files == [row.id]
-
-
-def test_CM07_retry_a_file_failed_while_classifying_comes_back_uploaded(
-    signed_in: TestClient, repo: FakeRepo, runner: FakeRunner
-) -> None:
-    """AC-12 (router side)."""
-    row = add(repo, status="failed", error="อ่านไฟล์นี้ไม่สำเร็จ ลองใหม่ได้", kind_confirmed=False)
-
-    response = retry_file(signed_in, row.id)
-
-    assert response.status_code == 202, response.text
-    body = response.json()
-    assert (body["status"], body["error"]) == ("uploaded", None)
-    assert runner.files == [row.id]
-
-
-@pytest.mark.parametrize("status", ["uploaded", "classified", "confirmed", "ingesting", "ready"])
-def test_CM07_retry_a_file_that_did_not_fail_is_409(
-    signed_in: TestClient, repo: FakeRepo, runner: FakeRunner, status: str
-) -> None:
-    """AC-13."""
-    row = add(repo, status=status, kind="sheet", kind_confirmed=status != "uploaded")
-
-    assert_error(retry_file(signed_in, row.id), 409, "not_failed")
-    assert repo.rows[row.id] == row
-    assert runner.untouched()
-
-
-def test_SA06_retry_a_file_the_user_cannot_see_is_404(
-    signed_in: TestClient, repo: FakeRepo, runner: FakeRunner
-) -> None:
-    """AC-14: another tenant's file is hidden by RLS, so the fake does not have it; a file that
-    does not exist answers the same."""
-    assert_error(retry_file(signed_in, uuid.uuid4()), 404, "not_found")
-    assert runner.untouched()
-
-
-def test_CM07_retry_a_file_while_the_database_is_down_is_503(
-    signed_in: TestClient, repo: FakeRepo, runner: FakeRunner
-) -> None:
-    """AC-15 (file)."""
-    row = add(repo, status="failed", kind="sheet", kind_confirmed=True)
-    repo.down = True
-
-    assert_error(retry_file(signed_in, row.id), 503, DB_DOWN)
-    assert runner.untouched()
-
-
-def test_CM07_retry_a_file_without_a_token_keeps_the_stub(
-    client: TestClient, repo: FakeRepo, runner: FakeRunner
-) -> None:
-    """AC-16 (file)."""
-    response = retry_file(client, uuid.uuid4())
-
-    assert response.status_code == 202, response.text
-    assert response.headers["x-stub"] == "true"
-    assert repo.calls == []
-    assert runner.untouched()
 
 
 # --- POST /exam-preps/{id}/ingestion/retry (§2.3) -------------------------------------------------
