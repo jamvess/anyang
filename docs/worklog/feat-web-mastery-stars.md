@@ -1,0 +1,41 @@
+# หน้าเว็บของดาวความแม่น 1–5 · ป้ายความสำคัญ · ให้ดาวเอง (advisor goals 4–6 · คู่กับ #185)
+
+| | |
+|---|---|
+| Owner | May |
+| Branch | `feat/web-mastery-stars` (แตกจาก `feat/self-rating-stars` ของ Junior · PR ชี้ไปที่ branch นั้น · GitHub ย้ายไป `main` เองเมื่อ #185 merge) |
+| Checklist item | (ใหม่ · ยังไม่มีใน `docs/team/sprint-checklists.md` · เพิ่มใน S5 ของ May ตอน `/work-done`) หน้าเว็บดาวความแม่น 1–5 + สีความสำคัญ + ให้ดาวตัวเอง + ความพร้อมที่ประเมินเอง (advisor goals 4–6 · คู่กับ #185) |
+| Status | in progress · 2026-12-02 |
+
+## Plan
+
+- [ ] 1. 🤖 generate `apps/web/lib/api-schema.ts` จาก API ของ #185 (รัน API ชั่วคราวพอร์ต 8010 · fake AI · ไม่ต้องใช้ secret)
+- [ ] 2. 🤖 `/spec-feature PM-08 TM-15 SM-03` → `specs/features/scope/mastery-stars-web.md` · ตามแบบ canvas (https://claude.ai/artifact/Qs7CuQrZ72abmbTcp773hu) และ `self-rating-stars.md` §2.5: การ์ดความคืบหน้า 5 ดาว + ป้ายความสำคัญ + ความพร้อมที่ประเมินเอง · หน้า scope ป้ายความสำคัญ + กดให้ดาว (`PUT …/self-rating`) · บอก test ที่ review แล้วที่ต้องเปลี่ยน
+- [ ] 3. 🙋 May review spec + อนุมัติการเปลี่ยน test ที่ review แล้ว (`ProgressCard.test.tsx`, `ScopeReview.test.tsx` และที่ใช้ `stars`)
+- [ ] 4. 🤖 `/spec-to-tests` (red)
+- [ ] 5. 🙋 May review test
+- [ ] 6. 🤖 `/implement-feature`
+- [ ] 7. 🙋 ลองในเบราว์เซอร์ (API + เว็บจาก branch นี้ · บัญชีทดสอบ · `0012` ต้องขึ้น `anyang-dev` ก่อน: Junior `db push`)
+
+## Definition of done
+
+- การ์ดความคืบหน้าแสดงดาวความแม่น 1–5 จาก `mastery_stars`, ป้ายความสำคัญจาก `importance`, และความพร้อมที่ประเมินเอง (`self_readiness`) คู่กับความพร้อมจริง
+- หน้า scope แสดงความสำคัญเป็นป้าย ไม่ใช่ดาว และผู้ใช้กดให้ดาวตัวเองได้
+- ไม่มีหน้าเว็บที่อ่าน `stars` เดิม · test, lint, typecheck, build ผ่าน · deploy คู่กับ #185
+
+## Decisions
+
+- 2026-12-02 · ทำบน branch ของ #185 เพราะต้องใช้ type ใหม่ และต้อง deploy คู่กัน (breaking: `stars` → `mastery_stars` + `importance`)
+- 2026-12-01 · (ทีม) ดาวค่าเดียว 1–5 ผู้ใช้ตั้งเริ่ม ระบบขยับตามผลฝึก · ความสำคัญเป็นป้ายสี "ออกบ่อย / ออกบางครั้ง / ไม่เคยออก" (canvas)
+
+## Next step
+
+ขั้น 1: รัน API ของ branch นี้ที่พอร์ต 8010 (`APP_ENV=local AI_PROVIDER=fake AUTH_REQUIRED=false`) แล้ว `pnpm exec openapi-typescript http://localhost:8010/openapi.json -o lib/api-schema.ts`
+
+## Waiting on
+
+- Junior: merge #185 พร้อม PR นี้ · `db push` `0012` ขึ้น `anyang-dev` (ขั้น 7)
+
+## Notes for next time
+
+- #182 (หน้าตั้งชื่อ) ยังรอ Junior ok เรื่อง CORS
