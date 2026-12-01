@@ -6,7 +6,8 @@ import { SettingsForm } from "@/components/settings/SettingsForm";
 // Spec: specs/features/platform/settings-page.md §2.1 · AC-1 to AC-11, AC-a11y, AC-tenant.
 // Interfaces expected (built by /implement-feature): components/settings/SettingsForm.tsx
 // SettingsForm() reads GET /me/profile and saves PATCH /me/profile through apiFetch;
-// texts in components/settings/strings.ts. The page never checks the name rule itself (§10 item 1).
+// texts in components/settings/strings.ts. The page never checks the name rule itself (§10 item 1);
+// a 422 shows the API's Thai message (changed 1 Dec · May ok · §10).
 
 vi.mock("@/lib/supabase", () => ({
   createClient: () => ({
@@ -29,7 +30,10 @@ const profile = (nickname: string | null) => ({
 });
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const error = (status: number, code: string) => json({ error: { code, message: "x" } }, status);
+const error = (status: number, code: string, message = "x") => json({ error: { code, message } }, status);
+// The Thai message the API sends for a refused name (display-name.md §2.3 item 1b); the page shows it as it is.
+const NAME_RULE = "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน 20 ตัว (นับสระและวรรณยุกต์ด้วย)";
+const FALLBACK = "ชื่อใช้ได้เฉพาะตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง และต้องไม่ยาวเกินไป";
 
 type Call = { url: string; init: RequestInit };
 type Reply = () => Response | Promise<Response>;
@@ -104,13 +108,13 @@ describe("SettingsForm · load", () => {
   });
 
   it("UM09 a name that breaks the rule is shown as stored, and saving it unchanged shows the rule (AC-9)", async () => {
-    const utils = await openLoaded("Mary-Jane O'Neil", () => error(422, "validation_error"));
+    const utils = await openLoaded("Mary-Jane O'Neil", () => error(422, "validation_error", NAME_RULE));
 
     expect(utils.field.value).toBe("Mary-Jane O'Neil");
     save(utils);
 
     const alert = await utils.findByRole("alert");
-    expect(alert.textContent).toContain("ชื่อใช้ได้เฉพาะตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง");
+    expect(alert.textContent).toContain(NAME_RULE);
     expect(bodyOf(patches(utils.calls)[0])).toEqual({ nickname: "Mary-Jane O'Neil" });
   });
 
@@ -178,16 +182,18 @@ describe("SettingsForm · save", () => {
     expect(utils.field.value).toBe("");
   });
 
-  it("UM08 a 422 shows the name rule, keeps what was typed, and the button works again (AC-5)", async () => {
-    const utils = await openLoaded(null, () => error(422, "validation_error"));
+  it.each([
+    ["the API's message", () => error(422, "validation_error", NAME_RULE), NAME_RULE],
+    ["the page's rule when there is no message", () => json({ error: { code: "validation_error" } }, 422), FALLBACK],
+    ["the page's rule when the body is not JSON", () => new Response("bad", { status: 422 }), FALLBACK],
+  ])("UM08 a 422 shows %s, keeps what was typed, and the button works again (AC-5)", async (_what, reply, shown) => {
+    const utils = await openLoaded(null, reply as Reply);
 
     fireEvent.change(utils.field, { target: { value: "ปาล์ม!" } });
     save(utils);
 
     const alert = await utils.findByRole("alert");
-    expect(alert.textContent).toContain(
-      "ชื่อใช้ได้เฉพาะตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง และต้องไม่ยาวเกินไป",
-    );
+    expect(alert.textContent).toContain(shown);
     expect(utils.field.value).toBe("ปาล์ม!");
     expect(utils.getByRole("button", { name: "บันทึก" })).toHaveProperty("disabled", false);
     expect(utils.queryByRole("status")).toBeNull();
