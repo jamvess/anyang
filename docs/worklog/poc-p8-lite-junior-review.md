@@ -5,7 +5,7 @@
 | Owner | Junior |
 | Branch | `poc/p8-lite-junior-review` |
 | Checklist item | P8-lite ร่วมกับทีม (review test ของ `compute_importance`) |
-| Status | paused · 2026-11-22 · Junior ทำต่อหลัง advisor update 23 พ.ย. |
+| Status | in progress · 2026-12-01 |
 
 ## Plan
 
@@ -25,6 +25,7 @@
 
 - 2026-11-22 · ทำหลัง demo ตามแผน 13 พ.ย. แต่เริ่มก่อนอัดวิดีโอได้ เพราะไม่แตะโค้ดหรือ staging
 - 2026-11-22 · report P8-lite และตัวเลขสำหรับ Self-Assessment เป็นข้อของ Jam ไม่ทำใน branch นี้
+- 2026-12-01 · Junior ok แผน 5 ข้อ
 
 ## Done today (2026-11-22)
 
