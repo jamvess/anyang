@@ -218,6 +218,8 @@
 - [ ] ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12)
 - [x] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
   - PR #183 · `app/db/planner.py` + `0010` (owner RLS · guard FK ข้าม tenant) · ต่อเข้าห้องติวเป็นของ Jam
+- [x] ดาวเป็นความแม่น 1–5 + ผู้เรียนให้ดาวตัวเอง (advisor goals 4–5 · PM-08 · เพิ่ม 1 ธ.ค.)
+  - PR #185 · `specs/features/planner/self-rating-stars.md` · `0012` (`self_rating`, `self_rated_at`, `self_checked_at` · ขึ้น `anyang-dev` แล้ว) · `PUT …/topics/{id}/self-rating` · การ์ด `mastery_stars` + `importance` + `self_readiness` · planner เรียงดาวที่ให้ + `self_rating_check` · **merge คู่กับ PR เว็บของ May** (ลบ `stars`) · ห้องติวให้โจทย์เช็คต่อพร้อม planner เข้าห้อง (Jam)
 
 ### S6 · 14–25 ธ.ค.
 
