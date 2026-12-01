@@ -9,9 +9,9 @@
 
 ## Plan
 
-- [ ] 1. 🤖 generate `apps/web/lib/api-schema.ts` จาก API ของ #185 (รัน API ชั่วคราวพอร์ต 8010 · fake AI · ไม่ต้องใช้ secret)
-- [ ] 2. 🤖 `/spec-feature PM-08 TM-15 SM-03` → `specs/features/scope/mastery-stars-web.md` · ตามแบบ canvas (https://claude.ai/artifact/Qs7CuQrZ72abmbTcp773hu) และ `self-rating-stars.md` §2.5: การ์ดความคืบหน้า 5 ดาว + ป้ายความสำคัญ + ความพร้อมที่ประเมินเอง · หน้า scope ป้ายความสำคัญ + กดให้ดาว (`PUT …/self-rating`) · บอก test ที่ review แล้วที่ต้องเปลี่ยน
-- [ ] 3. 🙋 May review spec + อนุมัติการเปลี่ยน test ที่ review แล้ว (`ProgressCard.test.tsx`, `ScopeReview.test.tsx` และที่ใช้ `stars`)
+- [x] 1. 🤖 (2 ธ.ค.) generate `apps/web/lib/api-schema.ts` จาก API ของ #185 (รัน API ชั่วคราวพอร์ต 8010 · fake AI · ไม่ต้องใช้ secret)
+- [x] 2. 🤖 (2 ธ.ค. · draft) `/spec-feature PM-08 TM-15 SM-03` → `specs/features/planner/self-rating-web.md` · ตามแบบ canvas (https://claude.ai/artifact/Qs7CuQrZ72abmbTcp773hu) และ `self-rating-stars.md` §2.5: การ์ดความคืบหน้า 5 ดาว + ป้ายความสำคัญ + ความพร้อมที่ประเมินเอง · หน้า scope ป้ายความสำคัญ + กดให้ดาว (`PUT …/self-rating`) · บอก test ที่ review แล้วที่ต้องเปลี่ยน
+- [x] 3. 🙋 (2 ธ.ค. · approved) May review spec + อนุมัติการเปลี่ยน test ที่ review แล้ว (`ProgressCard.test.tsx`, `ScopeReview.test.tsx` และที่ใช้ `stars`)
 - [ ] 4. 🤖 `/spec-to-tests` (red)
 - [ ] 5. 🙋 May review test
 - [ ] 6. 🤖 `/implement-feature`
@@ -30,10 +30,11 @@
 
 ## Next step
 
-ขั้น 1: รัน API ของ branch นี้ที่พอร์ต 8010 (`APP_ENV=local AI_PROVIDER=fake AUTH_REQUIRED=false`) แล้ว `pnpm exec openapi-typescript http://localhost:8010/openapi.json -o lib/api-schema.ts`
+ขั้น 4: `/spec-to-tests specs/features/planner/self-rating-web.md` + แก้ test เดิมเฉพาะส่วน `stars` (§10 ข้อ 4)
 
 ## Waiting on
 
+- Junior: เพิ่ม `self_rating` ใน `GET /scope` topics (§10 ข้อ 2 · PR ถัดไป)
 - Junior: merge #185 พร้อม PR นี้ · `db push` `0012` ขึ้น `anyang-dev` (ขั้น 7)
 
 ## Notes for next time
