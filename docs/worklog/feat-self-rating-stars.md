@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 `/spec-feature` → `specs/features/planner/self-rating-stars.md`: `topic_progress.self_rating` (1–5) + `self_rated_at` + `self_checked_at` (migration `0012` · RLS เดิมของตาราง) · endpoint ให้ดาวตัวเอง · config ใหม่ (mastery เริ่มต้นต่อดาว · จำนวนโจทย์เช็คของ ★★★) · ดาวที่แสดง map จาก `level` · ใน §11 ร่างการแก้ `learning-model.md`, `planner.md`, `requirements.md` (SM-03 + requirement ใหม่) และ `api.md` · ติดป้าย **Jam review** ทุกส่วนที่เป็นของ Jam · ไม่แก้ spec ที่แชร์เอง
 - [x] 2. 🙋 Junior review spec + ตอบ §10 · ส่งส่วนที่ติดป้ายให้ Jam (ค่าใน config เป็นการตัดสินของ Jam ตาม `roles.md`) · ประกาศในกลุ่มเพราะแตะ `requirements.md`, `api.md`, `config/learning.yaml`
-- [ ] 3. 🤖 `/spec-to-tests` (domain: map ดาว, mastery จาก self-rating · DB: repository + RLS isolation · API)
-- [ ] 4. 🙋 Junior review test
+- [x] 3. 🤖 `/spec-to-tests` (domain: map ดาว, mastery จาก self-rating · DB: repository + RLS isolation · API)
+- [x] 4. 🙋 Junior review test
 - [ ] 5. 🤖 `/implement-feature`: migration `0012`, repository, endpoint, config + `settings.py`, `progress_card.stars` ใหม่ · ส่วน planner (โจทย์เช็คของ ★★★) ทำเฉพาะที่ Jam ok ใน spec
 - [ ] 6. 🙋 Junior `npx supabase db push` ขึ้น `anyang-dev` หลัง CI เขียว
 - [ ] 7. 🤖 แก้ spec ที่แชร์ตามที่ ok ใน PR เดียวกัน · `pnpm gen:api` · `/work-done`
@@ -35,11 +35,13 @@
 - 2026-12-01 · Jam มอบส่วน 🔶 ทั้งหมดให้ Junior ตัดสิน · Junior: §10 ข้อ 2 เช็คถูก → `self_checked_at` + ไปท้ายคิว · ดาวยังแสดงค่าที่ให้จนกว่า attempt ที่นับครั้งถัดไป · 5 Claude ตรวจ prompt เอง (`open_session` อ่านดาวเป็นความสำคัญ → v3 เปลี่ยนชื่อ fact · `session_summary` ไม่เปลี่ยน · ไม่มี golden set ของ `open_session`) · 6 ค่าตามข้อเสนอ ป้าย [C] · 7 (ก) นับเป็น ★ (ตอบผ่านข้อ 9) · 8 สเกลเดียวกับ readiness · 9 ไม่ได้ให้ดาว = ★ · 10 ★★★★★ ต้อง passed ไม่งั้น ★★★★ · 11 check ใน SQL แบบ `0011` · planner pure function อยู่ใน feature นี้ ห้องติว (ให้โจทย์เช็ค, เขียน `self_checked_at`) ต่อพร้อม planner เข้าห้อง
 - 2026-12-01 · Claude เพิ่ม (Jam ดูย้อนหลัง): prerequisite ที่ `self_checked` ถือว่าผ่าน ไม่ให้กฎ prerequisite ดึงกลับ (ไม่งั้นท้ายคิวไม่มีผล)
 - 2026-12-01 · แก้ `learning-model.md` (v1.9: §1 self-rating เป็นค่าเริ่ม + ตาราง `mastery_by_star` · §2 ความสำคัญแสดงเป็นสี · §4 ดาวความแม่น 1–5 + ตาราง `star_band_edges`, `max_stars` · §5 self-rating ไม่เปลี่ยนความพร้อม + สูตร `self_readiness`) · `planner.md` (§2.3a ใหม่ + `reason_code` `self_rating_check`) · `topic-progress-db.md` (§2.2 ข้อ 1 ค่าเริ่มจาก self-rating · §2.3 ข้อ 4) ใน PR นี้ · **ต้องใส่รายการนี้ใน PR description ให้ Jam ดูย้อนหลัง**
+- 2026-12-01 · test review ok (Junior) · ข้อ 10 ครอบด้วย `test_TM15_five_stars_need_passed` + `…_cap_does_not_touch_a_shown_self_rating`
+- 2026-12-01 · **Changed existing tests (approved by Junior)** · ใส่ใน PR description: `test_progress_card_topics_contract.py` (`stars` → `mastery_stars` + `importance` · แถวที่ตรวจช่วง 0–3 ย้ายไป `importance` · ชื่อ test `…_stars_is_plain_integer` → `…_importance_is_plain_integer`) · `test_room_problems.py:78-79` และ `test_room_problems_api.py:237` (`"3 ดาว"` → `"ความสำคัญ 3/3"`) · เหตุผล: decision 4 ลบ `stars` และ §7 เลิกเรียกความสำคัญว่า "ดาว" · test ที่ skip `test_apimd_progress_card_zero_stars` ไม่แตะ (ปิดพร้อม api.md รอตัดสินข้อ 4 ตอน implement)
 - 2026-12-01 · ทำก่อน `scope_changes` / `topic_skills` · learning-model.md และ planner เป็นของ Jam: Claude ร่างแล้วติดป้ายให้ Jam review
 
 ## Next step
 
-ข้อ 3: `/spec-to-tests` จาก `specs/features/planner/self-rating-stars.md` (approved) · แล้วให้ Junior review test (ข้อ 4)
+ข้อ 5: `/implement-feature` จนเขียวครบ (unit + integration ในเครื่องต้องมี `0012` · `npx supabase db reset`) · interface ตาม docstring ต้นไฟล์ test ใหม่ 6 ไฟล์
 
 ## Waiting on
 
