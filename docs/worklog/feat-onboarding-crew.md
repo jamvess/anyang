@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature UM-03 UM-04 UM-05 UM-07` → `specs/features/persona/onboarding-crew.md` · S04 preset ติวเตอร์ 3 + เพื่อนติว 2 + "ไม่เอาเพื่อน" (UC-01 ขั้น 5–7, A2) · S05 ปรับเองด้วยคำพูด + ตัวอย่างประโยค (A3, E4, E5 · wireframe S30) · ใช้ `GET /personas/presets`, `POST /personas/extract`, `PUT /me/tutor-profile`, `PUT /me/buddy-profile` ตาม api.md
-- [ ] 2. 🙋 May review spec (หน้าตาตาม wireframe S04, S05, S30 · คำถามใน §10)
+- [x] 1. 🤖 (1 ธ.ค. · draft) `/spec-feature UM-03 UM-04 UM-05 UM-07` → `specs/features/platform/onboarding-crew.md` · S04 preset ติวเตอร์ 3 + เพื่อนติว 2 + "ไม่เอาเพื่อน" (UC-01 ขั้น 5–7, A2) · S05 ปรับเองด้วยคำพูด + ตัวอย่างประโยค (A3, E4, E5 · wireframe S30) · ใช้ `GET /personas/presets`, `POST /personas/extract`, `PUT /me/tutor-profile`, `PUT /me/buddy-profile` ตาม api.md
+- [x] 2. 🙋 (1 ธ.ค. · approved) May review spec (หน้าตาตาม wireframe S04, S05, S30 · คำถามใน §10)
 - [ ] 3. 🤖 `/spec-to-tests` → `apps/web/tests/onboarding/*.test.tsx` (red)
 - [ ] 4. 🙋 May review test
 - [ ] 5. 🤖 `/implement-feature` (ต่อ stub · persona extract ใช้ AI จริง)
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 1: อ่าน UC-01 (`docs/design/use-cases.md`), wireframe S04, S05, S30 (`docs/design/wireframe.html`), api.md ส่วน persona, `specs/features/ai/persona-extract.md` แล้ว `/spec-feature`
+ขั้น 3: `/spec-to-tests specs/features/platform/onboarding-crew.md`
 
 ## Waiting on
 
