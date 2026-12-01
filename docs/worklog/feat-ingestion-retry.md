@@ -15,7 +15,7 @@
 - [x] 4. 🙋 May review test
 - [x] 5. 🤖 `/implement-feature` ฝั่ง API (router ของ Junior · service ของ Jam) + แก้ `api.md`
 - [x] 6. 🤖 `/implement-feature` ฝั่งหน้าเว็บ + `pnpm gen:api`
-- [ ] 7. 🙋 ลองในเบราว์เซอร์: prep ของ May ที่ "หาหัวข้อ" ล้ม 19 พ.ย. → กดลองใหม่ → ไปหน้า scope
+- [x] 7. 🙋 (2 ธ.ค. · **ข้าม** · May: ทำให้ล้มบนเครื่องยาก) ลองในเบราว์เซอร์: prep ของ May ที่ "หาหัวข้อ" ล้ม 19 พ.ย. → กดลองใหม่ → ไปหน้า scope
 - [ ] 8. 🙋 ส่งข้อความกลุ่ม: แก้ router ของ Junior, `api.md` (shared), เรียก service ของ Jam
 
 ## Definition of done
@@ -27,6 +27,8 @@
 
 ## Decisions
 
+- 2026-12-02 · ไม่ได้ลองในเบราว์เซอร์: prep ที่ "หาหัวข้อ" ล้มเมื่อ 19 พ.ย. ไม่อยู่แล้ว และทำให้ขั้นรวมล้มบนเครื่องไม่ได้ง่าย · ใช้ test อัตโนมัติแทน (`ProgressRetry.test.tsx` ปุ่มบนหน้าเว็บ · `test_ingestion_retry_api.py` endpoint ขั้นรวม · `test_ingestion_retry_runner.py` 429 → ลองใหม่ → scope พร้อม) · เขียนใน PR
+
 - 2026-12-02 · merge main: `POST /materials/{id}/retry` ใช้ของ Junior (#171 · `material-retry.md`) · ลบ `retry_file` ของ runner และ test รายไฟล์ที่ซ้ำ (AC-11, AC-12 + test API รายไฟล์ 6 ข้อ · May ok) · เก็บ endpoint ขั้นรวมเป็น api.md v1.27 (หลัง v1.26 ของ #185) และปุ่มบนหน้าเว็บ
 
 - 2026-11-19 · May เลือก: ครอบคลุมทั้งขั้นรวมและรายไฟล์ · "ไปต่อโดยไม่มีไฟล์นี้" ไม่ทำ (ต้องใช้ลบไฟล์ CM-10 · S5)
@@ -36,7 +38,7 @@
 
 ## Next step
 
-ลองในเบราว์เซอร์ (worklog ขั้นที่ค้าง): ปุ่ม "ลองใหม่" รายไฟล์ และที่ขั้นหาหัวข้อ · แล้ว `/work-done` · แจ้งกลุ่มก่อน merge (api.md เป็นไฟล์ร่วม)
+ขั้น 8: May ส่งข้อความกลุ่ม (api.md ไฟล์ร่วม) · แล้ว `/work-done`
 
 ## Waiting on
 
