@@ -7,39 +7,45 @@
 ---
 ## บทคัดย่อ
 
-**หัวข้อโครงงาน:** อ่านยัง? : ระบบห้องติวเตรียมสอบด้วยปัญญาประดิษฐ์
+<!-- infotable -->
+| | |
+|---|---|
+| หัวข้อปริญญานิพนธ์ | อ่านยัง? : ระบบห้องติวเตรียมสอบด้วยปัญญาประดิษฐ์ |
+| หน่วยกิต | 3 |
+| ผู้เขียน | ____ นายเวสสภู สว่างวงษ์<br>____ นางสาวจันทรัศม์ แสงเหลา<br>____ นางสาวมนสิชา คนเที่ยง |
+| อาจารย์ที่ปรึกษา | ดร.สุเทพ มาดารัศมี |
+| หลักสูตร | วิศวกรรมศาสตรบัณฑิต |
+| สาขาวิชา | วิศวกรรมคอมพิวเตอร์ |
+| ภาควิชา | วิศวกรรมคอมพิวเตอร์ |
+| คณะ | วิศวกรรมศาสตร์ |
+| ปีการศึกษา | 2569 |
 
-**นักศึกษา:** นายเวสสภู สว่างวงษ์ ____ · นางสาวจันทรัศม์ แสงเหลา ____ · นางสาวมนสิชา คนเที่ยง ____
+นักศึกษาจำนวนมากเตรียมสอบด้วยการอ่านชีทซ้ำ ซึ่งได้ผลน้อยกว่าการฝึกทำโจทย์ ไม่รู้ว่าควรอ่านหัวข้อใดก่อน และเมื่อทำโจทย์ผิดก็ไม่มีใครชี้ว่าผิดที่ขั้นใด โครงงานนี้พัฒนา "อ่านยัง?" ห้องติวเตรียมสอบที่ผู้เรียนอัปโหลดชีท สไลด์ และข้อสอบเก่า แล้วติวกับ AI Tutor ในห้องแชทเดียว ระบบสกัดหัวข้อที่ต้องสอบพร้อมดาวความสำคัญจากข้อสอบเก่าให้ผู้เรียนยืนยัน จากนั้น AI Tutor ให้โจทย์ ตรวจคำตอบที่พิมพ์หรือเขียนด้วยลายมือทีละบรรทัด และเมื่อตอบผิดจะชี้บรรทัดแรกที่ผิด แสดงวิธีทำ แล้วให้โจทย์แบบเดียวกันจนผู้เรียนทำได้เอง หลักการออกแบบคือโปรแกรมเป็นผู้ตัดสินใจ ส่วน Large Language Model (LLM) ทำหน้าที่พูด การเลือกหัวข้อ ขั้นการสอน ความเข้าใจ และความพร้อมสอบคำนวณด้วยโปรแกรมที่ทดสอบได้ โดยความเข้าใจใช้ Bayesian Knowledge Tracing ร่วมกับเพดานตามความยากของโจทย์ และคำตอบคณิตศาสตร์ตรวจด้วย SymPy
 
-**อาจารย์ที่ปรึกษา:** ดร.สุเทพ มาดารัศมี **ปีการศึกษา:** 2569
+ในภาคการศึกษาที่ 1 ระบบต้นแบบใช้งานได้ตั้งแต่สมัครสมาชิกจนจบการติว requirement ระดับ Must ใช้งานได้ 36 จาก 74 ข้อ ผลการวัดกับรายวิชา MTH10101 พบว่าการอ่านลายมือถูกร้อยละ 95.2 ของ 125 บรรทัด การตรวจคำตอบถูกทั้ง 50 คำตอบ และหัวข้อ 3 ดาวตรงกับเฉลยร้อยละ 83 แต่การสกัดหัวข้อตรงเพียงร้อยละ 74 จึงให้ผู้เรียนยืนยันขอบเขตทุกครั้ง ภาคการศึกษาที่ 2 จะเชื่อม planner และ stage machine เข้ากับห้องติว และทดสอบกับผู้เรียน 3 ระยะ
 
-**หลักสูตร:** วิศวกรรมศาสตรบัณฑิต สาขาวิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์
-
-นักศึกษาจำนวนมากเตรียมสอบด้วยการอ่านชีทซ้ำ ซึ่งได้ผลน้อยกว่าการฝึกทำโจทย์ ไม่รู้ว่าควรอ่านหัวข้อใดก่อน และเมื่อทำโจทย์ผิดก็ไม่มีใครชี้ว่าผิดที่ขั้นใด โครงงานนี้พัฒนา "อ่านยัง?" ห้องติวเตรียมสอบที่ผู้เรียนอัปโหลดชีท สไลด์ และข้อสอบเก่า แล้วติวกับ AI Tutor ในห้องแชทเดียว ระบบสกัดหัวข้อที่ต้องสอบ ให้ดาวความสำคัญจากข้อสอบเก่า และให้ผู้เรียนยืนยันขอบเขต จากนั้น AI Tutor เลือกหัวข้อ ให้โจทย์ ตรวจคำตอบที่พิมพ์หรือเขียนด้วยลายมือทีละบรรทัด และเมื่อตอบผิดจะชี้บรรทัดแรกที่ผิด แสดงวิธีทำ แล้วให้โจทย์แบบเดียวกันจนผู้เรียนทำได้เอง
-
-หลักการออกแบบคือโปรแกรมเป็นผู้ตัดสินใจ ส่วน Large Language Model (LLM) ทำหน้าที่พูด การเลือกหัวข้อ ขั้นการสอน ดาวความสำคัญ ความเข้าใจ และความพร้อมสอบคำนวณด้วยโปรแกรมที่ทดสอบได้ ความเข้าใจประเมินด้วย Bayesian Knowledge Tracing ร่วมกับเพดานตามความยากของโจทย์ และความถูกต้องของคำตอบคณิตศาสตร์ตัดสินด้วย SymPy
-
-ในภาคการศึกษาที่ 1 ระบบต้นแบบใช้งานได้ตั้งแต่สมัครสมาชิกจนจบการติว requirement ระดับ Must ใช้งานได้ 36 จาก 74 ข้อ ผลการวัดด้วยชุดข้อมูลของรายวิชา MTH10101 พบว่าการอ่านลายมือถูกร้อยละ 95.2 ของ 125 บรรทัด การตรวจคำตอบตรงกับเฉลยทั้ง 50 คำตอบ และหัวข้อ 3 ดาวตรงกับเฉลยร้อยละ 83 แต่การสกัดหัวข้อตรงเพียงร้อยละ 74 ซึ่งต่ำกว่าเกณฑ์ ระบบจึงให้ผู้เรียนยืนยันขอบเขตทุกครั้ง ในภาคการศึกษาที่ 2 คณะผู้จัดทำจะเชื่อมต่อ planner และ stage machine เข้ากับห้องติว และทดสอบกับผู้เรียน 3 ระยะ เพื่อวัด normalized gain และเทียบความพร้อมสอบกับคะแนนสอบจริง
-
-**คำสำคัญ:** ระบบติวด้วยปัญญาประดิษฐ์ / Large Language Model / Bayesian Knowledge Tracing / การตรวจคำตอบอัตโนมัติ / การเตรียมสอบ
+**คำสำคัญ:** ระบบติวด้วยปัญญาประดิษฐ์, Large Language Model, Bayesian Knowledge Tracing, การตรวจคำตอบอัตโนมัติ, การเตรียมสอบ
 
 ## Abstract
 
-**Project Title:** Anyang? (อ่านยัง?): AI-Powered Study Room for Exam Preparation
+<!-- infotable -->
+| | |
+|---|---|
+| Project Title | Anyang? (อ่านยัง?): AI-Powered Study Room for Exam Preparation |
+| Credits | 3 |
+| Members | ____ Vessapoo Sawangwong<br>____ ____<br>____ ____ |
+| Project Advisor | Dr. ____ ❓ |
+| Program | Bachelor of Engineering |
+| Field of Study | Computer Engineering |
+| Department | Computer Engineering |
+| Faculty | Engineering |
+| Academic Year | 2026 |
 
-**Students:** Mr. Vessapoo Sawangwong ____ · Miss ____ ____ · Miss ____ ____
+Many students prepare for exams by rereading notes, which works less well than practice testing, and no one shows them where their mistakes are. This project develops "Anyang?", a study room where a learner uploads notes and past exams, confirms the exam topics that the system extracts and rates, and studies with an AI Tutor in one chat. The tutor checks typed or handwritten answers line by line; for a wrong answer, it shows the first wrong line and the solution, then gives similar problems until the learner solves one alone. The design principle is that code decides and the Large Language Model (LLM) speaks: testable code computes topic selection, teaching stages, mastery (Bayesian Knowledge Tracing capped by problem difficulty) and exam readiness, and SymPy judges math answers.
 
-**Advisor:** Dr. ____ ❓ **Academic Year:** 2026
+In the first semester, the prototype runs end to end, and 36 of 74 Must requirements work. On MTH10101 test sets, handwriting reading scored 95.2% on 125 lines, answer checking matched all 50 answers, and 83% of three-star topics matched, while topic extraction matched only 74%, so learners confirm the scope. Next semester, the team will connect the planner and stage machine and test with learners in three phases.
 
-**Program:** Bachelor of Engineering in Computer Engineering, Faculty of Engineering
-
-Many students prepare for exams by rereading lecture notes, which is less effective than practice testing, and when they get a problem wrong, no one shows them where the mistake is. This project develops "Anyang?", a study room in which a learner uploads lecture notes and past exams, then studies with an AI Tutor in a single chat. The system extracts the exam topics, rates their importance from past exams, and asks the learner to confirm the scope. The AI Tutor selects topics, gives problems, and checks typed or handwritten answers line by line. When an answer is wrong, it points to the first wrong line, shows the solution, and gives a problem of the same kind until the learner can solve it alone.
-
-The design principle is that code decides and the Large Language Model (LLM) speaks. Topic selection, teaching stages, mastery and exam readiness are computed by testable code, mastery uses Bayesian Knowledge Tracing capped by problem difficulty, and mathematical answers are judged by SymPy.
-
-In the first semester, the prototype works from sign-up to the end of a session, and 36 of the 74 Must requirements work. On test sets from the course MTH10101, handwriting reading was correct on 95.2% of 125 lines, answer checking matched the key on all 50 answers, and 83% of the three-star topics matched, while topic extraction matched only 74%, so the learner always confirms the scope. In the second semester, the team will connect the planner and the stage machine and test the system with learners in three phases.
-
-**Keywords:** AI tutoring / Large Language Model / Bayesian Knowledge Tracing / automated answer checking / exam preparation
+**Keywords:** AI tutoring, Large Language Model, Bayesian Knowledge Tracing, automated answer checking, exam preparation
 
 ---
 

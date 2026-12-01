@@ -159,6 +159,19 @@ function splitRow(line) {
 const border = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
 const borders = { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
 
+function infoTable(lines) {
+  // project-information block on the abstract pages (as in the department's example books)
+  const rows = lines.filter((l) => !/^\|\s*:?-{3,}/.test(l)).map(splitRow).filter((r) => r.some((c) => c !== ""));
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const nb = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
+  const w0 = 2600, w1 = TEXT_W - w0;
+  const cell = (t, w, bold) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders: nb,
+    children: t.split(/<br>/).map((x) => P(inline(x, { size: TABLE, ...(bold ? { bold: true } : {}) }), { alignment: AlignmentType.LEFT })) });
+  return new Table({ width: { size: TEXT_W, type: WidthType.DXA }, columnWidths: [w0, w1], borders: nb,
+    margins: { top: 0, bottom: 0, left: 0, right: 80 },
+    rows: rows.map((r) => new TableRow({ cantSplit: true, children: [cell(r[0].replace(/\*\*/g, ""), w0, true), cell(r[1] || "", w1, false)] })) });
+}
+
 function table(lines, opts = {}) {
   const rows = lines.filter((l) => !/^\|\s*:?-{3,}/.test(l)).map(splitRow);
   const n = rows[0].length;
@@ -225,9 +238,10 @@ function blocks(md, mode) {
   let para = [];
   const flush = () => { if (para.length) { out.push(bodyPara(para.join(" "))); para = []; } };
   const nextNonBlank = (i) => { let j = i + 1; while (j < L.length && L[j].trim() === "") j++; return j; };
-  let pendingFigCaption = false, list = null;
+  let pendingFigCaption = false, list = null, info = false;
   for (let i = 0; i < L.length; i++) {
     const line = L[i];
+    if (line.trim() === "<!-- infotable -->") { flush(); info = true; continue; }
     if (line.trim() === "") { flush(); list = null; continue; }
     let m;
     if ((m = line.match(/^(#{2,4}) (.*)$/))) {
@@ -246,7 +260,7 @@ function blocks(md, mode) {
     if (line.startsWith("|")) {
       flush(); const rows = [];
       while (i < L.length && L[i].startsWith("|")) rows.push(L[i++]);
-      i--; out.push(table(rows));
+      i--; out.push(info ? infoTable(rows) : table(rows)); info = false;
       out.push(P([new TextRun({ text: "", size: 12 })], { spacing: { before: 0, after: 0 } }));
       continue;
     }
@@ -274,30 +288,70 @@ function blocks(md, mode) {
 const center = (text, o = {}) => P(textRuns(text, { size: o.size || BODY, bold: o.bold }), { alignment: AlignmentType.CENTER, spacing: { after: o.after ?? 0 } });
 const blank = (n = 1) => Array.from({ length: n }, () => P([]));
 
+// Cover and approval page follow the department's example books (KMUTT CPE progress reports):
+// English cover with the university seal, then the same text with student IDs and the committee signatures.
+const TITLE_TH = "อ่านยัง? : ระบบห้องติวเตรียมสอบด้วยปัญญาประดิษฐ์";
+const TITLE_EN = "Anyang? (อ่านยัง?): AI-Powered Study Room for Exam Preparation";
+const STUDENTS = [ // [English name, student ID]
+  ["Mr. Vessapoo Sawangwong", "____"],
+  ["Miss ____ ____", "____"],
+  ["Miss ____ ____", "____"],
+];
+const YEAR = "2026";
+const seal = () => center("[ตรา มจธ. · placeholder]", { bold: true });
+const sigRow = (name, role) => {
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const nb = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
+  const wL = 6000, wR = TEXT_W - wL;
+  return new Table({ width: { size: TEXT_W, type: WidthType.DXA }, columnWidths: [wL, wR], borders: nb,
+    rows: [new TableRow({ cantSplit: true, children: [
+      new TableCell({ width: { size: wL, type: WidthType.DXA }, borders: nb, children: [
+        P([new TextRun({ text: ". ".repeat(44).trim() })], { alignment: AlignmentType.CENTER, spacing: { before: 360 } }),
+        P(textRuns(`(${name})`, {}), { alignment: AlignmentType.CENTER }),
+      ] }),
+      new TableCell({ width: { size: wR, type: WidthType.DXA }, borders: nb, verticalAlign: VerticalAlign.CENTER,
+        children: [P([new TextRun({ text: role })], { alignment: AlignmentType.LEFT })] }),
+    ] })] });
+};
+
 const cover = [
-  ...blank(2),
-  center("อ่านยัง? : ระบบห้องติวเตรียมสอบด้วยปัญญาประดิษฐ์", { size: PT(20), bold: true }),
-  center("AI-Powered Study Room for Exam Preparation", { size: PT(20), bold: true }),
-  ...blank(4),
-  center("นายเวสสภู สว่างวงษ์ รหัสนักศึกษา ____", { bold: true }),
-  center("นางสาวจันทรัศม์ แสงเหลา รหัสนักศึกษา ____", { bold: true }),
-  center("นางสาวมนสิชา คนเที่ยง รหัสนักศึกษา ____", { bold: true }),
-  ...blank(2),
-  center("อาจารย์ที่ปรึกษา ดร.สุเทพ มาดารัศมี", { bold: true }),
-  ...blank(5),
-  center("รายงานความก้าวหน้านี้เป็นส่วนหนึ่งของการศึกษาวิชา ____ โครงงานวิศวกรรมคอมพิวเตอร์ ❓", { bold: true }),
-  center("หลักสูตรวิศวกรรมศาสตรบัณฑิต สาขาวิชาวิศวกรรมคอมพิวเตอร์", { bold: true }),
-  center("ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์", { bold: true }),
-  center("มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าธนบุรี", { bold: true }),
-  center("ปีการศึกษา 2569", { bold: true }),
   ...blank(1),
-  center("❓ รูปแบบปกตาม template ของภาควิชา (รอถาม TA)", { size: PT(14) }),
+  seal(),
+  ...blank(2),
+  center(TITLE_TH, { bold: true, after: 120 }),
+  center(TITLE_EN, { bold: true }),
+  ...blank(6),
+  ...STUDENTS.map(([n]) => center(n.toUpperCase())),
+  ...blank(8),
+  center("A PROJECT SUBMITTED IN PARTIAL FULFILLMENT"),
+  center("OF THE REQUIREMENTS FOR"),
+  center("THE DEGREE OF BACHELOR OF ENGINEERING (COMPUTER ENGINEERING)"),
+  center("FACULTY OF ENGINEERING"),
+  center("KING MONGKUT'S UNIVERSITY OF TECHNOLOGY THONBURI"),
+  center(YEAR),
 ];
 
 const approval = [
   new Paragraph({ children: [new PageBreak()] }),
-  center("ใบรับรองโครงงาน", { size: PT(20), bold: true, after: 240 }),
-  placeholder("หน้าใบรับรองและลายเซ็น · placeholder ❓ ตาม template ของภาควิชา", "หัวข้อโครงงาน ผู้จัดทำ อาจารย์ที่ปรึกษา และลายเซ็นกรรมการ"),
+  ...blank(1),
+  center(TITLE_TH, { after: 120 }),
+  center(TITLE_EN),
+  ...blank(2),
+  ...STUDENTS.map(([n, id]) => center(`${n}   ${id}`)),
+  ...blank(2),
+  center("A Project Submitted in Partial Fulfillment"),
+  center("of the Requirements for"),
+  center("the Degree of Bachelor of Engineering (Computer Engineering)"),
+  center("Faculty of Engineering"),
+  center("King Mongkut's University of Technology Thonburi"),
+  center(YEAR),
+  ...blank(1),
+  P([new TextRun({ text: "Project Committee" })]),
+  sigRow("Dr. ____ ❓ (ดร.สุเทพ มาดารัศมี)", "Project Advisor"),
+  sigRow("____ ❓", "Committee Member"),
+  sigRow("____ ❓", "Committee Member"),
+  ...blank(2),
+  center("Copyright reserved"),
 ];
 
 const frontTitle = (t) => P([new TextRun({ text: t })], { style: "FrontTitle" });
