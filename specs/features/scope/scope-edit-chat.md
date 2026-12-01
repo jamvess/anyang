@@ -52,7 +52,7 @@
 | `exclude_skill` | skill | ไม่มี | key ไม่มี · key เป็นหัวข้อไม่ใช่ skill |
 | `include_skill` | skill | ไม่มี | เหมือน `exclude_skill` |
 
-ทุก op: `op` นอก whitelist → ไม่ผ่าน · `reason` ยาวเกิน `guards.max_scope_reason_chars` (§11) → ไม่ผ่าน · action สองตัวขึ้นไปที่แก้ field เดียวกันของหัวข้อเดียวกันในข้อความเดียว → ไม่ผ่าน (กำกวม)
+ทุก op: `op` นอก whitelist → ไม่ผ่าน · `reason` ยาวเกิน `guards.max_scope_reason_chars` (§11) → ไม่ผ่าน · action สองตัวขึ้นไปที่แก้ field เดียวกันของหัวข้อเดียวกันในข้อความเดียว → ไม่ผ่าน (กำกวม) · field ของแต่ละ op: `set_importance` → importance · `exclude` / `include` → status · `rename` → name · `reorder` → order · op ของ skill → skill นั้น (เพิ่มตอนเขียน test · `include` + `set_importance` ของหัวข้อเดียวกันจึงทำได้ตาม §10 ข้อ 7)
 
 ### 2.2a ข้อความถามใหม่เมื่อไม่ผ่าน (§10 ข้อ 5 · ตัดสินแล้ว)
 

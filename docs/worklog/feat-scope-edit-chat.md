@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 `/spec-feature` → `specs/features/scope/scope-edit-chat.md`: `POST /scope/chat` จริง (A8 `scope_edit` → code ตรวจ action ตาม ai-orchestration §2.3.6 → apply ลง draft → เขียน `scope_changes` → `scope_patch` → `token` → `done`) · `GET /scope/changes` จริง (api.md `ScopeChange`) · `exclude_skill` / `include_skill` บน `topic_skills.excluded` · กฎ `exclude` ⇔ `importance = 0` (api.md v1.20 ข้อ 1) · `add_topic` ได้ importance ตอนเพิ่ม · ที่เก็บประวัติแชท (api.md v1.11 ข้อ 4 · ถ้าต้องมี migration ใช้ `0013`) · prompt `scope_edit` v1 ใน §11 ติดป้าย **Jam review** · ไม่แก้ spec ที่แชร์เอง
 - [x] 2. 🙋 Junior review spec + ตอบ §10 (ที่เก็บประวัติแชท · ค่าใน config ถ้ามี) · prompt และ eval เป็นของ Jam: ส่งส่วนที่ติดป้ายให้ Jam หรือ Jam มอบให้ตัดสิน
-- [ ] 3. 🤖 `/spec-to-tests` (domain: ตรวจ action ทุก op + ขอบเขตค่า · service: apply + `scope_changes` + patch · API: SSE ลำดับ event, change log, error · DB: RLS isolation)
-- [ ] 4. 🙋 Junior review test
+- [x] 3. 🤖 `/spec-to-tests` (domain: ตรวจ action ทุก op + ขอบเขตค่า · service: apply + `scope_changes` + patch · API: SSE ลำดับ event, change log, error · DB: RLS isolation)
+- [x] 4. 🙋 Junior review test
 - [ ] 5. 🤖 `/implement-feature` · test ที่ review แล้ว (`test_scope_edit_api_contract.py`, `test_scope_api_contract.py`) ห้ามแก้
 - [ ] 6. 🙋 ถ้ามี `0013`: Junior ดู SQL → link `anyang-dev` เอง → `db push --remote --dry-run` → ok → `--remote --yes` → `migration list --remote` → unlink · แล้วรัน integration
 - [ ] 7. 🤖 แก้ spec ที่แชร์ตามที่ ok ใน PR เดียวกัน · `/work-done`
@@ -31,10 +31,12 @@
 - 2026-12-01 · Junior: หลัง #185 "ดาว" = ความแม่นของผู้เรียน · spec นี้เขียนเรื่องความสำคัญเป็น **importance** ทุกที่ (ทั้งชื่อ field และคำ) · field เดิมของ API ที่ยังชื่อ `stars` (`ScopeTopic.stars`, `scope_changes.before/after {stars}`) เสนอใน §10 ไม่แก้เอง
 - 2026-12-01 · §10 (Junior): 1 (ข) wire คง `stars` · log ใช้ `{importance}` · 2 `scope_messages` owner-only (`user_id`) แบบ `planner_decisions` + guard ข้าม tenant (#148) · 3 `apply_scope_edit` `security invoker` ห้าม definer + test ผู้ใช้อื่น apply กับ prep เราไม่ได้ · 6 key สั้น server map กลับและตรวจ · 7, 8, 10–13 ตามข้อเสนอ · 9 `"คุณบอกว่า{reason}"` / `"คุณปรับเอง"` · 14 `include_skill` อย่างเดียว แก้คำ SM-12 · 15 100/200 [C] Junior บอกกลุ่ม · **ข้อ 4, 5 รอ** · 🔶 Junior ถาม Jam
 - 2026-12-01 · §10 ข้อ 4 (ก) ทั้งหมดหรือไม่เลย · ข้อ 5 (ก) ไม่มี AI call เพิ่ม · ข้อความเฉพาะเมื่อ code รู้เหตุผล (§2.2a: `unknown_topic`, `unknown_skill`, `topic_excluded` + ชื่อ, `duplicate_name`, `name_too_long`) ไม่งั้น `RETRY_MESSAGE` · ถ้อยคำให้ May · AC-12b: ไม่ส่ง `reply` ของ AI เลยเมื่อไม่ผ่าน · spec approved · prompt/eval แยกจนกว่า Jam ตอบ
+- 2026-12-01 · test แดงถูกเหตุผล (ไม่มี `app/domain/scope_edit.py`, `app/db/scope_edit.py`, `0013`, config) · contract test เดิม 99 ผ่านไม่แตะ · เพิ่มใน spec §2.2: field ของแต่ละ op สำหรับกฎ "field เดียวกัน" · API test ต้องมีไฟล์ `prompts/scope_edit/v1.md` (🔶 Jam) และต้องเพิ่มใน `test_prompt_data_blocks.py` (test ที่ review แล้ว · ถาม Junior ตอน implement)
+- 2026-12-01 · test review ok (Junior) · ถ้า Jam ยังไม่ตอบตอน implement: Claude ร่าง `prompts/scope_edit/v1.md` ติด 🔶 ให้ Jam ดูใน PR และลงทะเบียนใน `test_prompt_data_blocks.py` ได้ (ใส่ใน "Changed existing tests") · `0013` เสร็จแล้วแสดง SQL เต็มให้ Junior ดูก่อน link `anyang-dev`
 
 ## Next step
 
-ข้อ 3: `/spec-to-tests` (test ของ code เท่านั้น · prompt/eval ของ Jam แยก)
+ข้อ 5: `/implement-feature` (config → domain → migration `0013` (แสดง SQL ให้ Junior) → repository → service/router → prompt v1 🔶)
 
 ## Waiting on
 
