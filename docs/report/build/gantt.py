@@ -140,6 +140,6 @@ body.append(f'  <path d="M{x - 5:.0f},{y_end + 12} L{x + 5:.0f},{y_end + 12} L{x
 body.append(f'  <text x="{x - 4:.0f}" y="{y_end + 26}" text-anchor="end" font-size="11">ปลาย เม.ย. ทุกงานเสร็จ</text>')
 ly = y_end + 48
 body.append(bar(40, ly - 10, 30, 11, "▒") + f'\n  <text x="76" y="{ly}">แผน</text>')
-body.append(bar(160, ly - 10, 30, 11, "❓") + f'\n  <text x="196" y="{ly}">เดือนยังไม่แน่นอน (ขึ้นกับวันสอบของรายวิชานำร่อง)</text>')
+body.append(bar(160, ly - 10, 30, 11, "❓") + f'\n  <text x="196" y="{ly}">เดือนยังไม่แน่นอน (มหาวิทยาลัยยังไม่ประกาศวันสอบภาคการศึกษาที่ 2)</text>')
 (FIG / "fig-1-2-gantt-sem2.svg").write_text(svg(W, ly + 10, ["  <!-- รูปที่ 1.2 แผนภูมิแกนต์แผนงานที่เหลือ · ร่าง 1 (Claude, 1 ธ.ค. 2569) จากตารางใน 1-5-gantt.md · Junior ปรับต่อ -->"] + body), encoding="utf-8")
 print("ok")
