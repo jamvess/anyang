@@ -180,9 +180,10 @@
 - [x] ⭐ demo ขั้น 9: `POST /sessions/{id}/end` จริง (`ended_at` + สรุป) (TM-13, PM-05)
   - 14 พ.ย. (PR #136 · `specs/features/tutor/session-end-db.md`): มี token → ปิด session ด้วย update ที่มีเงื่อนไข `ended_at is null` ก่อนเรียก AI (ชนกัน → 409) · `end_reason = 'user'` · สรุปจาก `session_summary/v1` บันทึก `tutor_sessions.summary` + ข้อความในแชท · AI ล้มใช้ template · ไม่มี migration · ทำตามข้อเสนอ api.md รอตัดสิน v1.9 ข้อ 1, 2, 6, 7 **Junior: ดูย้อนหลังแล้วยืนยันใน api.md**
   - ทำโดย Jam (14 พ.ย.) ช่วง solo
-- [ ] P8-lite ร่วมกับทีม (review test ของ `compute_importance`)
+- [x] P8-lite ร่วมกับทีม (review test ของ `compute_importance`)
   - 13 พ.ย. แผนใหม่: หลัง demo (ทำใน S4 หลัง 23 พ.ย.)
   - 8 พ.ย. test พร้อมให้ review ย้อนหลัง (PR #113 · `apps/api/tests/unit/test_stars.py`) · จดเวลาที่ใช้ใน `poc/P8-lite/metrics.md` §4 · test ที่ผิดจดใน §3
+  - 1 ธ.ค. (PR #175) Junior review ย้อนหลังแล้ว (9 นาที · อ่านโค้ด test เอง 4 ตัว ที่เหลืออ่านจากตาราง AC → test ของ Claude): 26 AC มี test ครบ + AC-pure ตรวจผ่าน CI · ช่องโหว่ใหม่ 2 (prerequisite ที่ตัดออกหรือผู้ใช้แก้เอง ของหัวข้อ ★★★ · กฎ 5 ก่อนกฎ 6 · `metrics.md` §3 #4) · `relevance_weight` ไม่มี check `>= 0` ใน DB (§5 #6) · **Jam:** เพิ่ม test ของ §3 #2 และ #4 + แก้ comment AC-13 ใน PR ใหม่
 - [ ] อัปเดต architecture และ data model ตามผล PoC (D2, D3)
   - 13 พ.ย. แผนใหม่: หลัง demo (รอ P8-lite)
   - 1 พ.ย. (PR #101 · Jam ช่วง solo): `architecture.md` v1.2 ใส่ผล P1, P2, P3b, P4-lite แล้ว (model ของแต่ละ tier, embedding 768 มิติ, SymPy worker pool) · data model ได้ `0003` จาก P3 (PR #67) · เหลือ: อัปเดตอีกรอบหลัง P8-lite และ P2 ต่อเข้าห้องแชท
