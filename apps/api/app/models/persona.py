@@ -7,11 +7,24 @@ strict: an enum or a small range, with no type coercion. `description` is the us
 it is stored in `description_raw` and never reaches a prompt.
 """
 
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import ConfigDict, Field, StrictBool, StrictInt, StringConstraints, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    StrictStr,
+    StringConstraints,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
 
 from app.models.base import ApiModel
+from app.models.error import USER_MESSAGE
 from app.settings import get_settings
 
 # ai-orchestration §2.7 "ผ่าน whitelist ตัวอักษร": Thai consonants, vowels, tone marks and digits
@@ -181,8 +194,41 @@ class ProfileRequest(ApiModel):
     auto_read: StrictBool  # TM-09; has no column yet (api.md รอตัดสิน v1.12 ข้อ 1)
 
 
+# display-name.md §2.3 item 1b: the web does not check the name itself and shows this as it is.
+NICKNAME_RULES = "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)"
+_PERSONA_TEXT_ADAPTER = TypeAdapter(PersonaText)
+
+
+class ProfilePatch(ApiModel):
+    """Body of PATCH /me/profile: only the fields to change (display-name.md §2.3). Blank or
+    null nickname = clear it, so the room calls the user "คุณ" again."""
+
+    nickname: StrictStr | None = None
+
+    @field_validator("nickname")
+    @classmethod
+    def _nickname_rules(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        try:
+            return _PERSONA_TEXT_ADAPTER.validate_python(value)
+        except ValidationError:
+            cap = get_settings().ai.guards.max_persona_text_chars
+            raise PydanticCustomError(USER_MESSAGE, NICKNAME_RULES.format(max=cap)) from None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("send at least one field")
+        return self
+
+    def changes(self) -> dict[str, Any]:
+        """The sent fields after the rules, for the update."""
+        return self.model_dump(include=self.model_fields_set)
+
+
 class Profile(ApiModel):
-    """Response of GET and PUT /me/profile."""
+    """Response of GET, PUT and PATCH /me/profile."""
 
     nickname: str | None  # the signup trigger copies it from the Google name
     education_level: EducationLevel | None  # null until S06

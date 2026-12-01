@@ -677,8 +677,9 @@ export interface paths {
         /**
          * Get Profile
          * @description Nickname, education level, language, auto read and how far setup got (UM-08, UC-01 E6).
+         *     The nickname comes back as stored (a Google name is not filtered), so the user can fix it.
          *
-         *     stub — ปาล of the room fixture, setup finished
+         *     without a token: stub — ปาล of the room fixture, setup finished
          */
         get: operations["get_profile_me_profile_get"];
         /**
@@ -692,7 +693,15 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Patch Profile
+         * @description Change only the sent fields of the profile; for now only `nickname` (UM-08, UM-09).
+         *     Blank or null clears it. A refused nickname is 422 with a Thai message the web shows as
+         *     it is. The next session uses the new name.
+         *
+         *     without a token: stub — the fixture with the sent fields; nothing is saved
+         */
+        patch: operations["patch_profile_me_profile_patch"];
         trace?: never;
     };
     "/me": {
@@ -1086,7 +1095,7 @@ export interface components {
         };
         /**
          * Profile
-         * @description Response of GET and PUT /me/profile.
+         * @description Response of GET, PUT and PATCH /me/profile.
          */
         Profile: {
             /** Nickname */
@@ -1105,6 +1114,15 @@ export interface components {
              * @enum {string}
              */
             setup_step: "crew" | "profile" | "done";
+        };
+        /**
+         * ProfilePatch
+         * @description Body of PATCH /me/profile: only the fields to change (display-name.md §2.3). Blank or
+         *     null nickname = clear it, so the room calls the user "คุณ" again.
+         */
+        ProfilePatch: {
+            /** Nickname */
+            nickname?: string | null;
         };
         /**
          * ProfileRequest
@@ -3583,7 +3601,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3635,6 +3653,66 @@ export interface operations {
                 };
             };
             /** @description Supabase Auth could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    patch_profile_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfilePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Missing or invalid Supabase token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description not_found: the user has no profiles row */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;

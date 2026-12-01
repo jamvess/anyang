@@ -180,9 +180,10 @@
 - [x] ⭐ demo ขั้น 9: `POST /sessions/{id}/end` จริง (`ended_at` + สรุป) (TM-13, PM-05)
   - 14 พ.ย. (PR #136 · `specs/features/tutor/session-end-db.md`): มี token → ปิด session ด้วย update ที่มีเงื่อนไข `ended_at is null` ก่อนเรียก AI (ชนกัน → 409) · `end_reason = 'user'` · สรุปจาก `session_summary/v1` บันทึก `tutor_sessions.summary` + ข้อความในแชท · AI ล้มใช้ template · ไม่มี migration · ทำตามข้อเสนอ api.md รอตัดสิน v1.9 ข้อ 1, 2, 6, 7 **Junior: ดูย้อนหลังแล้วยืนยันใน api.md**
   - ทำโดย Jam (14 พ.ย.) ช่วง solo
-- [ ] P8-lite ร่วมกับทีม (review test ของ `compute_importance`)
+- [x] P8-lite ร่วมกับทีม (review test ของ `compute_importance`)
   - 13 พ.ย. แผนใหม่: หลัง demo (ทำใน S4 หลัง 23 พ.ย.)
   - 8 พ.ย. test พร้อมให้ review ย้อนหลัง (PR #113 · `apps/api/tests/unit/test_stars.py`) · จดเวลาที่ใช้ใน `poc/P8-lite/metrics.md` §4 · test ที่ผิดจดใน §3
+  - 1 ธ.ค. (PR #175) Junior review ย้อนหลังแล้ว (9 นาที · อ่านโค้ด test เอง 4 ตัว ที่เหลืออ่านจากตาราง AC → test ของ Claude): 26 AC มี test ครบ + AC-pure ตรวจผ่าน CI · ช่องโหว่ใหม่ 2 (prerequisite ที่ตัดออกหรือผู้ใช้แก้เอง ของหัวข้อ ★★★ · กฎ 5 ก่อนกฎ 6 · `metrics.md` §3 #4) · `relevance_weight` ไม่มี check `>= 0` ใน DB (§5 #6) · **Jam:** เพิ่ม test ของ §3 #2 และ #4 + แก้ comment AC-13 ใน PR ใหม่
 - [ ] อัปเดต architecture และ data model ตามผล PoC (D2, D3)
   - 13 พ.ย. แผนใหม่: หลัง demo (รอ P8-lite)
   - 1 พ.ย. (PR #101 · Jam ช่วง solo): `architecture.md` v1.2 ใส่ผล P1, P2, P3b, P4-lite แล้ว (model ของแต่ละ tier, embedding 768 มิติ, SymPy worker pool) · data model ได้ `0003` จาก P3 (PR #67) · เหลือ: อัปเดตอีกรอบหลัง P8-lite และ P2 ต่อเข้าห้องแชท
@@ -205,14 +206,18 @@
 - [x] ⭐ ก่อนอัดวิดีโอ · `POST /materials/{id}/retry` ใช้งานจริง ให้ไฟล์ที่ "ลองใหม่ได้" ลองใหม่ได้จริง (UC-02 E5 · CM-07 · ไฟล์ค้างไม่มีทางไปต่อ 3 ครั้งในการซ้อม journey)
   - 19 พ.ย. (PR #171 · `specs/features/exam-prep/material-retry.md`): ทางจริงด้วย JWT · `failed` → `uploaded`/`confirmed` แบบมีเงื่อนไข (กดซ้ำ → `409 not_failed`) · เริ่ม classify/ingest ใหม่เบื้องหลังใต้ `ai_call_context` · `api.md` v1.23 · ลองกับ API จริง: `sheet-04.pdf` → `classified` ใน 11 s · `ai_calls` มี tenant + user · ปุ่มในแถว S10/S11 + AC-19 ของ `upload-page.md` เป็นงานของ May
   - 19 พ.ย. (PR #170): `classify_material` `max_tokens` 300 → 1000 (`config/ai.yaml` 1.25 · ข้อสอบสแกน `midterm-2559-1.pdf` ถูกตัดที่ 284/300)
+- [x] เป้าข้อ 9 ของ advisor · P9-lite: โควตา free tier ของ Google AI Studio พอสำหรับแอปไหม
+  - 30 พ.ย. (PR #180 · `specs/poc/reports/P9-lite.md`): พอแค่ dev ของคนเดียวกับ `gemini-3.5-flash-lite` (15 RPM · 500 RPD · ~7–23 session/วัน) · demo และผู้ใช้พร้อมกันไม่พอ · Vertex คงเดิม · `architecture.md` v1.4 · `setup.md` แถว `GEMINI_API_KEY` · **Jam:** comment free tier ที่ `provider:` ใน `config/ai.yaml` (ร่างใน #180) + schema error 23% ของ `generate_problem` บน flash-lite
 
 ### S5 · 30 พ.ย.–11 ธ.ค.
 
 - [ ] journey ของ demo บน staging: merge #120 · Storage + migration ขึ้น `anyang-staging` · `ImageStore` ที่อ่านรูปจาก Storage (demo ในเครื่องใช้ `.local/uploads`) · วัด TTFT บน staging (P4-lite)
 - [ ] API ของบัญชี + persona บน DB: Google OAuth (UM-02) · preset และ custom persona (UM-03, UM-04, UM-05) · โปรไฟล์ (UM-08, UM-09)
+  - 30 พ.ย. (PR #181 · `specs/features/platform/display-name.md` · advisor goal 2): ชื่อที่ติวเตอร์เรียก · `GET /me/profile` อ่าน DB จริงเมื่อมี token · `PATCH /me/profile` `{nickname}` (ว่าง/null → "คุณ" · ผิดกฎ → `422` ข้อความไทย) · `prompt_user_name()` กรองก่อนเข้า prompt · `api.md` v1.25 · ไม่มี migration · ชื่อแสดงที่ป้ายชื่อในกล่องข้อความของผู้ใช้ หัวห้องยังเป็น `prep_name` (Junior 30 พ.ย.) · **Jam:** `open_session` v3 รับ `user_name` ก่อน (ห้องที่มีหัวข้อทักด้วย AI ยังไม่เรียกชื่อ) แล้ว `tutor_reply`, `explain_check`, `session_summary` · **May:** ช่องชื่อใน #182 · เหลือ: Google OAuth, persona บน DB, ระดับการศึกษา + ภาษา
 - [ ] ไฟล์: note รายไฟล์, เพิ่มไฟล์ทีหลัง, ลบไฟล์ (CM-04, CM-05, CM-10)
 - [ ] ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12)
-- [ ] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
+- [x] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
+  - PR #183 · `app/db/planner.py` + `0010` (owner RLS · guard FK ข้าม tenant) · ต่อเข้าห้องติวเป็นของ Jam
 
 ### S6 · 14–25 ธ.ค.
 

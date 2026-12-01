@@ -178,4 +178,4 @@
 
 - §10 ข้อ 3: `config/learning.yaml` ส่วน `stages:` (ไฟล์กลาง) + `learning-model.md` แถวใหม่ + `app/settings.py` `StagesConfig` · บอกกลุ่มก่อน merge
 - ai-orchestration §2.2.4: ไม่ต้องแก้ ถ้า §10 ข้อ 1 เลือก (ก)
-- PR ต่อห้องติว: เขียนวิธีนับ `problems_today` ต่อ skill (จาก `attempts` ของวันนี้) และวิธีตัดสิน `user_new` ลง spec ของ PR นั้น
+- PR ต่อห้องติว: วิธีตัดสิน `user_new` เขียนลง spec ของ PR นั้น · `problems_today` ต่อ skill นับจากแถว `problems` ที่ให้ไปวันนี้ (วันกรุงเทพ) ใน session ของผู้ใช้เอง ไม่ใช่จาก `attempts` · โจทย์ที่ข้ามก็นับ (`planner-db.md` §2.6 · `skill_counts` · Jam ok 2026-11-30)
