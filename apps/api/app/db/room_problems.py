@@ -14,6 +14,7 @@ from typing import Annotated, Any, Protocol
 from uuid import UUID
 
 from fastapi import Depends
+from postgrest.exceptions import APIError
 from postgrest.types import CountMethod
 from supabase import Client
 
@@ -31,6 +32,14 @@ __all__ = [
     "SupabaseProblemRepository",
     "get_problem_repository",
 ]
+
+
+_RATED_AFTER_READ = "40001"  # 0015: a self-rating was saved after the room read the row
+
+
+class ProgressChangedError(Exception):
+    """A practice write was refused because the learner rated the topic after the room read
+    `topic_progress` (0015 · self-rating-stars.md §2.2): read again, take the step again."""
 
 
 @dataclass(frozen=True)
@@ -91,7 +100,9 @@ class ProblemRepository(Protocol):
         ...
 
     def save_topic_progress(self, **fields: Any) -> None:
-        """Upsert the user's row by (user_id, topic_id) with these columns (§2.3 item 1)."""
+        """Upsert the user's row by (user_id, topic_id) with these columns (§2.3 item 1).
+        ``self_rated_at`` is the value the caller read: if it changed since, the write raises
+        `ProgressChangedError` (0015)."""
         ...
 
     def attempts_since(self, since: datetime) -> list[AttemptFacts]:
@@ -275,15 +286,15 @@ class SupabaseProblemRepository:
         return self._run("topic progress row", lambda: _progress(rows[0]) if rows else None)
 
     def save_topic_progress(self, **fields: Any) -> None:
-        self._run(
-            "save topic progress",
-            lambda: (
-                self._db()
-                .table("topic_progress")
-                .upsert({k: _json(v) for k, v in fields.items()}, on_conflict="user_id,topic_id")
-                .execute()
-            ),
-        )
+        row = {k: _json(v) for k, v in fields.items()}
+        try:
+            self._db().table("topic_progress").upsert(row, on_conflict="user_id,topic_id").execute()
+        except APIError as error:
+            if error.code == _RATED_AFTER_READ:
+                raise ProgressChangedError from error
+            raise unavailable("save topic progress", error) from error
+        except Exception as error:
+            raise unavailable("save topic progress", error) from error
 
     def list_skills(self, topic_id: UUID) -> list[SkillFacts]:
         rows = self._run(

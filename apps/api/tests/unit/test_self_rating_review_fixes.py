@@ -1,14 +1,14 @@
 """Fixes from the self-review of PR #185 (specs/features/planner/self-rating-stars.md §2.1, §2.2,
 §2.6 · AC-config).
 
-- A rating saved while the room records an answer stays pending: `last_seen_at` is the time of
-  the read, not of the write.
+- A rating saved while the room records an answer is not lost: the write carries the
+  `self_rated_at` it read, a newer one refuses it (0015), and the room reads again once.
 - `planner.self_rating_check_from_stars` above `self_rating.max_stars` fails at startup.
 - The rating update filters on the user too (defence in depth over RLS), and a client that cannot
   be built is a 503, not a 500.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -19,11 +19,10 @@ from pydantic import ValidationError
 
 from app.auth import AuthContext
 from app.db.errors import DbUnavailableError
-from app.db.room_problems import ProgressFacts, get_problem_repository
+from app.db.room_problems import ProgressChangedError, get_problem_repository
 from app.db.self_rating import SupabaseSelfRatingRepository
-from app.domain.self_rating import is_pending
+from app.domain.bkt import update_mastery
 from app.main import app
-from app.services import room_db_state
 from app.services.dev_uploads import get_local_mode
 from app.settings import LearningConfig, get_settings
 from tests.unit import test_room_sessions_api as room_api
@@ -40,52 +39,70 @@ repo = room_api.repo
 signed_in = room_api.signed_in
 
 
-class StepClock:
-    """`datetime` for room_db_state: every `now()` is one second after the last, so the order of
-    the read, the rating and the write does not depend on the resolution of the real clock."""
-
-    t = datetime(2026, 12, 1, tzinfo=UTC)
-
-    @classmethod
-    def now(cls, tz: Any = None) -> datetime:
-        cls.t += timedelta(seconds=1)
-        return cls.t
-
-
 @dataclass
 class RatedWhileAnswering(RatedProblemRepo):
-    """The learner taps a rating right after the room read the row."""
+    """The learner rates the topic right after the room read the row. Like the database with
+    0015, a practice write whose `self_rated_at` is not the stored one is refused."""
 
-    rated_at: datetime | None = None
-
-    def get_topic_progress(self, topic_id) -> ProgressFacts | None:
-        facts = super().get_topic_progress(topic_id)
-        self.rated_at = StepClock.t + timedelta(milliseconds=500)  # after every earlier now()
-        return facts
+    refusals_left: int = 1
+    saves: list[dict[str, Any]] = field(default_factory=list)
 
     def save_topic_progress(self, **fields: Any) -> None:
-        # the PUT landed between the read and this upsert; the upsert keeps its columns
-        fields |= {"self_rating": 5, "self_rated_at": self.rated_at, "self_checked_at": None}
-        super().save_topic_progress(**fields)
+        self.saves.append(fields)
+        stored = self.rows.get(fields["topic_id"], {}).get("self_rated_at")
+        if self.refusals_left:
+            # the PUT lands between the read and this write
+            self.refusals_left -= 1
+            stored = RATED_AT + timedelta(seconds=self.refusals_left)  # a new time each rating
+            self.rows[fields["topic_id"]] |= {"self_rating": 5, "self_rated_at": stored}
+        if fields.get("self_rated_at") != stored:
+            raise ProgressChangedError
+        super().save_topic_progress(**(self.rows[fields["topic_id"]] | fields))
 
 
-def test_PM08_rating_saved_during_an_answer_stays_pending(
-    signed_in: TestClient, repo, fake, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(room_db_state, "datetime", StepClock)
+RATED_AT = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def rated_while_answering(signed_in: TestClient) -> RatedWhileAnswering:
     app.dependency_overrides[get_local_mode] = lambda: False
     problems = RatedWhileAnswering()
     app.dependency_overrides[get_problem_repository] = lambda: problems
     problems.rows[LIMIT.id] = rated_row(2, self_rated_at=None, self_rating=None)
+    return problems
+
+
+def answer(signed_in: TestClient, repo, fake, problems: RatedWhileAnswering) -> None:
     session = repo.add_session()
     problems.problems.append(factor_problem(session.id))
     script(fake, **RIGHT_ROUND, generate_problem=[generated()])
-
     room_api.send(signed_in, session.id, "x^2-49 = (x-7)(x+7)")
 
+
+def test_PM08_a_rating_saved_during_an_answer_is_the_start_of_that_step(
+    signed_in: TestClient, repo, fake, rated_while_answering: RatedWhileAnswering
+) -> None:
+    # 0015 · Junior 2026-12-01 (1+2): the refused write reads again and starts from the rating
+    problems = rated_while_answering
+    answer(signed_in, repo, fake, problems)
+
+    assert [s["self_rated_at"] for s in problems.saves] == [None, RATED_AT]
     row = problems.rows[LIMIT.id]
-    assert row["last_seen_at"] is not None
-    assert is_pending(row["self_rated_at"], row["last_seen_at"])
+    start = CFG.self_rating.mastery_by_star[5]
+    assert row["mastery"] == pytest.approx(update_mastery(start, True, CFG.bkt))
+    assert row["self_rated_at"] == RATED_AT
+
+
+def test_PM08_a_second_change_gives_up_without_breaking_the_room(
+    signed_in: TestClient, repo, fake, rated_while_answering: RatedWhileAnswering
+) -> None:
+    problems = rated_while_answering
+    problems.refusals_left = 2  # rated again during the second try
+
+    answer(signed_in, repo, fake, problems)
+
+    assert len(problems.saves) == 2
+    assert problems.rows[LIMIT.id]["mastery"] == pytest.approx(CFG.bkt.p_init)  # not written
 
 
 def test_PM08_check_from_stars_above_max_stars_fails_at_startup() -> None:
