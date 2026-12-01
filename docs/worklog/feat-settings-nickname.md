@@ -5,7 +5,7 @@
 | Owner | May |
 | Branch | `feat/settings-nickname` |
 | Checklist item | หน้า onboarding: Google login, เลือก tutor + buddy (preset และ custom), ชื่อเล่น/ระดับ, แก้ทีหลัง (UM-02, UM-03, UM-04, UM-05, UM-08, UM-09) · ทำเฉพาะส่วน "ชื่อเล่น … แก้ทีหลัง" (UM-08, UM-09) |
-| Status | in progress · 2026-11-29 |
+| Status | paused · 2026-12-01 · ทำรายงานก่อน |
 
 ## Plan
 
@@ -32,12 +32,11 @@
 
 ## Next step
 
-ขั้น 5: รอ #181 มี route `PATCH /me/profile` · แล้ว `pnpm gen:api` (API ของ branch #181 ในเครื่อง) และ `/implement-feature specs/features/platform/settings-page.md` · test 2 ไฟล์ review แล้ว ห้ามแก้
+#181 merge แล้ว (30 พ.ย.) · `git merge origin/main` (ได้ `api-schema.ts` ที่มี `PATCH`) · ตัดสินข้อความ 422: Junior ให้หน้าเว็บแสดง `error.message` ของ API (มีจำนวนตัวอักษร · `display-name.md` §2.3 ข้อ 1b) ซึ่งต่างจาก `settings-page.md` §2.1 ข้อ 6 และ test AC-5 ที่ May review แล้ว → ถาม May ก่อนแก้ spec + test · แล้ว `/implement-feature specs/features/platform/settings-page.md`
 
 ## Waiting on
 
-- Junior: แก้ `display-name.md` §9 ประโยค "ตรวจในหน้าเว็บด้วยกฎ §2.3" ให้ตรงกับ `settings-page.md` §10 ข้อ 1
-- Junior: #181 implement `PATCH /me/profile` (ขั้น 5 ต้องใช้ route นี้ generate type)
+- Jam: `open_session` v3 ที่รับชื่อ · ก่อนหน้านั้นห้องติวที่มี AI ยังไม่เรียกชื่อ (#181 worklog 30 พ.ย.)
 
 ## Notes for next time
 
