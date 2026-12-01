@@ -41,9 +41,10 @@ afterEach(() => {
 
 describe("ProgressPage · retry message", () => {
   it("CM07 a refused retry's message is dropped once the file is no longer failed, and does not come back", async () => {
-    const polls = [() => view("failed"), () => view("failed"), () => view("running"), () => view("failed")];
+    // The test moves the file between states itself, so the result does not depend on timing.
+    let phase: "failed" | "running" = "failed";
     mockApi({
-      [INGESTION]: () => (polls.length > 1 ? polls.shift()! : polls[0])(),
+      [INGESTION]: () => view(phase),
       "POST /materials/m1/retry": () => json({ error: { code: "db_unavailable", message: "x" } }, 503),
     });
     const utils = render(<ProgressPage prepId={PREP} navigate={vi.fn()} />);
@@ -51,9 +52,11 @@ describe("ProgressPage · retry message", () => {
     fireEvent.click(await utils.findByRole("button", { name: "ลองอ่าน scan.pdf ใหม่" }));
     expect((await utils.findByRole("alert")).textContent).toContain("ลองใหม่ไม่สำเร็จ ลองอีกครั้งได้");
 
+    phase = "running"; // recovered another way (another tab)
     await waitFor(() => expect(utils.queryByRole("button", { name: "ลองอ่าน scan.pdf ใหม่" })).toBeNull());
+    phase = "failed"; // and failed again later
     await waitFor(() => expect(utils.queryByRole("button", { name: "ลองอ่าน scan.pdf ใหม่" })).toBeTruthy());
-    await act(async () => new Promise((r) => setTimeout(r, 50)));
+    await act(async () => new Promise((r) => setTimeout(r, 100)));
     expect(utils.queryByText("ลองใหม่ไม่สำเร็จ ลองอีกครั้งได้")).toBeNull();
   });
 });
