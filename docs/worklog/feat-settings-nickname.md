@@ -13,7 +13,7 @@
 - [x] 2. 🙋 (29 พ.ย. · approved) May review spec (หน้าตา, ข้อความ, คำถามใน §10)
 - [x] 3. 🤖 (29 พ.ย. · red) `/spec-to-tests` → `apps/web/tests/settings/SettingsForm.test.tsx` (16 test) + `apps/web/tests/preps/PrepListSettingsLink.test.tsx` (1 test)
 - [x] 4. 🙋 (29 พ.ย. · ok) May review test
-- [ ] 5. 🤖 `pnpm gen:api` จาก API ของ #181 (ต้องมี route `PATCH /me/profile` ก่อน) แล้ว `/implement-feature`
+- [x] 5. 🤖 (1 ธ.ค. · green · 2 รอบ red → green) `api-schema.ts` มากับ #181 (merge main) · `/implement-feature`: `components/settings/SettingsForm.tsx`, `strings.ts`, `app/settings/page.tsx`, ลิงก์ "ตั้งค่า" ใน `PrepList.tsx` · web lint 0 error (11 warning เดิม), typecheck, 488 test, build ผ่าน
 - [ ] 6. 🙋 ลองในเบราว์เซอร์ด้วยบัญชีทดสอบ: ตั้งชื่อ → เปิดห้องติวใหม่ → หัวห้องและคำทักใช้ชื่อนั้น · ลบชื่อ → กลับเป็น "คุณ"
 
 ## Definition of done
@@ -25,6 +25,8 @@
 
 ## Decisions
 
+- 2026-12-01 · `422` แสดง `error.message` ของ API (มีจำนวนตัวอักษร · `display-name.md` §2.3 ข้อ 1b) · ไม่มี message → `invalid` ของหน้าเว็บ · แก้ test AC-5, AC-9 ที่ review แล้ว (May ok)
+
 - 2026-11-29 · หน้าเว็บไม่ตรวจกฎของชื่อเอง ให้ API ตัดสินแล้วแสดงผล `422` · หน้าเว็บไม่มีค่า `guards.max_persona_text_chars` · ต่างจาก `display-name.md` §9 → บอก Junior
 
 - 2026-11-29 · ทำแค่ชื่อ ภาษาเพิ่มทีหลัง · `PATCH` ใน #181 รับแค่ `nickname` (`display-name.md` §9) · ไม่ให้ Junior แก้ spec และ test ที่เขียนไปแล้ว
@@ -32,7 +34,7 @@
 
 ## Next step
 
-#181 merge แล้ว (30 พ.ย.) · `git merge origin/main` (ได้ `api-schema.ts` ที่มี `PATCH`) · ตัดสินข้อความ 422: Junior ให้หน้าเว็บแสดง `error.message` ของ API (มีจำนวนตัวอักษร · `display-name.md` §2.3 ข้อ 1b) ซึ่งต่างจาก `settings-page.md` §2.1 ข้อ 6 และ test AC-5 ที่ May review แล้ว → ถาม May ก่อนแก้ spec + test · แล้ว `/implement-feature specs/features/platform/settings-page.md`
+ขั้น 6: May ลองในเบราว์เซอร์ (API + เว็บจาก branch นี้ · บัญชีทดสอบ): `/settings` ตั้งชื่อ → บันทึก → โหลดหน้าใหม่ชื่อยังอยู่ · ใส่ "ปาล์ม!" → ข้อความของ API · ลบชื่อ → "คุณ" · ห้องติวที่มี AI ยังไม่เรียกชื่อจนกว่า Jam ทำ `open_session` v3 (ไม่ใช่บั๊กของหน้านี้) · แล้ว `/work-done`
 
 ## Waiting on
 
