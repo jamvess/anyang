@@ -38,7 +38,7 @@
 1. ตรวจตามลำดับ (ก่อนเขียนอะไร): ยังไม่พร้อมตาม §2.1 ข้อ 1 → `409 scope_not_ready` · `status` ตาม §2.1 ข้อ 3 เป็น `"confirmed"` → `409 scope_already_confirmed` · ไม่มีหัวข้อที่เหลือ (ทุกหัวข้อ `status = 'excluded'` หรือ `importance = 0`) → `409 scope_empty`
 2. **version** = version สูงสุดของ prep + 1 (ยังไม่มี → 1)
 3. เขียนตามลำดับ (ai-orchestration §2.3.2 ขั้น 7):
-   1. insert `scope_versions`: `tenant_id` จาก token · `exam_prep_id` · `version` · `status = 'confirmed'` · `confirmed_at = now` · `snapshot` = รายการหัวข้อ `{topic_id, name, order, stars, status, origin}` หลังยืนยัน (หัวข้อ `draft` เป็น `confirmed`) เรียง `order_index`
+   1. insert `scope_versions`: `tenant_id` จาก token · `exam_prep_id` · `version` · `status = 'confirmed'` · `confirmed_at = now` (ค่าที่เก็บจริงเป็น `now()` ของ DB ตั้งแต่ `0014` · เทียบกับ `scope_changes.created_at` ด้วยนาฬิกาเดียวกัน · `scope-edit-chat.md` §5) · `snapshot` = รายการหัวข้อ `{topic_id, name, order, stars, status, origin}` หลังยืนยัน (หัวข้อ `draft` เป็น `confirmed`) เรียง `order_index`
    2. ตั้ง `exam_preps.active_scope_version_id` = แถวใหม่
    3. หัวข้อ `status = 'draft'` ของ prep → `'confirmed'` (หัวข้อ `excluded` คงเดิม)
 4. **ยืนยันพร้อมกัน:** insert ข้อ 3.1 ชน `unique (exam_prep_id, version)` → `409 scope_already_confirmed` (อีก request ยืนยันไปก่อนแล้ว · ไม่เขียนข้อ 3.2–3.3)

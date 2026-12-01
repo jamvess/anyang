@@ -13,8 +13,8 @@
 - [x] 2. 🙋 Junior review spec + ตอบ §10 (ที่เก็บประวัติแชท · ค่าใน config ถ้ามี) · prompt และ eval เป็นของ Jam: ส่งส่วนที่ติดป้ายให้ Jam หรือ Jam มอบให้ตัดสิน
 - [x] 3. 🤖 `/spec-to-tests` (domain: ตรวจ action ทุก op + ขอบเขตค่า · service: apply + `scope_changes` + patch · API: SSE ลำดับ event, change log, error · DB: RLS isolation)
 - [x] 4. 🙋 Junior review test
-- [ ] 5. 🤖 `/implement-feature` · test ที่ review แล้ว (`test_scope_edit_api_contract.py`, `test_scope_api_contract.py`) ห้ามแก้
-- [ ] 6. 🙋 ถ้ามี `0013`: Junior ดู SQL → link `anyang-dev` เอง → `db push --remote --dry-run` → ok → `--remote --yes` → `migration list --remote` → unlink · แล้วรัน integration
+- [x] 5. 🤖 `/implement-feature` · test ที่ review แล้ว (`test_scope_edit_api_contract.py`, `test_scope_api_contract.py`) ห้ามแก้
+- [x] 6. 🙋 ถ้ามี `0013`: Junior ดู SQL → link `anyang-dev` เอง → `db push --remote --dry-run` → ok → `--remote --yes` → `migration list --remote` → unlink · แล้วรัน integration
 - [ ] 7. 🤖 แก้ spec ที่แชร์ตามที่ ok ใน PR เดียวกัน · `/work-done`
 
 ## Definition of done
@@ -35,10 +35,12 @@
 - 2026-12-01 · test review ok (Junior) · ถ้า Jam ยังไม่ตอบตอน implement: Claude ร่าง `prompts/scope_edit/v1.md` ติด 🔶 ให้ Jam ดูใน PR และลงทะเบียนใน `test_prompt_data_blocks.py` ได้ (ใส่ใน "Changed existing tests") · `0013` เสร็จแล้วแสดง SQL เต็มให้ Junior ดูก่อน link `anyang-dev`
 - 2026-12-01 · implement รอบ 1 config (`ai.yaml` 1.29 · 1.28 ใช้ใน #185) · รอบ 2 domain `scope_edit.py` (62 ผ่าน · หัวข้อที่ importance ไม่เปลี่ยนคงเหตุผลเดิม ไม่ส่ง patch เปล่า) · `0013` เขียนแล้ว (test อ่าน SQL ผ่าน) **ยังไม่ push · รอ Junior ดู SQL**
 - 2026-12-01 · รอบ 3 repository + service + router + prompt `scope_edit` v1 (🔶 Jam) · unit 2367 ผ่าน · ลงทะเบียน `scope_edit/v1` ใน `test_prompt_data_blocks.py` (Junior อนุญาต · ใส่ Changed existing tests) · ประวัติแชทเขียน `created_at` เพิ่มทีละ µs เพราะ insert เดียวได้ now() เท่ากัน
+- 2026-12-01 · `0013` ขึ้น `anyang-dev` (ต้องวาง `0012` ของ #185 ชั่วคราว เพราะ remote มีแต่ main ไม่มี · ห้าม `migration repair` · บันทึกใน PR #188) · integration ล้ม AC-29: `confirmed_at` จากนาฬิกา API แต่ `scope_changes.created_at` จาก DB (DB เร็วกว่าเครื่องนี้ 0.6–0.8s) · Junior เลือก DB เป็นนาฬิกาเดียว → `0014` trigger (ขึ้น `anyang-dev` แล้ว) · integration 21 ผ่าน · รอบ red → green ที่ 4
+- 2026-12-01 · #185 ปัญหาเดียวกัน (`self_rated_at`, `last_seen_at` จากนาฬิกา API คนละ instance ได้ · max-instances 2) · Junior เลือก 1+2: trigger ใช้ `now()` ของ DB + ห้องเขียนแบบเทียบค่า `self_rated_at` ที่อ่านมา (ลองซ้ำ 1 ครั้ง) · ทำหลัง #188 ก่อน #187 พร้อม · บอก May ว่า #185 มีแต่ commit ภายใน
 
 ## Next step
 
-ข้อ 6: Junior ok SQL `0013` → link `anyang-dev` → `db push --remote --dry-run` → ok → `--remote --yes` → `migration list --remote` → unlink → รัน `tests/integration/test_scope_edit_db.py` (+ scope, rls) · แล้วข้อ 7: แก้ spec ที่แชร์ (api.md, data-model.md, ai-orchestration.md 🔶, requirements.md SM-12, scope-db.md §9) + `/work-done`
+ข้อ 7: แก้ spec ที่แชร์ตาม §11 (api.md v1.27, data-model.md `0013`/`0014`, requirements.md SM-12 + สถานะ, scope-db.md §9) · ai-orchestration.md §2.3.6–2.3.7 เป็นของ Jam → ใส่เป็นข้อเสนอใน PR · แล้ว `/work-done` · จากนั้นแก้ #185 (1+2)
 
 ## Waiting on
 

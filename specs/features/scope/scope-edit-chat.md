@@ -196,6 +196,7 @@
 | Table | Column / index / policy | เพิ่ม / แก้ |
 |---|---|---|
 | `scope_messages` (ใหม่ · `0013` · §10 ข้อ 2) | `id uuid pk` · `tenant_id` · `user_id → auth.users on delete cascade` · `exam_prep_id → exam_preps on delete cascade` · `role text check in ('user','tutor')` · `content text not null` · `created_at timestamptz default now()` · index `(exam_prep_id, created_at)` · RLS owner: `owner_read` + `owner_insert` (`tenant_id = current_tenant_id() and user_id = auth.uid()` · ไม่มี update/delete · แบบ `planner_decisions`) · guard trigger `security invoker`: `exam_prep_id` ต้องเป็น prep ที่ผู้เรียกมองเห็น ของ tenant และ user เดียวกัน (แบบ `0010` · #148) | เพิ่ม |
+| `scope_versions.confirmed_at` (`0014` · Junior 2026-12-01) | trigger `scope_versions_confirmed_at`: ตอน version เป็น `confirmed` ใช้ `now()` ของ DB แทนค่าที่ API ส่ง · ห้ามแก้ภายหลัง · เหตุผล: change log และ `Scope.status` เทียบกับ `scope_changes.created_at` ซึ่งเป็นเวลาของ DB · นาฬิกาของ `anyang-dev` เร็วกว่าเครื่อง dev 0.6–0.8 วินาที ทำให้ AC-29 ล้ม | เพิ่ม |
 | function `public.apply_scope_edit` (`0013` · §10 ข้อ 3) | **`security invoker`** · `set search_path = ''` · ตรวจ prep ของผู้เรียก + ทุกแถวเป็นของ prep นั้น · เขียน `topics`, `topic_skills`, `scope_changes` ใน transaction เดียว · grant execute ให้ `authenticated` | เพิ่ม |
 | `topics`, `topic_skills`, `scope_changes` | ไม่เปลี่ยน schema · เริ่มเขียนจริง | — |
 
