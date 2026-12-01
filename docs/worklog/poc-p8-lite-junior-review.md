@@ -12,7 +12,7 @@
 - [x] 1. 🤖 ทำตาราง AC → test เป็นภาษาไทย (`specs/features/scope/compute-importance.md` ↔ `apps/api/tests/unit/test_stars.py`) · บอกจุดที่ May กับ `/code-review` ยังไม่ได้ดู · เขียนคำถามให้ Junior ตอบไม่เกิน 3 ข้อ · Claude ห้ามแก้ test (Jam review แล้ว)
 - [x] 2. 🙋 Junior review: จดเวลาเริ่มจากนาฬิกาจริง → เปิด `apps/api/tests/unit/test_stars.py` ใน VS Code → อ่านตารางของ Claude คู่กับโค้ด test → ตอบคำถาม → จดเวลาจบ · บอก Claude ด้วยว่าอ่านโค้ด test เอง หรืออ่านแค่ตาราง (§4 แยกสองแบบนี้ไว้)
 - [x] 3. 🤖 จดผลใน `poc/P8-lite/metrics.md`: แถวของ Junior ใน §4 · ถ้าเจอ test ผิด เปราะ หรือมีช่องโหว่ ให้เพิ่มในตารางที่ 2 ของ §3 · แถว "เวลาที่คนใช้รวม" ใน §6
-- [ ] 4. 🤖 tick ข้อ P8-lite ของ Junior ใน `docs/team/sprint-checklists.md` พร้อมบรรทัดวันที่ + PR
+- [x] 4. 🤖 tick ข้อ P8-lite ของ Junior ใน `docs/team/sprint-checklists.md` พร้อมบรรทัดวันที่ + PR
 - [ ] 5. 🙋 `/work-done` · Claude ถามก่อน merge
 
 ## Definition of done
@@ -40,7 +40,7 @@
 
 ## Next step
 
-ข้อ 4: tick ข้อ P8-lite ของ Junior ใน `docs/team/sprint-checklists.md` พร้อมบรรทัด 1 ธ.ค. + PR #175 · แล้ว `/work-done` · ร่างข้อความให้ Jam: เพิ่ม test 3 ตัว (§3 #2 และ #4) + แก้ comment AC-13 ใน PR ใหม่
+`/work-done` · ถาม Junior ก่อน merge #175 · ข้อความถึง Jam: เพิ่ม test 3 ตัว (§3 #2 และ #4) + แก้ comment AC-13 ใน PR ใหม่
 
 ## Waiting on
 
