@@ -22,7 +22,6 @@
 | ส่วน | เครื่องมือที่ใช้ | ทางเลือกที่พิจารณา | เหตุผลที่เลือก |
 |---|---|---|---|
 | Frontend และ Backend | Next.js, TypeScript, KaTeX · FastAPI (Python), Pydantic | — | ทีมคุ้นเคย แสดงสมการได้เร็ว ใช้ SymPy ได้โดยตรง และตรวจ structured output ได้ [Google 2025] |
-| Streaming | Server-Sent Events | WebSocket | แชทส่งข้อมูลทางเดียว และใช้บน Cloud Run ได้ง่ายกว่า |
 | ฐานข้อมูลและ hosting | Supabase (PostgreSQL, pgvector), Vercel, Cloud Run | — | รวมฐานข้อมูล vector การยืนยันตัวตน และไฟล์ พร้อม Row-Level Security |
 | LLM | Gemini 3.5 Flash ผ่าน Vertex AI | AI Studio · Claude | ผ่านเกณฑ์ของ PoC และไม่ติดโควตาของ free tier |
 | อ่านลายมือ | Gemini 3.5 Flash-Lite | Claude · Mathpix | อ่านถูกร้อยละ 95.2 ของบรรทัด (P1) |

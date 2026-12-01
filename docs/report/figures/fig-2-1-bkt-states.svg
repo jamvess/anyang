@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="340" viewBox="0 0 780 340" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="14">
+  <!-- รูปที่ 2.1 สองสถานะของ BKT และ parameter ที่เชื่อมระหว่างสถานะ · ร่าง 1 (Claude, 1 ธ.ค. 2569) · ตาม Corbett & Anderson 1995 -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="780" height="340" fill="#fff"/>
+
+  <!-- start -->
+  <circle cx="40" cy="115" r="7" fill="#333"/>
+
+  <!-- hidden states -->
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="150" y="90" width="170" height="50" rx="25"/>
+    <rect x="470" y="90" width="170" height="50" rx="25" stroke-width="2.5"/>
+  </g>
+  <text x="235" y="120" text-anchor="middle" font-weight="bold">ยังไม่รู้</text>
+  <text x="555" y="120" text-anchor="middle" font-weight="bold">รู้แล้ว</text>
+
+  <!-- transitions (solid) -->
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M47,115 H148"/>
+    <path d="M40,108 V22 H700 V115 H643"/>
+    <path d="M320,115 H468"/>
+    <path d="M205,90 C200,50 270,50 265,88"/>
+    <path d="M525,90 C520,50 590,50 585,88"/>
+  </g>
+  <text x="97" y="106" text-anchor="middle" font-size="13">1 − p(L₀)</text>
+  <text x="370" y="16" text-anchor="middle" font-size="13">p(L₀) รู้อยู่แล้วก่อนทำข้อแรก</text>
+  <text x="394" y="106" text-anchor="middle" font-size="13">p(T)</text>
+  <text x="394" y="134" text-anchor="middle" font-size="12" fill="#444">เรียนรู้หลังทำแต่ละข้อ</text>
+  <text x="235" y="48" text-anchor="middle" font-size="13">1 − p(T)</text>
+  <text x="555" y="48" text-anchor="middle" font-size="13">1 (ไม่ลืม)</text>
+
+  <!-- observations -->
+  <g fill="#f4f4f4" stroke="#333" stroke-width="1.2">
+    <rect x="140" y="236" width="80" height="34" rx="6"/>
+    <rect x="250" y="236" width="80" height="34" rx="6"/>
+    <rect x="460" y="236" width="80" height="34" rx="6"/>
+    <rect x="570" y="236" width="80" height="34" rx="6"/>
+  </g>
+  <text x="180" y="258" text-anchor="middle">ตอบถูก</text>
+  <text x="290" y="258" text-anchor="middle">ตอบผิด</text>
+  <text x="500" y="258" text-anchor="middle">ตอบถูก</text>
+  <text x="610" y="258" text-anchor="middle">ตอบผิด</text>
+
+  <!-- emissions (dashed) -->
+  <g stroke="#333" stroke-width="1.3" fill="none" stroke-dasharray="5 4" marker-end="url(#a)">
+    <path d="M215,140 L184,234"/>
+    <path d="M255,140 L286,234"/>
+    <path d="M535,140 L504,234"/>
+    <path d="M575,140 L606,234"/>
+  </g>
+  <text x="180" y="190" text-anchor="end" font-size="13">p(G) เดาถูก</text>
+  <text x="290" y="190" font-size="13">1 − p(G)</text>
+  <text x="500" y="190" text-anchor="end" font-size="13">1 − p(S)</text>
+  <text x="610" y="190" font-size="13">p(S) พลาด</text>
+
+  <!-- legend -->
+  <g stroke="#333" stroke-width="1.5" fill="none">
+    <path d="M150,312 H190"/>
+    <path d="M500,312 H540" stroke-dasharray="5 4" stroke-width="1.3"/>
+  </g>
+  <text x="198" y="317" font-size="12" fill="#444">การเปลี่ยนสถานะความรู้ (มองไม่เห็นโดยตรง)</text>
+  <text x="548" y="317" font-size="12" fill="#444">คำตอบที่ระบบเห็น</text>
+</svg>
