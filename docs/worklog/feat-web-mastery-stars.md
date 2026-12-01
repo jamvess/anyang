@@ -12,8 +12,8 @@
 - [x] 1. 🤖 (2 ธ.ค.) generate `apps/web/lib/api-schema.ts` จาก API ของ #185 (รัน API ชั่วคราวพอร์ต 8010 · fake AI · ไม่ต้องใช้ secret)
 - [x] 2. 🤖 (2 ธ.ค. · draft) `/spec-feature PM-08 TM-15 SM-03` → `specs/features/planner/self-rating-web.md` · ตามแบบ canvas (https://claude.ai/artifact/Qs7CuQrZ72abmbTcp773hu) และ `self-rating-stars.md` §2.5: การ์ดความคืบหน้า 5 ดาว + ป้ายความสำคัญ + ความพร้อมที่ประเมินเอง · หน้า scope ป้ายความสำคัญ + กดให้ดาว (`PUT …/self-rating`) · บอก test ที่ review แล้วที่ต้องเปลี่ยน
 - [x] 3. 🙋 (2 ธ.ค. · approved) May review spec + อนุมัติการเปลี่ยน test ที่ review แล้ว (`ProgressCard.test.tsx`, `ScopeReview.test.tsx` และที่ใช้ `stars`)
-- [ ] 4. 🤖 `/spec-to-tests` (red)
-- [ ] 5. 🙋 May review test
+- [x] 4. 🤖 (2 ธ.ค. · red) `/spec-to-tests`: ใหม่ `tests/topics/TopicMarks.test.tsx` (14), `tests/chat/ProgressCardStars.test.tsx` (3), `tests/scope/ScopeSelfRating.test.tsx` (8) · แก้ test ที่ review แล้วเฉพาะส่วน `stars` (May ok §10 ข้อ 4): `ProgressCard.test.tsx`, `ScopeReview.test.tsx` (4 test), `ChatRoomStream.test.tsx`, `ChatRoomProblemHistory.test.tsx`, fixture `room_session_start.txt` (ตาม stub ของ #185)
+- [x] 5. 🙋 (2 ธ.ค. · ok) May review test
 - [ ] 6. 🤖 `/implement-feature`
 - [ ] 7. 🙋 ลองในเบราว์เซอร์ (API + เว็บจาก branch นี้ · บัญชีทดสอบ · `0012` ต้องขึ้น `anyang-dev` ก่อน: Junior `db push`)
 
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 4: `/spec-to-tests specs/features/planner/self-rating-web.md` + แก้ test เดิมเฉพาะส่วน `stars` (§10 ข้อ 4)
+ขั้น 6: `/implement-feature specs/features/planner/self-rating-web.md` · test review แล้ว ห้ามแก้
 
 ## Waiting on
 
