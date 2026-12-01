@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="406" viewBox="0 0 890 406" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="12">
+  <rect width="890" height="406" fill="#fff"/>
+  <!-- รูปที่ 1.2 แผนภูมิแกนต์แผนงานที่เหลือ · ร่าง 1 (Claude, 1 ธ.ค. 2569) จากตารางใน 1-5-gantt.md · Junior ปรับต่อ -->
+  <text x="448.0" y="30" text-anchor="middle" font-weight="bold">ธ.ค. 2569</text>
+  <text x="544.0" y="30" text-anchor="middle" font-weight="bold">ม.ค. 2570</text>
+  <text x="640.0" y="30" text-anchor="middle" font-weight="bold">ก.พ. 2570</text>
+  <text x="736.0" y="30" text-anchor="middle" font-weight="bold">มี.ค. 2570</text>
+  <text x="832.0" y="30" text-anchor="middle" font-weight="bold">เม.ย. 2570</text>
+  <text x="10" y="30" font-weight="bold">รหัส</text><text x="44" y="30" font-weight="bold">งาน</text><text x="326" y="30" font-weight="bold">ผู้รับผิดชอบ</text>
+  <rect x="6" y="44" width="878" height="19" fill="#f2f2f2"/>
+  <text x="10" y="58" font-weight="bold">6</text><text x="44" y="58" font-weight="bold">พัฒนาความสามารถที่เหลือ</text><text x="326" y="58" fill="#444"></text>
+  <text x="10" y="77">6.1</text><text x="44" y="77">เชื่อม planner และ stage machine เข้ากับห้องติว</text><text x="326" y="77" fill="#444">Jam</text>
+  <rect x="404" y="67" width="88" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="10" y="96">6.2</text><text x="44" y="96">แก้ขอบเขตผ่านแชทและจัดการไฟล์</text><text x="326" y="96" fill="#444">Jam</text>
+  <rect x="404" y="86" width="88" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="10" y="115">6.3</text><text x="44" y="115">บัญชีผู้ใช้ บุคลิก และหน้าแรกแสดงความพร้อม</text><text x="326" y="115" fill="#444">May</text>
+  <rect x="404" y="105" width="88" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="10" y="134">6.4</text><text x="44" y="134">AI Buddy ทบทวนตามรอบ และพักทักษะ</text><text x="326" y="134" fill="#444">Jam</text>
+  <rect x="404" y="124" width="88" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="10" y="153">6.5</text><text x="44" y="153">เสียง คำถามนอกขอบเขต AI สำรอง ลบบัญชี</text><text x="326" y="153" fill="#444">ทุกคน</text>
+  <rect x="404" y="143" width="88" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="10" y="172">6.6</text><text x="44" y="172">ขึ้น staging และวัดเวลาตอบสนอง</text><text x="326" y="172" fill="#444">Junior</text>
+  <rect x="404" y="162" width="88" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="10" y="191">6.7</text><text x="44" y="191">ตรวจคำตอบรูปแบบอื่นของรายวิชานำร่อง</text><text x="326" y="191" fill="#444">Jam</text>
+  <rect x="404" y="181" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="448.0" y="190" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="500" y="181" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="544.0" y="190" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <text x="10" y="210">6.8</text><text x="44" y="210">ออกแบบหน้าจอฉบับสมบูรณ์</text><text x="326" y="210" fill="#444">May</text>
+  <rect x="404" y="200" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="448.0" y="209" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="500" y="200" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="544.0" y="209" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="6" y="215" width="878" height="19" fill="#f2f2f2"/>
+  <text x="10" y="229" font-weight="bold">7</text><text x="44" y="229" font-weight="bold">ทดสอบกับผู้ใช้และประเมินผล</text><text x="326" y="229" fill="#444"></text>
+  <text x="10" y="248">7.1</text><text x="44" y="248">ชุดข้อมูลและแบบทดสอบก่อนและหลัง</text><text x="326" y="248" fill="#444">Jam</text>
+  <rect x="404" y="238" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="448.0" y="247" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="500" y="238" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="544.0" y="247" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <text x="10" y="267">7.2</text><text x="44" y="267">ทดสอบระยะ Alpha</text><text x="326" y="267" fill="#444">ทุกคน</text>
+  <rect x="500" y="257" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="544.0" y="266" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <text x="10" y="286">7.3</text><text x="44" y="286">ทดสอบระยะ Beta และ calibrate</text><text x="326" y="286" fill="#444">ทุกคน</text>
+  <rect x="596" y="276" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="640.0" y="285" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <text x="10" y="305">7.4</text><text x="44" y="305">ทดสอบนำร่อง (Pilot)</text><text x="326" y="305" fill="#444">ทุกคน</text>
+  <rect x="692" y="295" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="736.0" y="304" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <text x="10" y="324">7.5</text><text x="44" y="324">ปรับปรุงระบบตามผลทดสอบ</text><text x="326" y="324" fill="#444">ทุกคน</text>
+  <rect x="500" y="314" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="544.0" y="323" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="596" y="314" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="640.0" y="323" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="692" y="314" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="736.0" y="323" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="6" y="329" width="878" height="19" fill="#f2f2f2"/>
+  <text x="10" y="343" font-weight="bold">8</text><text x="44" y="343" font-weight="bold">รายงานฉบับสมบูรณ์และการนำเสนอ</text><text x="326" y="343" fill="#444">ทุกคน</text>
+  <rect x="692" y="333" width="88" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="736.0" y="342" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <rect x="788" y="333" width="88" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <line x1="400" y1="16" x2="400" y2="348" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="496" y1="16" x2="496" y2="348" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="592" y1="16" x2="592" y2="348" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="688" y1="16" x2="688" y2="348" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="784" y1="16" x2="784" y2="348" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="880" y1="16" x2="880" y2="348" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="440" y1="40" x2="440" y2="352" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
+  <path d="M435,360 L445,360 L440,352 z" fill="#333"/>
+  <text x="440" y="374" text-anchor="middle" font-size="11">14 ธ.ค. นำเสนอความก้าวหน้า</text>
+  <path d="M875,360 L885,360 L880,352 z" fill="#333"/>
+  <text x="876" y="374" text-anchor="end" font-size="11">ปลาย เม.ย. ทุกงานเสร็จ</text>
+  <rect x="40" y="386" width="30" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="76" y="396">แผน</text>
+  <rect x="160" y="386" width="30" height="11" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="175.0" y="395" text-anchor="middle" font-size="11" fill="#666">?</text>
+  <text x="196" y="396">เดือนยังไม่แน่นอน (ขึ้นกับวันสอบของรายวิชานำร่อง)</text>
+</svg>

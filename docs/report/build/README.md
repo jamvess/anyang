@@ -18,6 +18,8 @@ sh docs/report/build/make.sh
 5. `split.py` นับหน้าของแต่ละส่วนจาก PDF
 6. `finalize.py` เปลี่ยนชื่อฟอนต์เป็น TH Sarabun New ในไฟล์สุดท้าย
 
+`gantt.py` วาดรูป 1.1 และ 1.2 จากตารางใน `progress-draft/1-5-gantt.md` (รันแยก: `apps/api/.venv/Scripts/python.exe docs/report/build/gantt.py .`)
+
 ## ข้อควรรู้
 
 - **นับหน้าด้วย TH SarabunPSK:** ขนาดตัวอักษรเท่ากับ TH Sarabun New ถ้าเครื่องมี TH Sarabun New แล้ว รันด้วย `LAYOUT_FONT="TH Sarabun New" sh docs/report/build/make.sh`
