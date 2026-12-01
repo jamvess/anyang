@@ -33,10 +33,11 @@
 - 2026-12-01 · §10 ข้อ 4 (ก) ทั้งหมดหรือไม่เลย · ข้อ 5 (ก) ไม่มี AI call เพิ่ม · ข้อความเฉพาะเมื่อ code รู้เหตุผล (§2.2a: `unknown_topic`, `unknown_skill`, `topic_excluded` + ชื่อ, `duplicate_name`, `name_too_long`) ไม่งั้น `RETRY_MESSAGE` · ถ้อยคำให้ May · AC-12b: ไม่ส่ง `reply` ของ AI เลยเมื่อไม่ผ่าน · spec approved · prompt/eval แยกจนกว่า Jam ตอบ
 - 2026-12-01 · test แดงถูกเหตุผล (ไม่มี `app/domain/scope_edit.py`, `app/db/scope_edit.py`, `0013`, config) · contract test เดิม 99 ผ่านไม่แตะ · เพิ่มใน spec §2.2: field ของแต่ละ op สำหรับกฎ "field เดียวกัน" · API test ต้องมีไฟล์ `prompts/scope_edit/v1.md` (🔶 Jam) และต้องเพิ่มใน `test_prompt_data_blocks.py` (test ที่ review แล้ว · ถาม Junior ตอน implement)
 - 2026-12-01 · test review ok (Junior) · ถ้า Jam ยังไม่ตอบตอน implement: Claude ร่าง `prompts/scope_edit/v1.md` ติด 🔶 ให้ Jam ดูใน PR และลงทะเบียนใน `test_prompt_data_blocks.py` ได้ (ใส่ใน "Changed existing tests") · `0013` เสร็จแล้วแสดง SQL เต็มให้ Junior ดูก่อน link `anyang-dev`
+- 2026-12-01 · implement รอบ 1 config (`ai.yaml` 1.29 · 1.28 ใช้ใน #185) · รอบ 2 domain `scope_edit.py` (62 ผ่าน · หัวข้อที่ importance ไม่เปลี่ยนคงเหตุผลเดิม ไม่ส่ง patch เปล่า) · `0013` เขียนแล้ว (test อ่าน SQL ผ่าน) **ยังไม่ push · รอ Junior ดู SQL**
 
 ## Next step
 
-ข้อ 5: `/implement-feature` (config → domain → migration `0013` (แสดง SQL ให้ Junior) → repository → service/router → prompt v1 🔶)
+ข้อ 5 ต่อ: Junior ดู `supabase/migrations/0013_scope_edit_chat.sql` → link `anyang-dev` → dry-run → push · ระหว่างนั้นทำ `app/db/scope_edit.py` (repository + `ChangeRow` + `get_scope_edit_repository`), service + router ของ `scope/chat` และ `scope/changes`, `models/scope_ai.py` `ScopeEditResult`, prompt `scope_edit` v1 🔶 + ลงทะเบียนใน `test_prompt_data_blocks.py` · test ที่ยังแดง: `test_scope_chat_api.py`, `test_scope_changes_api.py`, integration
 
 ## Waiting on
 

@@ -3,7 +3,7 @@
 # "vertex:" runs on Vertex AI when GOOGLE_CLOUD_PROJECT is set (specs/features/ai/gemini-vertex.md;
 # AI-07: no free tier for real users). AI_MODEL_OVERRIDE=gemini:<model> still uses the Gemini API key.
 
-version: "1.27"                        # a string: unquoted, YAML reads 1.10 as the float 1.1
+version: "1.29"                        # a string: unquoted, YAML reads 1.10 as the float 1.1
 
 tiers:
   small:  {primary: "vertex:gemini-3.5-flash",   fallback: "anthropic:TODO-claude-haiku"}  # P3a on Vertex (31 Oct): A4 43/43, A7 34/43 and 30/43 · flash-lite broke JSON with LaTeX (unescaped \\sqrt) on 1 of 2 exams (P3.md §7)
@@ -91,6 +91,8 @@ guards:
   max_persona_text_chars: 20           # [C] name, self_pronoun, call_user reach the prompt · a guess that fits a nickname or a pronoun, no data yet (api.md v1.12)
   max_attachment_name_chars: 255       # [B] display cap for user-visible file names · counted in grapheme clusters, extension kept · never used in Storage paths
   max_exam_prep_title_chars: 100       # [C] exam prep title (POST /exam-preps) · counted in grapheme clusters, so Thai vowels and tone marks do not count · a guess that fits a course name plus "กลางภาค", no data yet · revisit after the first real users (api.md v1.14)
+  max_topic_name_chars: 100            # [C] topic name from scope chat (rename, add_topic · scope-edit-chat.md §2.2) · grapheme clusters · same as max_exam_prep_title_chars, no data yet · revisit after the first real users
+  max_scope_reason_chars: 200          # [C] reason of a scope chat action (scope_changes.reason, "คุณบอกว่า…") · grapheme clusters · one short sentence, no data yet
   answer_leak_check: true
 
 targets:                               # checked in PoC P4-lite and monitored in production
