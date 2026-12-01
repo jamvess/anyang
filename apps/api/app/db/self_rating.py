@@ -7,6 +7,7 @@ so unit tests swap in a fake. A rating writes only `self_rating`, `self_rated_at
 Any failure to reach or use the database becomes `DbUnavailableError` (`503 db_unavailable`).
 """
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Annotated, Any, Protocol
 from uuid import UUID
@@ -38,9 +39,23 @@ class SelfRatingRepository(Protocol):
 
 
 class SupabaseSelfRatingRepository:
-    def __init__(self, client: Client, auth: AuthContext) -> None:
-        self._db = client
+    """`connect` builds the user's client on the first query (as `SupabasePlannerRepository`), so
+    a client that cannot be built is a 503 like any other failure."""
+
+    def __init__(self, connect: Callable[[], Client], auth: AuthContext) -> None:
+        self._connect = connect
+        self._client: Client | None = None
         self._auth = auth
+
+    @property
+    def _db(self) -> Client:
+        if self._client is None:
+            self._client = self._connect()
+        return self._client
+
+    def _own(self, query: Any, topic_id: UUID) -> Any:
+        # RLS already limits the rows; the user filter is defence in depth (self-review #185)
+        return query.eq("topic_id", str(topic_id)).eq("user_id", str(self._auth.user_id))
 
     def _topic(self, prep_id: UUID, topic_id: UUID) -> dict[str, Any]:
         # exam_preps is owner_rows: a prep of another user is not visible, so it is a 404
@@ -66,7 +81,7 @@ class SupabaseSelfRatingRepository:
         now = datetime.now(UTC).isoformat()
         rating = {"self_rating": stars, "self_rated_at": now, "self_checked_at": None}
         table = self._db.table("topic_progress")
-        updated = table.update(rating).eq("topic_id", str(topic_id)).execute().data
+        updated = self._own(table.update(rating), topic_id).execute().data
         if updated:
             return updated[0]["level"]
         start = {
@@ -85,7 +100,7 @@ class SupabaseSelfRatingRepository:
             if error.code != _UNIQUE_VIOLATION:
                 raise
             # the room or a second rating inserted the row in between: update it instead
-            return table.update(rating).eq("topic_id", str(topic_id)).execute().data[0]["level"]
+            return self._own(table.update(rating), topic_id).execute().data[0]["level"]
 
     def rate(self, prep_id: UUID, topic_id: UUID, stars: int) -> ProgressTopic:
         try:
@@ -110,4 +125,6 @@ def get_self_rating_repository(
     auth: Annotated[AuthContext | None, Depends(get_auth)],
 ) -> SelfRatingRepository:
     """The repository for this user; without a user `get_user_db` refuses (401)."""
-    return SupabaseSelfRatingRepository(get_user_db(auth), auth)  # type: ignore[arg-type]
+    if auth is None:
+        get_user_db(auth)  # raises the 401 missing_token before any query
+    return SupabaseSelfRatingRepository(lambda: get_user_db(auth), auth)  # type: ignore[arg-type]

@@ -183,6 +183,13 @@ class LearningConfig(_Strict):
     tutoring: TutoringConfig
     stages: StagesConfig
 
+    @model_validator(mode="after")
+    def _check_from_within_stars(self) -> Self:
+        # a higher value would switch the check off silently (self-review #185)
+        if self.planner.self_rating_check_from_stars > self.self_rating.max_stars:
+            raise ValueError("planner.self_rating_check_from_stars must not exceed max_stars")
+        return self
+
 
 # --- config/ai.yaml (specs/system/ai-orchestration.md §2.10) -----------------
 
