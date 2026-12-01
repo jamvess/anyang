@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/scope/scope-edit-chat.md`: `POST /scope/chat` จริง (A8 `scope_edit` → code ตรวจ action ตาม ai-orchestration §2.3.6 → apply ลง draft → เขียน `scope_changes` → `scope_patch` → `token` → `done`) · `GET /scope/changes` จริง (api.md `ScopeChange`) · `exclude_skill` / `include_skill` บน `topic_skills.excluded` · กฎ `exclude` ⇔ `importance = 0` (api.md v1.20 ข้อ 1) · `add_topic` ได้ importance ตอนเพิ่ม · ที่เก็บประวัติแชท (api.md v1.11 ข้อ 4 · ถ้าต้องมี migration ใช้ `0013`) · prompt `scope_edit` v1 ใน §11 ติดป้าย **Jam review** · ไม่แก้ spec ที่แชร์เอง
+- [x] 1. 🤖 `/spec-feature` → `specs/features/scope/scope-edit-chat.md`: `POST /scope/chat` จริง (A8 `scope_edit` → code ตรวจ action ตาม ai-orchestration §2.3.6 → apply ลง draft → เขียน `scope_changes` → `scope_patch` → `token` → `done`) · `GET /scope/changes` จริง (api.md `ScopeChange`) · `exclude_skill` / `include_skill` บน `topic_skills.excluded` · กฎ `exclude` ⇔ `importance = 0` (api.md v1.20 ข้อ 1) · `add_topic` ได้ importance ตอนเพิ่ม · ที่เก็บประวัติแชท (api.md v1.11 ข้อ 4 · ถ้าต้องมี migration ใช้ `0013`) · prompt `scope_edit` v1 ใน §11 ติดป้าย **Jam review** · ไม่แก้ spec ที่แชร์เอง
 - [ ] 2. 🙋 Junior review spec + ตอบ §10 (ที่เก็บประวัติแชท · ค่าใน config ถ้ามี) · prompt และ eval เป็นของ Jam: ส่งส่วนที่ติดป้ายให้ Jam หรือ Jam มอบให้ตัดสิน
 - [ ] 3. 🤖 `/spec-to-tests` (domain: ตรวจ action ทุก op + ขอบเขตค่า · service: apply + `scope_changes` + patch · API: SSE ลำดับ event, change log, error · DB: RLS isolation)
 - [ ] 4. 🙋 Junior review test
@@ -29,10 +29,11 @@
 - 2026-12-01 · ตาราง `scope_changes` และ `topic_skills.excluded` มีแล้วใน `0001` · ingestion เขียน `topic_skills` แล้ว · งานนี้คือ endpoint จริง + ตรวจ action + เขียน log · migration เฉพาะถ้าที่เก็บประวัติแชทต้องใช้
 
 - 2026-12-01 · Junior: หลัง #185 "ดาว" = ความแม่นของผู้เรียน · spec นี้เขียนเรื่องความสำคัญเป็น **importance** ทุกที่ (ทั้งชื่อ field และคำ) · field เดิมของ API ที่ยังชื่อ `stars` (`ScopeTopic.stars`, `scope_changes.before/after {stars}`) เสนอใน §10 ไม่แก้เอง
+- 2026-12-01 · §10 (Junior): 1 (ข) wire คง `stars` · log ใช้ `{importance}` · 2 `scope_messages` owner-only (`user_id`) แบบ `planner_decisions` + guard ข้าม tenant (#148) · 3 `apply_scope_edit` `security invoker` ห้าม definer + test ผู้ใช้อื่น apply กับ prep เราไม่ได้ · 6 key สั้น server map กลับและตรวจ · 7, 8, 10–13 ตามข้อเสนอ · 9 `"คุณบอกว่า{reason}"` / `"คุณปรับเอง"` · 14 `include_skill` อย่างเดียว แก้คำ SM-12 · 15 100/200 [C] Junior บอกกลุ่ม · **ข้อ 4, 5 รอ** · 🔶 Junior ถาม Jam
 
 ## Next step
 
-ข้อ 1: `/spec-feature` scope-edit-chat (อ่าน ai-orchestration §2.3.6–2.3.7, api.md v1.11 + v1.20, data-model, `routers/scope.py`, `db/scope.py`, `test_scope_edit_api_contract.py`)
+ข้อ 2: Junior ตอบ §10 ข้อ 4, 5 (ที่เหลือตัดสินแล้ว) · ส่วน 🔶 (ai-orchestration §2.3.6–2.3.7, prompt `scope_edit` v1, `evals/scope_edit/`) ส่ง Jam หรือ Jam มอบให้ตัดสิน
 
 ## Waiting on
 
