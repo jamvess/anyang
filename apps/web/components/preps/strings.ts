@@ -7,6 +7,7 @@ export const prepStrings = {
   retry: "ลองอีกครั้ง",
   empty: "ยังไม่มีการเตรียมสอบ",
   create: "สร้างการเตรียมสอบ",
+  settings: "ตั้งค่า",
   logout: "ออกจากระบบ",
   daysLeft: (n: number) => `อีก ${n} วัน`,
   examToday: "สอบวันนี้",
