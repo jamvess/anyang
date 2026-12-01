@@ -293,9 +293,9 @@ const blank = (n = 1) => Array.from({ length: n }, () => P([]));
 const TITLE_TH = "อ่านยัง? : ระบบห้องติวเตรียมสอบด้วยปัญญาประดิษฐ์";
 const TITLE_EN = "Anyang? (อ่านยัง?): AI-Powered Study Room for Exam Preparation";
 const STUDENTS = [ // [English name, student ID]
-  ["Mr. Vessapoo Sawangwong", "____"],
-  ["Miss ____ ____", "____"],
-  ["Miss ____ ____", "____"],
+  ["Mr. Vessapoo Sawangwong", "66070501051"],
+  ["Miss Jantarat Saenglao", "66070501070"],
+  ["Miss Monsicha Kontieng", "66070501080"],
 ];
 const YEAR = "2026";
 const seal = () => center("[ตรา มจธ. · placeholder]", { bold: true });
