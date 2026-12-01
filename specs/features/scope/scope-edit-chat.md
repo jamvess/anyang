@@ -6,7 +6,7 @@
 | Requirements | SM-06 (ส่วนพิมพ์), SM-07, SM-08, SM-12 · SA-06 · AI-05 |
 | Owner | Junior |
 | Reviewer | Junior · Jam (prompt `scope_edit` v1, eval · §11 ป้าย 🔶) |
-| Status | draft · §10 ตัดสินแล้วยกเว้นข้อ 4, 5 (Junior 2026-12-01) · 🔶 รอ Jam |
+| Status | approved 2026-12-01 (Junior · §10 ทุกข้อ) · 🔶 ส่วน prompt / eval / ai-orchestration รอ Jam (แยกจาก test ของ code) |
 | Related system spec | ai-orchestration.md §2.3.5–2.3.7 · api.md v1.11 (`scope/chat`, `scope_patch`, `ScopeChange`), v1.20 (`Scope.status`, ข้อเสนอข้อ 1) · data-model.md (`topics`, `topic_skills`, `scope_changes`) · `compute-importance.md` ("ผู้เรียก") · `scope-db.md` §9 |
 
 **คำศัพท์ (Junior 2026-12-01):** หลัง #185 "ดาว" คือความแม่นของผู้เรียน (`mastery_stars`) · spec นี้เรียกค่าจากข้อสอบเก่า 0–3 ว่า **importance** ทุกที่ · field ของ API ที่ยังชื่อ `stars` (`ScopeTopic.stars`, `ScopePatchChanges.stars`, `ScopeChange.before/after.stars`) เป็นชื่อเดิมของ importance · ข้อเสนอเปลี่ยนชื่ออยู่ใน §10 ข้อ 1
@@ -30,7 +30,7 @@
    - ประวัติแชทของ S13 ล่าสุด `session.context_recent_turns` turns จากที่เก็บของ §2.4 (ไม่รับจาก client · escape `<` เป็น `&lt;` · ai-orchestration §2.3.6)
    - ข้อความของผู้ใช้
 4. **เรียก A8** ผ่าน gateway (`scope_edit` · `config/ai.yaml`) · output ผิด schema → gateway ส่งกลับให้ model แก้ (AI-05 · `gateway.schema_retries`) · ล้มหลัง retry ครบ → stream มี event `error` (`ai_unavailable`) ตัวเดียวแล้ว `done` · ไม่ apply อะไร · ไม่บันทึกประวัติ
-5. **ตรวจ action ทุกตัว** (§2.2) · **ทั้งหมดหรือไม่เลย** (§10 ข้อ 4): ถ้ามีตัวไหนไม่ผ่าน → ไม่ apply ทุกตัว · ไม่มี `scope_patch` · คำตอบเป็นข้อความถามใหม่ของ code (`RETRY_MESSAGE` · §10 ข้อ 5) ไม่ใช่ `reply` ของ AI (เพราะ `reply` อาจบอกว่าแก้แล้ว)
+5. **ตรวจ action ทุกตัว** (§2.2) · **ทั้งหมดหรือไม่เลย** (§10 ข้อ 4): ถ้ามีตัวไหนไม่ผ่าน → ไม่ apply ทุกตัว · ไม่มี `scope_patch` · **ไม่ส่ง `reply` ของ AI แม้แต่ส่วนเดียว** (เพราะ `reply` อาจบอกว่าแก้แล้ว) · คำตอบเป็นข้อความถามใหม่ของ code ตาม §2.2a (§10 ข้อ 5) · ไม่มี AI call เพิ่ม
 6. **ผ่านทั้งหมด** → คิดสถานะใหม่ของหัวข้อ (§2.3) → เขียนลง DB ในครั้งเดียว (§2.5) → ส่ง `scope_patch` (§2.6) → `token` ของ `reply` (`speaker = "tutor"`) → `done` (`{}`)
 7. `actions` ว่าง (เช่นผู้ใช้ถามเฉยๆ) → ไม่เขียน DB · ไม่มี `scope_patch` · ส่ง `reply`
 8. **action ที่ไม่เปลี่ยนอะไร** (เช่น `set_importance` เป็นค่าเดิม, `include` หัวข้อที่ไม่ได้ตัด) ผ่านการตรวจแต่ไม่มีแถว `scope_changes` และไม่มี `scope_patch`
@@ -53,6 +53,22 @@
 | `include_skill` | skill | ไม่มี | เหมือน `exclude_skill` |
 
 ทุก op: `op` นอก whitelist → ไม่ผ่าน · `reason` ยาวเกิน `guards.max_scope_reason_chars` (§11) → ไม่ผ่าน · action สองตัวขึ้นไปที่แก้ field เดียวกันของหัวข้อเดียวกันในข้อความเดียว → ไม่ผ่าน (กำกวม)
+
+### 2.2a ข้อความถามใหม่เมื่อไม่ผ่าน (§10 ข้อ 5 · ตัดสินแล้ว)
+
+ตรวจ action ตามลำดับ · ใช้เหตุผลของ **action ตัวแรกที่ไม่ผ่าน** · code รู้เหตุผลชัด → ข้อความเฉพาะ · ไม่งั้น → `RETRY_MESSAGE` · ข้อความทั้งหมดเป็นค่าคงที่ใน code (ข้อความที่ผู้ใช้เห็น · ภาษาไทย) · **ถ้อยคำด้านล่างเป็นร่าง · May ตัดสินถ้อยคำสุดท้าย** · test ตรวจว่าเลือกข้อความถูกตัว ไม่ตรวจถ้อยคำ
+
+| เหตุผล (code) | เมื่อ | ข้อความ (ร่าง) |
+|---|---|---|
+| `unknown_topic` | key ของหัวข้อไม่อยู่ในชุดที่ส่งให้ AI | "หาหัวข้อที่พูดถึงไม่เจอ ช่วยบอกชื่อหัวข้ออีกทีได้ไหม" (ไม่มีชื่อให้บอก เพราะ key ไม่ตรงกับหัวข้อไหน) |
+| `unknown_skill` | key ของ skill ไม่มี หรือ op ของ skill ได้ key ของหัวข้อ | "หาประเภทโจทย์ที่พูดถึงไม่เจอในหัวข้อนี้ ช่วยบอกอีกทีได้ไหม" |
+| `topic_excluded` | `set_importance` กับหัวข้อที่ตัดออก | "หัวข้อ \"{name}\" ถูกตัดออกอยู่ ต้องเอากลับเข้าขอบเขตก่อนถึงจะปรับความสำคัญได้ จะเอากลับมาไหม" |
+| `duplicate_name` | `rename` / `add_topic` ชื่อซ้ำ | "มีหัวข้อชื่อ \"{name}\" อยู่แล้ว ใช้ชื่ออื่นได้ไหม" |
+| `name_too_long` | ชื่อยาวเกิน `guards.max_topic_name_chars` | "ชื่อหัวข้อยาวไป ขอสั้นลงหน่อยได้ไหม" |
+| `empty_name` | ชื่อว่าง | `RETRY_MESSAGE` |
+| อื่นๆ (`op` นอก whitelist, ค่านอกช่วง, `reason` ยาวเกิน, สอง action ชนกัน, ชนิดของ `value` ผิด) | | `RETRY_MESSAGE` = "ขอโทษนะ ยังไม่แน่ใจว่าหมายถึงหัวข้อไหนหรือให้ปรับยังไง ช่วยบอกอีกทีได้ไหม" |
+
+`{name}` = ชื่อหัวข้อจาก DB (`topic_excluded`) หรือชื่อที่ซ้ำ (`duplicate_name` · ชื่อของหัวข้อที่มีอยู่) · ไม่ใช่ข้อความจาก AI
 
 ### 2.3 สถานะใหม่ของหัวข้อ (code · ทำตามลำดับของ `actions`)
 
@@ -128,9 +144,11 @@
 
 **ไม่ผ่านการตรวจ (UC-02 E2)**
 
-- **AC-12 (SM-06)** แต่ละแถวของตาราง §2.2 (key ไม่มี · `t1.s9` · `set_importance` ค่า 0 และ 4 · ชื่อว่าง · ชื่อซ้ำ · `reorder` 0 และ n + 1 · op `delete` · key ของหัวข้อใน op ของ skill · reason ยาวเกิน) → ไม่มีอะไรเปลี่ยนใน DB · ไม่มี `scope_patch` · `token` = `RETRY_MESSAGE` (ไม่ใช่ `reply`) · `done`
+- **AC-12 (SM-06)** แต่ละแถวของตาราง §2.2 (key ไม่มี · `t1.s9` · `set_importance` ค่า 0 และ 4 · ชื่อว่าง · ชื่อซ้ำ · `reorder` 0 และ n + 1 · op `delete` · key ของหัวข้อใน op ของ skill · reason ยาวเกิน) → ไม่มีอะไรเปลี่ยนใน DB · ไม่มี `scope_patch` · `token` เป็นข้อความของ §2.2a ตามเหตุผล (`unknown_topic`, `unknown_skill`, `duplicate_name`, `name_too_long`, หรือ `RETRY_MESSAGE`) · `done`
+- **AC-12b (SM-06 · Junior)** action ไม่ผ่าน และ `reply` ของ AI เป็น "ปรับให้แล้ว" → **ไม่มี event `token` ไหนมีข้อความของ `reply` แม้แต่บางส่วน** · token ทั้งหมดต่อกันเท่ากับข้อความของ §2.2a พอดี · ไม่บันทึก `reply` ลงประวัติ (ประวัติเก็บข้อความถามใหม่)
+- **AC-12c (SM-06)** `topic_excluded` ใส่ชื่อหัวข้อจาก DB · `duplicate_name` ใส่ชื่อที่ซ้ำ · หลาย action ไม่ผ่าน → ใช้เหตุผลของตัวแรก
 - **AC-13 (SM-06)** action ตัวแรกผ่าน ตัวที่สองไม่ผ่าน → ไม่ apply ทั้งคู่
-- **AC-14 (SM-06)** `set_importance` หัวข้อที่ถูกตัดออก → ไม่ผ่าน (§10 ข้อ 7)
+- **AC-14 (SM-06)** `set_importance` หัวข้อที่ถูกตัดออก → ไม่ผ่าน (§10 ข้อ 7) · ข้อความ `topic_excluded` ที่มีชื่อหัวข้อ
 - **AC-15 (SM-06)** สอง action แก้ field เดียวกันของหัวข้อเดียวกัน → ไม่ผ่าน
 
 **ขอบเขตค่า (AC-boundary)**
@@ -200,7 +218,7 @@
 |---|---|---|
 | `tests/unit/test_scope_edit_validate.py` (pure: ตรวจ action, key → uuid, สถานะใหม่, reorder, รวม patch, แถว log) | unit | AC-2–8, 10, 12–18 |
 | `tests/unit/test_scope_edit_importance.py` (คิดใหม่ทั้ง prep + แถว `system`) | unit | AC-3, 6, 11 |
-| `tests/unit/test_scope_chat_api.py` (fake provider + repository ปลอม: ลำดับ event, error, ประวัติ, retry message) | unit | AC-1, 9, 19–25 |
+| `tests/unit/test_scope_chat_api.py` (fake provider + repository ปลอม: ลำดับ event, error, ประวัติ, ข้อความถามใหม่) | unit | AC-1, 9, 12b, 12c, 19–25 |
 | `tests/unit/test_scope_changes_api.py` | unit | AC-26–28 |
 | `tests/unit/test_scope_edit_config.py` | unit | AC-config |
 | `tests/unit/test_scope_edit_api_contract.py`, `test_scope_api_contract.py` (**เดิม · ไม่แก้**) | unit | AC-30 |
@@ -222,8 +240,8 @@
 1. **ชื่อ field `stars` ของ importance ใน API** · **ตัดสินแล้ว (Junior 2026-12-01): (ข)** · ตอนนี้ `ScopeTopic.stars`, `ScopePatchChanges.stars`, `ScopeChange.before/after {stars}`, `scope_versions.snapshot[].stars` · หลัง #185 ชื่อนี้ชนกับดาวความแม่น · ทางเลือก: (ก) เปลี่ยนเป็น `importance` ทั้งหมดใน PR นี้ เหมือน #185 (old client พังดัง · ต้องแก้ contract test ที่ review แล้ว 2 ไฟล์ · stub · หน้า scope ของ May · `snapshot` ของ version เก่ายังเป็น `stars`) · (ข) ใน wire คง `stars` แต่ `scope_changes.before/after` ที่เพิ่งเริ่มเขียนใช้ `importance` (ไม่มีแถวเดิม) แล้วเปลี่ยนชื่อ API ใน PR แยกพร้อม May · (ค) คงทั้งหมด · **เสนอ (ข)**: change log ยังไม่มีแถวจริง จึงเริ่มด้วยชื่อที่ถูกได้ฟรี ส่วน wire ต้องคุยกับ May เพราะหน้า S12 ใช้อยู่ · ถ้าเลือก (ข) api.md `ScopeChange.before/after` เปลี่ยนเป็น `{importance}` (§11)
 2. **ที่เก็บประวัติแชท S13** (api.md v1.11 ข้อ 4) · **ตัดสินแล้ว: `scope_messages` · owner-only (`user_id`) แบบ `planner_decisions` + guard ข้าม tenant (#148)** · (ก) ตารางใหม่ `scope_messages` · (ข) `messages.session_id` เป็น null ได้ + `exam_prep_id` (ปนกับห้องติว · ทุก query ของห้องต้องกรองเพิ่ม) · (ค) ไม่เก็บ (A8 ไม่รู้ "อันนั้น" · ขัดกับที่ Jam ตัดสินใน #109) · **เสนอ (ก)**
 3. **เขียนหลายตารางให้ครบหรือไม่เลย** · **ตัดสินแล้ว: `apply_scope_edit` `security invoker` ห้าม definer · มี test ว่าผู้ใช้อื่น apply กับ prep ของเราไม่ได้ (AC-tenant-apply)** · (ก) ฟังก์ชัน Postgres `apply_scope_edit` `security invoker` (transaction เดียว · RLS ยังตัดสิน) · (ข) เขียนทีละคำสั่งผ่าน PostgREST โดยเขียน `scope_changes` ก่อน (ล้มกลางทาง → log มีแต่ข้อมูลไม่เปลี่ยน หรือกลับกัน) · **เสนอ (ก)** · เป็นฟังก์ชันแรกของ repo ที่เขียนข้อมูลผู้ใช้
-4. **action บางตัวไม่ผ่าน** · (ก) ไม่ apply ทั้งหมด · (ข) apply ตัวที่ผ่าน · **เสนอ (ก)**: ผู้ใช้พิมพ์ครั้งเดียวคาดว่าได้ทั้งหมด และคำตอบของ AI พูดถึงทุกตัว
-5. **คำถามใหม่เมื่อไม่ผ่าน** · (ก) ข้อความคงที่ของ code `RETRY_MESSAGE` เช่น "ขอโทษนะ ยังไม่แน่ใจว่าหมายถึงหัวข้อไหนหรือให้ปรับยังไง ช่วยบอกอีกทีได้ไหม" (ไม่มี AI call เพิ่ม) · (ข) เรียก A8 อีกครั้งพร้อมเหตุผลที่ไม่ผ่าน · **เสนอ (ก)** · ข้อความสุดท้ายให้ May ดู (ข้อความที่ผู้ใช้เห็น)
+4. **action บางตัวไม่ผ่าน** · **ตัดสินแล้ว (Junior 2026-12-01): (ก) ทั้งหมดหรือไม่เลย** · (ก) ไม่ apply ทั้งหมด · (ข) apply ตัวที่ผ่าน · **เสนอ (ก)**: ผู้ใช้พิมพ์ครั้งเดียวคาดว่าได้ทั้งหมด และคำตอบของ AI พูดถึงทุกตัว
+5. **คำถามใหม่เมื่อไม่ผ่าน** · **ตัดสินแล้ว: (ก) ไม่มี AI call เพิ่ม · ข้อความเฉพาะเมื่อ code รู้เหตุผล (§2.2a) ไม่งั้น `RETRY_MESSAGE` · ไม่ส่ง `reply` ของ AI เลย (AC-12b) · ถ้อยคำให้ May** · (ก) ข้อความคงที่ของ code `RETRY_MESSAGE` เช่น "ขอโทษนะ ยังไม่แน่ใจว่าหมายถึงหัวข้อไหนหรือให้ปรับยังไง ช่วยบอกอีกทีได้ไหม" (ไม่มี AI call เพิ่ม) · (ข) เรียก A8 อีกครั้งพร้อมเหตุผลที่ไม่ผ่าน · **เสนอ (ก)** · ข้อความสุดท้ายให้ May ดู (ข้อความที่ผู้ใช้เห็น)
 6. **key ที่ AI ใช้** · **ตัดสินแล้ว: key สั้น · server map กลับและตรวจเอง** · ส่ง `t1`…, `t1.s1`… แทน uuid (AI ลอก uuid ผิดง่ายและเปลือง token) · ลำดับ skill ในหัวข้อ: ตาม `topic_skills.exam_freq` มากไปน้อย แล้วตามชื่อ (ไม่มีคอลัมน์ลำดับ) · ok ไหม
 7. **`set_importance` หัวข้อที่ตัดออก** · **ตัดสินแล้ว: ตามข้อเสนอ (ก)** · (ก) ไม่ผ่าน (ต้อง `include` ก่อน · AI ส่ง 2 action ในข้อความเดียวได้) · (ข) ถือว่า include + set · **เสนอ (ก)** ให้ log ชัดว่ามี 2 การเปลี่ยน
 8. **importance ของ `add_topic`** · **ตัดสินแล้ว: ตามข้อเสนอ** · ไม่มีค่า → `compute_importance` (หัวข้อไม่มีหน้าและไม่เคยออก → ★ ตาม §2.3.5 ของ ai-orchestration) · ผู้ใช้บอกความสำคัญมา → `importance_source = 'user'` · ok ไหม (api.md v1.20 ข้อ 1 บอกแค่ว่า "ต้องได้ตอนเพิ่ม")
@@ -238,7 +256,7 @@
 ## 11. Spec changes needed
 
 - **api.md** (shared · v1.27 · เสนอ):
-  - `scope/chat`: เพิ่ม `404`, `503 db_unavailable` ก่อน stream · event `error` code `db_unavailable` (§2.5) · ข้อความเมื่อ action ไม่ผ่านมาจาก code
+  - `scope/chat`: เพิ่ม `404`, `503 db_unavailable` ก่อน stream · event `error` code `db_unavailable` (§2.5) · action ไม่ผ่าน → `token` เป็นข้อความของ code (§2.2a) ไม่มีข้อความของ AI
   - `ScopeChange.before/after`: `{stars}` → `{importance}` (ถ้า §10 ข้อ 1 เลือก ข) · `GET /scope/changes` เพิ่ม `503`
   - "รอตัดสิน v1.11" ข้อ 4 → ตัดสินแล้ว (`scope_messages`)
 - **data-model.md** (shared): `scope_messages` ใน ERD + ตาราง · ฟังก์ชัน `apply_scope_edit` · แถว `0013`
