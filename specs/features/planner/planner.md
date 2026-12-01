@@ -6,7 +6,7 @@
 | Requirements | TM-01 (ระบบเลือกหัวข้อเองจาก importance, mastery และวันที่เหลือ) · TM-02 (เหตุผลสั้นๆ ไม่บอกแผนทั้งหมด) · TM-18 (mode normal / tight / triage / final จากเวลาที่ต้องใช้เทียบเวลาที่เหลือ · บอกเมื่อ mode เปลี่ยน) · SM-02 (ลำดับตาม prerequisite) |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูย้อนหลัง (`planner_decisions` เป็นของ Junior · §11) |
-| Status | approved 2026-11-19 (Jam · §10 ข้อ 1 (ก), ข้อ 2–4 ตามข้อเสนอ) · แก้ 2026-11-19 หลัง self-review (Jam · §10 ข้อ 5) |
+| Status | approved 2026-11-19 (Jam · §10 ข้อ 1 (ก), ข้อ 2–4 ตามข้อเสนอ) · แก้ 2026-11-19 หลัง self-review (Jam · §10 ข้อ 5) · แก้ 2026-12-01 §2.3a self-rating (Junior 2026-12-01 · Jam มอบให้ตัดสิน · PR #185 · Jam ดูย้อนหลัง) |
 | Related system spec | ai-orchestration.md §2.5.1–2.5.3, §2.5.7 · learning-model.md §4 (ระดับ, ระดับเป้า), §6 (need, available, ratio) · `config/learning.yaml` → `planner.*`, `bkt.*`, `done.*`, `levels` · `bkt-mastery.md` (`level`, `target_difficulty`, `mastery_eff`) · `app/domain/room.py` `choose_topic` (กฎง่ายของ demo ที่ feature นี้มาแทน) |
 
 ## 1. Context
@@ -53,9 +53,19 @@
 6. **ทุกผู้สมัครผ่านแล้ว** (mode อื่นที่ไม่ใช่ final): **ผู้สมัคร**ที่ `mastery_eff` ต่ำสุด (เท่ากัน → `order_index`) · `reason_code = all_passed` (เหมือนกฎของ demo · spaced review มาแทนใน S6) · เลือกจากผู้สมัครเท่านั้น ไม่ใช่ทุกหัวข้อ จึงไม่ได้หัวข้อที่ mode ตัด (§10 ข้อ 5)
 7. **ไม่มีหัวข้อที่ `stars ≥ 1` เลย** → `topic_id = null` · `reason_code = no_topic` (ห้องติวเปิดแบบไม่มีโจทย์เหมือนเดิม)
 
+### 2.3a self-rating (TM-01 · v2026-12-01 · `specs/features/planner/self-rating-stars.md` §2.6)
+
+`PlanTopic` เพิ่ม `self_rating_pending: int | None` (ดาวที่ให้ 1–5 ถ้ายังไม่มี attempt ที่นับหลังให้ดาว · ไม่งั้น null) และ `self_checked: bool` (ตอบโจทย์เช็คถูกครบแล้วยังไม่มี attempt ใหม่) · `stars` ของ §2.1 ยังเป็น**ความสำคัญ** 0–3 เหมือนเดิม
+
+1. **ลำดับ** (ใช้ในข้อ 4 ของ §2.3 หลังกรองและเรียงตาม mode ของข้อ 1): ในผู้สมัคร เรียงแบบ stable ตามดาวที่ให้จากน้อยไปมาก · หัวข้อที่ไม่ pending (ไม่ได้ให้ดาว หรือฝึกแล้ว) นับเป็น ★ · ภายในดาวเดียวกันคงลำดับเดิม (`order_index` หรือลำดับของ mode)
+2. **โจทย์เช็ค:** หัวข้อที่ได้จากข้อ 4 มี `self_rating_pending ≥ planner.self_rating_check_from_stars` → `reason_code = self_rating_check` (ห้องติวให้โจทย์ `planner.self_rating_check_problems` ข้อที่ `d_target` ไม่สอนก่อน)
+3. **`self_checked` ไปท้ายคิว:** ข้อ 4 ข้ามหัวข้อที่ `self_checked` · ข้อ 6 ("ทุกผู้สมัครผ่านแล้ว") ถือว่าหัวข้อ `self_checked` ผ่านแล้ว จึงถูกเลือกได้ด้วย `all_passed` เมื่อหัวข้ออื่นผ่านหมด
+4. ข้อ 2 (ทำหัวข้อค้างให้จบก่อน), ข้อ 3 (final) และข้อ 5 (prerequisite ก่อน) ชนะลำดับนี้ · prerequisite ที่ `self_checked` ถือว่าผ่าน (ไม่ดึงกลับมาก่อน)
+5. ไม่มีหัวข้อไหนมี self-rating → ผลเท่าเดิมทุกกรณี
+
 ### 2.4 Output
 
-`PlannerDecision`: `mode`, `mode_changed`, `need_minutes`, `available_minutes`, `ratio` (null เมื่อ `available = 0`), `topic_id`, `reason_code` (`continue_topic` · `next_in_order` · `prerequisite_first` · `triage_focus` · `final_review` · `all_passed` · `no_topic`), `reason_topic_id` (หัวข้อที่ทำให้ต้องเรียน prerequisite · null ถ้าไม่ใช่ `prerequisite_first`)
+`PlannerDecision`: `mode`, `mode_changed`, `need_minutes`, `available_minutes`, `ratio` (null เมื่อ `available = 0`), `topic_id`, `reason_code` (`continue_topic` · `next_in_order` · `prerequisite_first` · `triage_focus` · `final_review` · `all_passed` · `no_topic` · `self_rating_check` (§2.3a · 2026-12-01)), `reason_topic_id` (หัวข้อที่ทำให้ต้องเรียน prerequisite · null ถ้าไม่ใช่ `prerequisite_first`)
 
 - **เหตุผลที่ผู้ใช้เห็น (TM-02):** planner คืนแค่ `reason_code` + หัวข้อ · ห้องติวแปลงเป็น `focus` ของ `open_session` แล้ว LLM พูดเป็นประโยค (ai-orchestration §2.5.1 · "LLM แปลง reason_code เป็นประโยค") · planner ไม่คืน queue ทั้งหมด จึงไม่มีทางบอกแผนทั้งหมดล่วงหน้า
 - `inputs` ทั้งหมดและ output เก็บใน `planner_decisions` (ai-orchestration §2.5.7) เป็นงานของห้องติว + ตารางของ Junior (§11)
