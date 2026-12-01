@@ -5,7 +5,7 @@
 | Owner | May |
 | Branch | `feat/settings-nickname` |
 | Checklist item | หน้า onboarding: Google login, เลือก tutor + buddy (preset และ custom), ชื่อเล่น/ระดับ, แก้ทีหลัง (UM-02, UM-03, UM-04, UM-05, UM-08, UM-09) · ทำเฉพาะส่วน "ชื่อเล่น … แก้ทีหลัง" (UM-08, UM-09) |
-| Status | paused · 2026-12-01 · ทำรายงานก่อน |
+| Status | in progress · 2026-12-01 |
 
 ## Plan
 
