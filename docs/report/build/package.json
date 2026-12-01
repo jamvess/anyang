@@ -1,0 +1,8 @@
+{
+  "name": "progress-report-build",
+  "private": true,
+  "description": "Builds docs/report/progress-report-draft.docx from the progress-draft markdown files",
+  "dependencies": {
+    "docx": "9.5.1"
+  }
+}
