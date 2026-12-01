@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/planner/self-rating-stars.md`: `topic_progress.self_rating` + `self_rated_at` (migration `0012` · RLS เดิมของตาราง) · endpoint ให้ดาวตัวเอง · config ใหม่ (mastery เริ่มต้นต่อดาว · จำนวนโจทย์เช็คของ ★★★) · ดาวที่แสดง map จาก `level` · ใน §11 ร่างการแก้ `learning-model.md`, `planner.md`, `requirements.md` (SM-03 + requirement ใหม่) และ `api.md` · ติดป้าย **Jam review** ทุกส่วนที่เป็นของ Jam · ไม่แก้ spec ที่แชร์เอง
+- [x] 1. 🤖 `/spec-feature` → `specs/features/planner/self-rating-stars.md`: `topic_progress.self_rating` + `self_rated_at` (migration `0012` · RLS เดิมของตาราง) · endpoint ให้ดาวตัวเอง · config ใหม่ (mastery เริ่มต้นต่อดาว · จำนวนโจทย์เช็คของ ★★★) · ดาวที่แสดง map จาก `level` · ใน §11 ร่างการแก้ `learning-model.md`, `planner.md`, `requirements.md` (SM-03 + requirement ใหม่) และ `api.md` · ติดป้าย **Jam review** ทุกส่วนที่เป็นของ Jam · ไม่แก้ spec ที่แชร์เอง
 - [ ] 2. 🙋 Junior review spec + ตอบ §10 · ส่งส่วนที่ติดป้ายให้ Jam (ค่าใน config เป็นการตัดสินของ Jam ตาม `roles.md`) · ประกาศในกลุ่มเพราะแตะ `requirements.md`, `api.md`, `config/learning.yaml`
 - [ ] 3. 🤖 `/spec-to-tests` (domain: map ดาว, mastery จาก self-rating · DB: repository + RLS isolation · API)
 - [ ] 4. 🙋 Junior review test
@@ -28,15 +28,18 @@
 ## Decisions
 
 - 2026-12-01 · Junior ตัดสิน (Jam ให้เลือก): ดาว 1–3 = ความแม่นของหัวข้อ เริ่ม ★ · ผู้เรียนให้ดาวเองได้ → ตั้ง mastery เริ่มต้น (ค่าต่อดาวใน config) แล้วฝึกขยับตามปกติ · ค่าล่าสุดชนะ · ★★★ ที่ให้เอง → planner ให้โจทย์เช็คสั้น (จำนวนใน config) ไม่ข้าม · ตอบผิดลดระดับ · เก็บ self-rating + เวลา เพื่อเทียบ self-assessment กับผลจริงทีหลัง · ความสำคัญจากข้อสอบเก่าแสดงเป็นสี (May)
+- 2026-12-01 · §10 ข้อ 1–4 (Junior): แสดง self-rating จนกว่ามี attempt หลังให้ดาว ไม่แตะ `d_max` · ไม่ดัน readiness · map not_started/weak→★ developing→★★ passed→★★★ · ลบ `stars` ใช้ `mastery_stars` + `importance` · deploy คู่กับเว็บของ May
+- 2026-12-01 · เจตนา (Junior รอบ 2): self-rating = รู้สึกพร้อมแค่ไหนก่อนเข้าห้อง · ดาวแสดงทันที · เพิ่ม `self_readiness` บนการ์ด (ถ่วง `signal_r` เหมือน readiness) คู่กับ readiness จริงที่มาจากการฝึกเท่านั้น · planner ใช้ self-rating ที่ pending จัดลำดับ (ต่ำก่อน · ★★★ ได้โจทย์เช็ค · 🔶 Jam)
 - 2026-12-01 · ทำก่อน `scope_changes` / `topic_skills` · learning-model.md และ planner เป็นของ Jam: Claude ร่างแล้วติดป้ายให้ Jam review
 
 ## Next step
 
-รอ Junior ok แผน · แล้วทำข้อ 1 (`/spec-feature`)
+ข้อ 2 (🙋 Junior): review `specs/features/planner/self-rating-stars.md` · ตอบ §10 ข้อ 1, 3, 4, 7 · ส่ง §10 ข้อ 2, 5, 6, 8, 9 + แถว 🔶 ใน §11 ให้ Jam · ถ้า Jam เลือก §10 ข้อ 2 (ข) ต้องเพิ่มคอลัมน์ใน `0012` ก่อน `/spec-to-tests`
 
 ## Waiting on
 
-- Jam: review ส่วนที่ติดป้ายใน spec (ข้อ 2)
+- Jam: §10 ข้อ 2, 5, 6, 8, 9 และแถว 🔶 ใน §11 ของ `self-rating-stars.md`
+- May: หน้าเว็บที่ deploy คู่กัน (`mastery_stars`, สี `importance`, ที่ให้ดาว, `self_readiness`)
 
 ## Notes for next time
 
