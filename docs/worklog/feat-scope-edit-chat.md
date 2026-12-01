@@ -37,10 +37,11 @@
 - 2026-12-01 · รอบ 3 repository + service + router + prompt `scope_edit` v1 (🔶 Jam) · unit 2367 ผ่าน · ลงทะเบียน `scope_edit/v1` ใน `test_prompt_data_blocks.py` (Junior อนุญาต · ใส่ Changed existing tests) · ประวัติแชทเขียน `created_at` เพิ่มทีละ µs เพราะ insert เดียวได้ now() เท่ากัน
 - 2026-12-01 · `0013` ขึ้น `anyang-dev` (ต้องวาง `0012` ของ #185 ชั่วคราว เพราะ remote มีแต่ main ไม่มี · ห้าม `migration repair` · บันทึกใน PR #188) · integration ล้ม AC-29: `confirmed_at` จากนาฬิกา API แต่ `scope_changes.created_at` จาก DB (DB เร็วกว่าเครื่องนี้ 0.6–0.8s) · Junior เลือก DB เป็นนาฬิกาเดียว → `0014` trigger (ขึ้น `anyang-dev` แล้ว) · integration 21 ผ่าน · รอบ red → green ที่ 4
 - 2026-12-01 · #185 ปัญหาเดียวกัน (`self_rated_at`, `last_seen_at` จากนาฬิกา API คนละ instance ได้ · max-instances 2) · Junior เลือก 1+2: trigger ใช้ `now()` ของ DB + ห้องเขียนแบบเทียบค่า `self_rated_at` ที่อ่านมา (ลองซ้ำ 1 ครั้ง) · ทำหลัง #188 ก่อน #187 พร้อม · บอก May ว่า #185 มีแต่ commit ภายใน
+- 2026-12-01 · ข้อ 7: api.md v1.27 (v1.26 = #185) · requirements.md v1.5 (v1.4 = #185 · SM-12 คำใหม่ `changed`) · data-model.md (`0013`, `0014`, ERD `scope_messages`) · scope-db.md §9 · stub `scope_changes.json` ใช้ `{importance}` ตาม api.md · ai-orchestration.md §2.3.6–2.3.7 เป็นข้อเสนอใน PR (🔶 Jam)
 
 ## Next step
 
-ข้อ 7: แก้ spec ที่แชร์ตาม §11 (api.md v1.27, data-model.md `0013`/`0014`, requirements.md SM-12 + สถานะ, scope-db.md §9) · ai-orchestration.md §2.3.6–2.3.7 เป็นของ Jam → ใส่เป็นข้อเสนอใน PR · แล้ว `/work-done` · จากนั้นแก้ #185 (1+2)
+`/work-done` · แล้วแก้ #185 (1+2) ก่อน #187 พร้อม
 
 ## Waiting on
 

@@ -98,7 +98,7 @@ fake repository (แถวที่ JWT ของผู้ใช้เห็น)
 
 ## 9. Out of scope
 
-- แก้ scope ผ่านแชท (`scope/chat`), change log (`scope/changes`), การเขียน `scope_changes` (SM-06–08 · S5) · endpoint เหล่านี้ยังเป็น stub
+- ~~แก้ scope ผ่านแชท (`scope/chat`), change log (`scope/changes`), การเขียน `scope_changes` (SM-06–08 · S5)~~ → `specs/features/scope/scope-edit-chat.md` (2026-12-01 · ทำงานบน DB แล้ว)
 - ชื่อย่อของไฟล์ (เช่น "ch3" ใน fixture ของ May · ยังไม่มีที่เก็บ · api.md รอตัดสินข้อ 2) · ใช้ชื่อไฟล์ไม่มีนามสกุลไปก่อน
 - ตัดข้อความต้นฉบับเฉพาะส่วนที่เกี่ยวข้อง (ส่งทั้งหน้า · api.md รอตัดสินข้อ 3)
 - หน้าเว็บ S12 ต่อ API จริง (May · demo ขั้น 5 ฝั่งเว็บ)
