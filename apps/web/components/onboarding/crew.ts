@@ -27,7 +27,10 @@ export function usePresets(): [PresetsLoad, () => void] {
         const res = await apiFetch("/personas/presets", { signal: controller.signal });
         if (res.status === 401) return;
         if (!res.ok) throw new Error(`API ${res.status}`);
-        setLoad({ kind: "ready", presets: await res.json() });
+        const presets: Presets = await res.json();
+        // No tutor to choose: the page cannot work, so it is a failed load (self-review).
+        if (!presets.tutors?.length) throw new Error("no tutor presets");
+        setLoad({ kind: "ready", presets: { ...presets, buddies: presets.buddies ?? [] } });
       } catch {
         if (!controller.signal.aborted) setLoad({ kind: "failed" });
       }
@@ -50,7 +53,7 @@ export function tutorOf(presets: Presets, id: string | undefined): TutorPreset {
 /** The buddy of this id, `null` for no buddy, else the first. */
 export function buddyOf(presets: Presets, id: string | undefined): BuddyPreset | null {
   if (id === NO_BUDDY) return null;
-  return presets.buddies.find((p) => p.id === id) ?? presets.buddies[0];
+  return presets.buddies.find((p) => p.id === id) ?? presets.buddies[0] ?? null;
 }
 
 export function crewQuery(tutor: TutorPreset, buddy: BuddyPreset | null): string {

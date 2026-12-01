@@ -80,6 +80,12 @@ function Describe({ navigate, tutor, buddy }: {
 
   const update = (kind: Kind, change: Partial<Section>) =>
     setSections((s) => ({ ...s, [kind]: { ...s[kind], ...change } }));
+  // A reply is applied only while the box still holds the text that was sent; otherwise it is
+  // dropped, so a late reply cannot attach a preview or an alert to other text (self-review).
+  const settle = (kind: Kind, text: string, change: Partial<Section>) =>
+    setSections((s) =>
+      ({ ...s, [kind]: s[kind].text === text ? { ...s[kind], busy: false, ...change } : { ...s[kind], busy: false } }),
+    );
 
   async function preview(kind: Kind) {
     const text = sections[kind].text;
@@ -94,29 +100,33 @@ function Describe({ navigate, tutor, buddy }: {
       });
       if (res.ok) {
         const draft: Draft = await res.json();
-        update(kind, { busy: false, draft: { ...draft, forText: text } });
+        settle(kind, text, { draft: { ...draft, forText: text } });
         return;
       }
       if (res.status === 401) {
-        update(kind, { busy: false });
+        settle(kind, text, {});
         return;
       }
     } catch {
       res = null;
     }
-    update(kind, { busy: false, error: await previewError(res) });
+    const error = await previewError(res);
+    settle(kind, text, { error });
   }
 
   // Every box with text has a preview of that text, and at least one box has text (§2.2 item 5).
   const written = kinds.filter((k) => sections[k].text.trim() !== "");
-  const ready = written.length > 0 && written.every((k) => sections[k].draft?.forText === sections[k].text);
+  const current = (k: Kind) => (sections[k].draft?.forText === sections[k].text ? sections[k].draft : null);
+  const ready =
+    written.length > 0 && written.every((k) => current(k) !== null) && kinds.every((k) => !sections[k].busy);
 
   async function save(withPresetsOnly: boolean) {
     if (busy.current) return;
     busy.current = true;
     setSaving(true);
     setSaveFailed(false);
-    const draftOf = (k: Kind) => (withPresetsOnly ? null : sections[k].draft);
+    // Only a preview of the text now in the box, and only for a box with text (§2.2 item 5).
+    const draftOf = (k: Kind) => (withPresetsOnly || sections[k].text.trim() === "" ? null : current(k));
     const tutorDraft = draftOf("tutor");
     const buddyDraft = draftOf("buddy");
     const result = await saveCrew(
@@ -132,10 +142,13 @@ function Describe({ navigate, tutor, buddy }: {
           }
         : NO_BUDDY_BODY,
     );
+    if (result === "ok") {
+      navigate("/"); // stays busy until the next page shows, so a second press saves nothing
+      return;
+    }
     busy.current = false;
     setSaving(false);
-    if (result === "ok") navigate("/");
-    else if (result === "failed") setSaveFailed(true);
+    if (result === "failed") setSaveFailed(true);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -226,7 +239,7 @@ function Box({ kind, section, locked, onText, onPreview, onUsePresets }: {
       <button
         type="button"
         onClick={onPreview}
-        disabled={section.text.trim() === "" || section.busy || locked}
+        disabled={section.text.trim() === "" || section.busy || locked || draft !== null}
         className="self-start rounded-md border border-zinc-300 px-3 py-1 text-sm disabled:opacity-60"
       >
         {section.busy ? t.previewing : t.preview}

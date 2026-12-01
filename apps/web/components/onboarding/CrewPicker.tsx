@@ -91,10 +91,13 @@ function Picker({ presets, navigate, tutor: firstTutor, buddy: firstBuddy }: {
       { params: tutor.params, description: null },
       buddy ? { enabled: true, params: buddy.params, description: null } : NO_BUDDY_BODY,
     );
+    if (result === "ok") {
+      navigate("/"); // stays busy until the next page shows, so a second press saves nothing
+      return;
+    }
     busy.current = false;
     setSaving(false);
-    if (result === "ok") navigate("/");
-    else if (result === "failed") setFailed(true);
+    if (result === "failed") setFailed(true);
   }
 
   return (
