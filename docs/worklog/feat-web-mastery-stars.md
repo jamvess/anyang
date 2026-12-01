@@ -14,7 +14,7 @@
 - [x] 3. 🙋 (2 ธ.ค. · approved) May review spec + อนุมัติการเปลี่ยน test ที่ review แล้ว (`ProgressCard.test.tsx`, `ScopeReview.test.tsx` และที่ใช้ `stars`)
 - [x] 4. 🤖 (2 ธ.ค. · red) `/spec-to-tests`: ใหม่ `tests/topics/TopicMarks.test.tsx` (14), `tests/chat/ProgressCardStars.test.tsx` (3), `tests/scope/ScopeSelfRating.test.tsx` (8) · แก้ test ที่ review แล้วเฉพาะส่วน `stars` (May ok §10 ข้อ 4): `ProgressCard.test.tsx`, `ScopeReview.test.tsx` (4 test), `ChatRoomStream.test.tsx`, `ChatRoomProblemHistory.test.tsx`, fixture `room_session_start.txt` (ตาม stub ของ #185)
 - [x] 5. 🙋 (2 ธ.ค. · ok) May review test
-- [ ] 6. 🤖 `/implement-feature`
+- [x] 6. 🤖 (2 ธ.ค. · green · 3 รอบ red → green) `/implement-feature`: `components/topics/` (`ImportanceTag.tsx`, `MasteryStars.tsx`, `strings.ts`) · `ProgressCard.tsx` (ดาวความแม่น + ป้าย + ความพร้อมที่ประเมินเอง) · `ScopeReview.tsx` (ป้าย + ให้ดาว `PUT …/self-rating`) · lint 0 error (11 warning เดิม), typecheck, 492 test, build ผ่าน
 - [ ] 7. 🙋 ลองในเบราว์เซอร์ (API + เว็บจาก branch นี้ · บัญชีทดสอบ · `0012` ต้องขึ้น `anyang-dev` ก่อน: Junior `db push`)
 
 ## Definition of done
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 6: `/implement-feature specs/features/planner/self-rating-web.md` · test review แล้ว ห้ามแก้
+ขั้น 7: รอ Junior `db push` `0012` ขึ้น `anyang-dev` · แล้ว May ลองในเบราว์เซอร์: เปิด API ใหม่จาก branch นี้ · หน้า scope ของ prep ที่ยังไม่ยืนยัน → ป้าย + กดดาว · ห้องติว → การ์ด 5 ดาว + ป้าย + ความพร้อมที่ประเมินเอง · แล้ว `/work-done` (แก้ `progress-card.md`, `scope-review.md` ตาม §11)
 
 ## Waiting on
 

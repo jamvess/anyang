@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { components } from "@/lib/api";
 import { MessageText } from "@/components/chat/MessageText";
+import { ImportanceTag } from "@/components/topics/ImportanceTag";
+import { MasteryStarsInput } from "@/components/topics/MasteryStars";
 import { apiFetch } from "@/lib/auth";
 import { scopeStrings as t } from "./strings";
 
 // Spec: specs/features/scope/scope-review.md · wireframe S12, S38 · on the API of scope-db.md (§2 "ต่อ API จริง").
-// Stars, order and reasons come from the API; this page only shows them (apps/web/CLAUDE.md).
+// Importance, order and reasons come from the API; this page only shows them (apps/web/CLAUDE.md).
+// Importance tag and the learner's own stars: specs/features/planner/self-rating-web.md §2.4 (#185).
 
 /** Question `text` uses `$…$` like room messages (OQ 7). */
 type Question = components["schemas"]["PastQuestion"];
@@ -23,8 +26,11 @@ type Load =
   | { kind: "failed" };
 type SourcesState = { kind: "loading" } | { kind: "ready"; sources: Sources } | { kind: "failed" };
 type ConfirmError = null | "failed" | "empty";
+type ProgressTopic = components["schemas"]["ProgressTopic"];
 
-const MAX_STARS = 3;
+/** Stars shown before the learner rates a topic (self-rating-web.md §2.4 item 3 · advisor: start at one). */
+const FIRST_STARS = 1;
+
 
 /** A refused request: its status and the API's error code (api.md Conventions). */
 class ApiError extends Error {
@@ -49,25 +55,6 @@ async function getJSON<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 /** 401: `apiFetch` is already on its way to the login page, so the page shows no error (AC-23). */
 const isAuthRedirect = (e: unknown) => e instanceof ApiError && e.status === 401;
-
-function Stars({ stars }: { stars: number | null }) {
-  const known = typeof stars === "number" && stars >= 0 && stars <= MAX_STARS;
-  return (
-    <span className="text-xs tracking-wider" aria-label={known ? t.stars(stars) : t.starsUnknown}>
-      {Array.from({ length: MAX_STARS }, (_, k) =>
-        known && k < stars ? (
-          <span key={k} data-star-on className="text-amber-600">
-            ★
-          </span>
-        ) : (
-          <span key={k} className="text-zinc-200">
-            ★
-          </span>
-        ),
-      )}
-    </span>
-  );
-}
 
 function Tag({ children }: { children: string }) {
   return <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">{children}</span>;
@@ -131,6 +118,9 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
   const [sources, setSources] = useState<Record<string, SourcesState>>({});
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<ConfirmError>(null);
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [rating, setRating] = useState<Set<string>>(new Set());
+  const [rateError, setRateError] = useState<Record<string, string>>({});
   const room = `/preps/${prepId}/room`;
 
   // Runs again each time Next shows this page again (it hides pages with <Activity>), so a scope
@@ -189,6 +179,48 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
     });
     // Loaded once; reopening uses what is already there (AC-10).
     if (opening && !sources[id]) fetchSources(id);
+  }
+
+  const setOf = (id: string, on: boolean) =>
+    setRating((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  /** PUT …/self-rating (PM-08 · §2.4 item 4): shows the pick at once, then the API's stars. */
+  async function rate(id: string, stars: number) {
+    if (rating.has(id)) return;
+    const before = ratings[id] ?? FIRST_STARS;
+    setRatings((prev) => ({ ...prev, [id]: stars }));
+    setRateError((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setOf(id, true);
+    let message: string | null = t.rateFailed;
+    try {
+      const res = await apiFetch(`/exam-preps/${prepId}/topics/${id}/self-rating`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stars }),
+      });
+      if (res.ok) {
+        const topic: ProgressTopic = await res.json();
+        setRatings((prev) => ({ ...prev, [id]: topic.mastery_stars }));
+        setOf(id, false);
+        return;
+      }
+      if (res.status === 401) message = null; // apiFetch is on its way to the login page
+      else if ((await errorOf(res)).code === "topic_excluded") message = t.rateExcluded;
+    } catch {
+      // a network error: the same message as a refused save
+    }
+    setRatings((prev) => ({ ...prev, [id]: before }));
+    if (message) setRateError((prev) => ({ ...prev, [id]: message }));
+    setOf(id, false);
   }
 
   async function confirm() {
@@ -261,6 +293,7 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
       <p className="mb-4 text-sm text-zinc-500">{t.subtitle(scope.prep_name, scope.days_left)}</p>
 
       {topics.length === 0 && <p className="text-sm text-zinc-500">{t.noTopics}</p>}
+      {topics.some((x) => x.stars !== 0) && <p className="mb-2 text-xs text-zinc-500">{t.rateHint}</p>}
       <ol className="flex flex-col gap-2">
         {topics.map((topic) => {
           const isOpen = open.has(topic.id);
@@ -283,8 +316,23 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
                   {topic.origin === "user" && <Tag>{t.tagOutsideDocs}</Tag>}
                   {excluded && <Tag>{t.tagExcluded}</Tag>}
                 </span>
-                <Stars stars={topic.stars} />
+                <ImportanceTag value={excluded ? null : topic.stars} />
               </button>
+              {!excluded && (
+                <div className="flex flex-col gap-1 px-4 pb-3">
+                  <MasteryStarsInput
+                    topicName={topic.name}
+                    value={ratings[topic.id] ?? FIRST_STARS}
+                    disabled={rating.has(topic.id)}
+                    onPick={(n) => rate(topic.id, n)}
+                  />
+                  {rateError[topic.id] && (
+                    <p role="alert" className="text-xs text-red-700">
+                      {rateError[topic.id]}
+                    </p>
+                  )}
+                </div>
+              )}
               {isOpen && <TopicDetail id={topic.id} state={sources[topic.id]} onRetry={() => fetchSources(topic.id)} />}
             </li>
           );
