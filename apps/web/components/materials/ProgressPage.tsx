@@ -60,6 +60,13 @@ export function ProgressPage({ prepId, navigate }: { prepId: string; navigate: (
         const data = await getJSON<Ingestion>(`/exam-preps/${prepId}/ingestion`, controller.signal);
         if (controller.signal.aborted) return;
         setView({ kind: "ready", data, failed: false });
+        // A message stays only under a button that is still there: a file or step that recovered
+        // some other way (another tab, a later run) drops it (ingestion-retry self-review).
+        const stillFailed = new Set([
+          ...data.files.filter((f) => f.status === "failed").map((f) => targetKey({ kind: "file", id: f.material_id })),
+          ...(data.steps.some((s) => s.status === "failed") ? [targetKey({ kind: "steps" })] : []),
+        ]);
+        setRefused((prev) => (([...prev].every((k) => stillFailed.has(k))) ? prev : new Set([...prev].filter((k) => stillFailed.has(k)))));
         if (data.scope_ready) {
           if (visible.current) navigate(`/preps/${prepId}/scope`);
           return;
