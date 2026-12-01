@@ -235,7 +235,10 @@ class DbRoomState:
             "d_max": after.d_max,
             # the database sets it to its own now() (0015); sent for the fakes of the tests
             "last_seen_at": datetime.now(UTC),
-            # what this step was computed from: a newer rating refuses the write (0015)
+            # what this step was computed from: a newer rating refuses the write (0015). The
+            # rating goes with its time: an upsert checks the row it would insert (0012's
+            # "rating and time together") before it finds the conflict.
+            "self_rating": facts.self_rating if facts else None,
             "self_rated_at": facts.self_rated_at if facts else None,
         }
         await self._db(

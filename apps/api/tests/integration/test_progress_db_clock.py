@@ -22,7 +22,10 @@ CFG = get_settings().learning
 OLD = "2000-01-01T00:00:00+00:00"
 
 
-def practice(user, prep: str, topic: str, attempts: int, rated_at: str | None) -> dict:
+def practice(
+    user, prep: str, topic: str, attempts: int, rated_at: str | None, rating: int | None = None
+) -> dict:
+    """A practice write as the room sends it: with the rating and its time it read."""
     return {
         "tenant_id": user.tenant_id,
         "user_id": user.user_id,
@@ -34,6 +37,7 @@ def practice(user, prep: str, topic: str, attempts: int, rated_at: str | None) -
         "correct_n": 0,
         "d_max": 0,
         "last_seen_at": OLD,
+        "self_rating": rating,
         "self_rated_at": rated_at,
     }
 
@@ -79,7 +83,8 @@ def test_PM08_a_practice_write_from_before_a_rating_is_refused(admin: Client, ma
 
     # read again: the write that carries the new rating time goes through
     mine.upsert(
-        practice(owner, prep, topic, 2, after["self_rated_at"]), on_conflict="user_id,topic_id"
+        practice(owner, prep, topic, 2, after["self_rated_at"], after["self_rating"]),
+        on_conflict="user_id,topic_id",
     ).execute()
     final = progress_row(owner, topic)
     assert final is not None and final["attempts_n"] == 2
