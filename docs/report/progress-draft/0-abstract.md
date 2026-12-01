@@ -34,7 +34,7 @@
 | Project Title | Anyang? (อ่านยัง?): AI-Powered Study Room for Exam Preparation |
 | Credits | 3 |
 | Members | 66070501051 Vessapoo Sawangwong<br>66070501070 Jantarat Saenglao<br>66070501080 Monsicha Kontieng |
-| Project Advisor | Dr. ____ ❓ |
+| Project Advisor | Suthep Madarasmi, Ph.D. |
 | Program | Bachelor of Engineering |
 | Field of Study | Computer Engineering |
 | Department | Computer Engineering |
@@ -62,5 +62,5 @@ In the first semester, the prototype runs end to end, and 36 of 74 Must requirem
 
 ## คำถามสำหรับร่างนี้
 
-- รหัสนักศึกษาและชื่อภาษาอังกฤษของสมาชิก ✔ Jam ส่งให้ 1 ธ.ค. · ชื่อภาษาอังกฤษของอาจารย์ที่ปรึกษา ❓ ยังใส่ ____ ไว้
+- รหัสนักศึกษาและชื่อภาษาอังกฤษของสมาชิก ✔ Jam ส่งให้ 1 ธ.ค. · ชื่อภาษาอังกฤษของอาจารย์ที่ปรึกษา ✔ Suthep Madarasmi, Ph.D. (Jam 1 ธ.ค.)
 - ชื่อโครงงานภาษาอังกฤษ: proposal ใช้ "AI-Powered Study Room for Exam Preparation" · ใส่ "Anyang?" นำหน้าไว้ ❓ ให้ Jam ยืนยันว่าจะใช้ชื่อทับศัพท์นี้หรือไม่
