@@ -14,7 +14,7 @@
 - [x] 3. 🤖 `/spec-to-tests` (domain: map ดาว, mastery จาก self-rating · DB: repository + RLS isolation · API)
 - [x] 4. 🙋 Junior review test
 - [x] 5. 🤖 `/implement-feature`: migration `0012`, repository, endpoint, config + `settings.py`, `progress_card.stars` ใหม่ · ส่วน planner (โจทย์เช็คของ ★★★) ทำเฉพาะที่ Jam ok ใน spec
-- [ ] 6. 🙋 Junior `npx supabase db push` ขึ้น `anyang-dev` หลัง CI เขียว
+- [x] 6. 🙋 Junior `npx supabase db push` ขึ้น `anyang-dev` หลัง CI เขียว
 - [ ] 7. 🤖 แก้ spec ที่แชร์ตามที่ ok ใน PR เดียวกัน · `pnpm gen:api` · `/work-done`
 
 ## Definition of done
@@ -39,11 +39,12 @@
 - 2026-12-01 · **Changed existing tests (approved by Junior)** · ใส่ใน PR description: `test_progress_card_topics_contract.py` (`stars` → `mastery_stars` + `importance` · แถวที่ตรวจช่วง 0–3 ย้ายไป `importance` · ชื่อ test `…_stars_is_plain_integer` → `…_importance_is_plain_integer`) · `test_room_problems.py:78-79` และ `test_room_problems_api.py:237` (`"3 ดาว"` → `"ความสำคัญ 3/3"`) · เหตุผล: decision 4 ลบ `stars` และ §7 เลิกเรียกความสำคัญว่า "ดาว" · test ที่ skip `test_apimd_progress_card_zero_stars` ไม่แตะ (ปิดพร้อม api.md รอตัดสินข้อ 4 ตอน implement)
 - 2026-12-01 · implement: 6 รอบ red → green ไม่มีรอบซ้ำ · unit 2336 ผ่าน เหลือ 1 แดง (`test_prompt_data_blocks.py` ต้องเพิ่ม `open_session/v3` ในรายการ prompt · test ที่ review แล้ว · รอ Junior อนุมัติ) · integration รอ `db push` 0012 ขึ้น `anyang-dev` (ในเครื่องไม่มี Docker) · การ์ดใช้ `stored_progress` (ไม่ใช่ค่าเริ่มจาก self-rating) เพื่อไม่ให้ readiness ขึ้น · `self_readiness` default None (contract test เดิมสร้างการ์ดไม่มี field นี้) · tight mode เรียงตามดาวที่ให้ภายในกลุ่มของ mode · ไม่ได้ `pnpm gen:api` (จะทำให้ web typecheck ของ PR นี้แดง · ให้ PR ของ May ทำ)
 - 2026-12-01 · Junior: (1) อนุมัติเพิ่ม `open_session/v3` ใน `test_prompt_data_blocks.py` (อยู่ใน Changed existing tests) (2) `db push` ตามขั้นของ 0010/0011: แสดง SQL → Junior link `anyang-dev` เอง → `db push --remote --dry-run` → ok → `push --remote --yes` → `migration list --remote` → unlink (3) merge คู่: May แตก branch จาก `feat/self-rating-stars` ทำ `pnpm gen:api` + เว็บ · merge #185 ก่อนแล้วของ May ทันที
+- 2026-12-01 · `0012` ขึ้น `anyang-dev` (dry-run → Junior ok → push --remote --yes → migration list ครบ 0001–0012 → unlink) · integration แดง 1 (repository ไม่ได้อ่านคอลัมน์ใหม่ การ์ดจาก DB จึงได้ ★) → แก้ `_PROGRESS_COLUMNS` / `_progress` → รอบที่ 7 · integration 16 ผ่าน (self-rating, topic_progress, room_problems, rls) · unit 2337 ผ่าน
 - 2026-12-01 · ทำก่อน `scope_changes` / `topic_skills` · learning-model.md และ planner เป็นของ Jam: Claude ร่างแล้วติดป้ายให้ Jam review
 
 ## Next step
 
-ข้อ 6: รอ Junior ok SQL ของ `0012` แล้ว link `anyang-dev` เอง → Claude `npx supabase db push --remote --dry-run` → แสดง → ok → `--remote --yes` → `migration list --remote` → Junior unlink · แล้วรัน `tests/integration/test_self_rating_db.py`
+ข้อ 7: `/work-done` · PR description อยู่ที่ scratchpad `pr185.md` (ถ้าหาย ใช้ worklog นี้เขียนใหม่) · ประกาศกลุ่มก่อน merge (0012, config/*.yaml, requirements.md, api.md) · **ห้าม merge จนกว่า PR เว็บของ May พร้อม** แล้ว merge #185 ก่อนแล้วของ May ทันที
 
 ## Waiting on
 

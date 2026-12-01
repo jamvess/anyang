@@ -168,7 +168,14 @@ def _problem(row: dict[str, Any]) -> ProblemRecord:
     )
 
 
-_PROGRESS_COLUMNS = "topic_id,mastery,attempts_n,correct_n,level,d_max"
+_PROGRESS_COLUMNS = (
+    "topic_id,mastery,attempts_n,correct_n,level,d_max,"
+    "self_rating,self_rated_at,self_checked_at,last_seen_at"  # 0012 · self-rating-stars.md §2.2
+)
+
+
+def _time(value: Any) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
 
 
 def _progress(row: dict[str, Any]) -> ProgressFacts:
@@ -179,6 +186,10 @@ def _progress(row: dict[str, Any]) -> ProgressFacts:
         level=row["level"],
         d_max=int(row.get("d_max") or 0),
         correct_n=int(row.get("correct_n") or 0),
+        self_rating=row.get("self_rating"),
+        self_rated_at=_time(row.get("self_rated_at")),
+        self_checked_at=_time(row.get("self_checked_at")),
+        last_seen_at=_time(row.get("last_seen_at")),
     )
 
 
