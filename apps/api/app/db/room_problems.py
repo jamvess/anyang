@@ -44,6 +44,11 @@ class ProgressFacts:
     level: str
     d_max: int = 0
     correct_n: int = 0
+    # self-rating-stars.md §5 (migration 0012) · last_seen_at = the last counted attempt
+    self_rating: int | None = None
+    self_rated_at: datetime | None = None
+    self_checked_at: datetime | None = None
+    last_seen_at: datetime | None = None
 
 
 @dataclass(frozen=True)

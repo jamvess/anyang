@@ -154,9 +154,15 @@ def choose_topic(
     return min(eligible, key=lambda t: (mastery.get(t.id, p_init), t.order_index))
 
 
+def importance_text(importance: int) -> str:
+    """topics.importance 0-3 for open_session v3 (self-rating-stars.md §7)."""
+    return f"ความสำคัญ {importance}/3"
+
+
 def focus_text(topic: TopicFacts, level: str) -> str:
     """The short reason of the choice for the greeting (§2.2 item 4 · TM-02)."""
-    return f"{topic.name} · {topic.importance or 0} ดาว · {LEVEL_NAMES[level]}"
+    # "ความสำคัญ n/3", never "ดาว": the card's stars are mastery now (self-rating-stars.md §7)
+    return f"{topic.name} · {importance_text(topic.importance or 0)} · {LEVEL_NAMES[level]}"
 
 
 def text_latex_of(text: str) -> str:
