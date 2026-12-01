@@ -14,7 +14,7 @@
 - [x] 3. 🤖 (1 ธ.ค. · red) `/spec-to-tests` → `apps/web/tests/onboarding/CrewPicker.test.tsx` (15) + `CrewDescribe.test.tsx` (18) · fixture `tests/fixtures/personas/presets.json` (สำเนา stub)
 - [x] 4. 🙋 (1 ธ.ค. · ok) May review test
 - [x] 5. 🤖 (1 ธ.ค. · green · 2 รอบ red → green) `/implement-feature`: `components/onboarding/` (`CrewPicker.tsx`, `CrewDescribe.tsx`, `crew.ts`, `CrewRoutes.tsx`, `strings.ts`) · `app/setup/crew/page.tsx`, `app/setup/crew/custom/page.tsx` · lint 0 error (11 warning เดิม), typecheck, 499 test, build ผ่าน
-- [ ] 6. 🙋 ลองในเบราว์เซอร์ด้วยบัญชีทดสอบ
+- [x] 6. 🙋 (1 ธ.ค. · ผ่าน · May) ลองในเบราว์เซอร์ด้วยบัญชีทดสอบ · ห้องติวยังไม่เปลี่ยนเพราะ PUT เป็น stub (คาดไว้)
 
 ## Definition of done
 
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 6: May ลองในเบราว์เซอร์ (เปิด API ใหม่จาก branch นี้ · บัญชีทดสอบ) http://localhost:3000/setup/crew → เลือก → ใช้สองคนนี้ → หน้าหลัก · ปรับเอง → เล่า → ดูตัวอย่าง (AI จริง) → บันทึก · ยังไม่บันทึกจริงเพราะ PUT เป็น stub · แล้ว `/work-done`
+May พิมพ์ `/work-done`
 
 ## Waiting on
 
