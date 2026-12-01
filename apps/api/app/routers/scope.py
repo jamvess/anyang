@@ -7,7 +7,8 @@ S11, S13, S14. Shapes are checked by tests/unit/test_scope_api_contract.py and
 test_scope_edit_api_contract.py, which the real endpoints must also pass.
 """
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
@@ -15,14 +16,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sse_starlette import EventSourceResponse
 
 from app import stubs
+from app.ai.gateway import Gateway, get_gateway
 from app.auth import AuthContext, get_auth
 from app.clock import get_now
 from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError
 from app.db.ingestion import IngestionReader, get_ingestion_reader
 from app.db.scope import ScopeRepository, get_scope_repository
+from app.db.scope_edit import EditFacts, ScopeEditRepository, get_scope_edit_repository
 from app.domain.exam_prep import bangkok_today
 from app.models.error import error_docs, error_response, too_long_message, unavailable_docs
 from app.models.room import DoneEvent, ErrorEvent, TokenEvent
@@ -36,7 +40,7 @@ from app.models.scope import (
     TopicSources,
 )
 from app.rate_limit import RATE_LIMITED_DOCS, chat_rate_limit
-from app.services import scope_db
+from app.services import scope_db, scope_edit
 from app.services.ingestion import ingestion_view
 
 router = APIRouter(tags=["scope"])
@@ -51,6 +55,7 @@ _STUB_VERSION_ID = UUID("6f1d2c3a-0000-4000-8000-0000000000c1")
 
 
 Repo = Annotated[ScopeRepository | None, Depends(get_scope_repository)]
+Edits = Annotated[ScopeEditRepository | None, Depends(get_scope_edit_repository)]
 _DB_DOWN = unavailable_docs("db_unavailable")
 
 
@@ -183,21 +188,69 @@ _CHAT_RESPONSES: dict[int | str, dict[str, Any]] = {
     responses=_CHAT_RESPONSES,
     dependencies=[Depends(chat_rate_limit)],
 )
-async def scope_chat(prep_id: PrepId, body: ScopeChatRequest) -> Response:
-    """Edit the draft scope by chat (SM-06, SM-07). Actions are checked before the reply.
+async def scope_chat(
+    prep_id: PrepId,
+    body: ScopeChatRequest,
+    edits: Edits,
+    gateway: Annotated[Gateway, Depends(get_gateway)],
+) -> Response:
+    """Edit the draft scope by chat (SM-06, SM-07, SM-12). Actions are checked before the reply;
+    a refused message gets a retry message of code, never the model's reply.
 
-    stub — always the same reply and patch; nothing is saved, so GET /scope does not change
+    With a token: specs/features/scope/scope-edit-chat.md §2.1 · another user's prep → 404.
+    Without one: the stub — always the same reply and patch; nothing is saved.
     """
     if too_long := too_long_message(body.text):
         return stubs.error(422, "message_too_long", too_long)
-    return stubs.stream("scope_chat")
+    if edits is None:
+        return stubs.stream("scope_chat")
+    facts = await _edit_facts(edits, prep_id)
+    if isinstance(facts, JSONResponse):
+        return facts
+    return _sse(scope_edit.chat_events(gateway, edits, prep_id, body.text, facts))
 
 
-@router.get("/exam-preps/{id}/scope/changes", responses=error_docs(conflict="scope_not_ready"))
-async def list_scope_changes(prep_id: PrepId, response: Response) -> list[ScopeChange]:
+@router.get(
+    "/exam-preps/{id}/scope/changes",
+    response_model=list[ScopeChange],
+    responses={**error_docs(conflict="scope_not_ready"), **unavailable_docs("db_unavailable")},
+)
+async def list_scope_changes(prep_id: PrepId, response: Response, edits: Edits) -> Any:
     """What changed since the last confirmed version, oldest first, with reasons (SM-08).
 
-    stub — the same two changes, whatever was sent to scope/chat
+    With a token: scope-edit-chat.md §2.8. Without one: the stub — the same two changes,
+    whatever was sent to scope/chat.
     """
-    response.headers.update(stubs.HEADERS)
-    return [ScopeChange.model_validate(c) for c in stubs.scope_changes()]
+    if edits is None:
+        response.headers.update(stubs.HEADERS)
+        return [ScopeChange.model_validate(c) for c in stubs.scope_changes()]
+    facts = await _edit_facts(edits, prep_id)
+    if isinstance(facts, JSONResponse):
+        return facts
+    try:
+        rows = await run_in_threadpool(edits.list_changes, prep_id)
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    return scope_edit.change_views(rows)
+
+
+async def _edit_facts(edits: ScopeEditRepository, prep_id: UUID) -> EditFacts | JSONResponse:
+    """§2.1 item 2, §2.8 item 1: 404, 409 scope_not_ready or 503 before anything else."""
+    try:
+        facts = await run_in_threadpool(edits.edit_facts, prep_id)
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    if facts is None:
+        return error_response(404, "not_found", "Not found")
+    if not scope_edit.is_ready(facts):
+        return error_response(409, "scope_not_ready", scope_db.NOT_READY)
+    return facts
+
+
+def _sse(events: AsyncIterator[tuple[str, BaseModel]]) -> EventSourceResponse:
+    async def encoded() -> AsyncIterator[dict[str, str]]:
+        async with aclosing(events) as pairs:
+            async for event, payload in pairs:
+                yield {"event": event, "data": payload.model_dump_json()}
+
+    return EventSourceResponse(encoded())

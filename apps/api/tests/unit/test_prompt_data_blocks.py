@@ -253,6 +253,7 @@ OUTSIDE_BY_PROMPT = {
     "open_session/v2": set(),
     "persona_extract/v1": set(),
     "persona_preview/v1": set(),
+    "scope_edit/v1": set(),
     "generate_problem/v1": set(),
     "generate_problem/v2": set(),
     "session_summary/v1": set(),
