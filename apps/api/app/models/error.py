@@ -7,6 +7,10 @@ from pydantic import BaseModel, ConfigDict
 
 from app.settings import get_settings
 
+# The pydantic error type of a rule whose message is written for the user (Thai): the 422
+# handler sends it as `message` as it is, with no field path (display-name.md §2.3 item 1b).
+USER_MESSAGE = "user_message"
+
 
 class ErrorBody(BaseModel):
     model_config = ConfigDict(extra="forbid")

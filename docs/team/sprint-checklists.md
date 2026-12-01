@@ -205,14 +205,18 @@
 - [x] ⭐ ก่อนอัดวิดีโอ · `POST /materials/{id}/retry` ใช้งานจริง ให้ไฟล์ที่ "ลองใหม่ได้" ลองใหม่ได้จริง (UC-02 E5 · CM-07 · ไฟล์ค้างไม่มีทางไปต่อ 3 ครั้งในการซ้อม journey)
   - 19 พ.ย. (PR #171 · `specs/features/exam-prep/material-retry.md`): ทางจริงด้วย JWT · `failed` → `uploaded`/`confirmed` แบบมีเงื่อนไข (กดซ้ำ → `409 not_failed`) · เริ่ม classify/ingest ใหม่เบื้องหลังใต้ `ai_call_context` · `api.md` v1.23 · ลองกับ API จริง: `sheet-04.pdf` → `classified` ใน 11 s · `ai_calls` มี tenant + user · ปุ่มในแถว S10/S11 + AC-19 ของ `upload-page.md` เป็นงานของ May
   - 19 พ.ย. (PR #170): `classify_material` `max_tokens` 300 → 1000 (`config/ai.yaml` 1.25 · ข้อสอบสแกน `midterm-2559-1.pdf` ถูกตัดที่ 284/300)
+- [x] เป้าข้อ 9 ของ advisor · P9-lite: โควตา free tier ของ Google AI Studio พอสำหรับแอปไหม
+  - 30 พ.ย. (PR #180 · `specs/poc/reports/P9-lite.md`): พอแค่ dev ของคนเดียวกับ `gemini-3.5-flash-lite` (15 RPM · 500 RPD · ~7–23 session/วัน) · demo และผู้ใช้พร้อมกันไม่พอ · Vertex คงเดิม · `architecture.md` v1.4 · `setup.md` แถว `GEMINI_API_KEY` · **Jam:** comment free tier ที่ `provider:` ใน `config/ai.yaml` (ร่างใน #180) + schema error 23% ของ `generate_problem` บน flash-lite
 
 ### S5 · 30 พ.ย.–11 ธ.ค.
 
 - [ ] journey ของ demo บน staging: merge #120 · Storage + migration ขึ้น `anyang-staging` · `ImageStore` ที่อ่านรูปจาก Storage (demo ในเครื่องใช้ `.local/uploads`) · วัด TTFT บน staging (P4-lite)
 - [ ] API ของบัญชี + persona บน DB: Google OAuth (UM-02) · preset และ custom persona (UM-03, UM-04, UM-05) · โปรไฟล์ (UM-08, UM-09)
+  - 30 พ.ย. (PR #181 · `specs/features/platform/display-name.md` · advisor goal 2): ชื่อที่ติวเตอร์เรียก · `GET /me/profile` อ่าน DB จริงเมื่อมี token · `PATCH /me/profile` `{nickname}` (ว่าง/null → "คุณ" · ผิดกฎ → `422` ข้อความไทย) · `prompt_user_name()` กรองก่อนเข้า prompt · `api.md` v1.25 · ไม่มี migration · ชื่อแสดงที่ป้ายชื่อในกล่องข้อความของผู้ใช้ หัวห้องยังเป็น `prep_name` (Junior 30 พ.ย.) · **Jam:** `open_session` v3 รับ `user_name` ก่อน (ห้องที่มีหัวข้อทักด้วย AI ยังไม่เรียกชื่อ) แล้ว `tutor_reply`, `explain_check`, `session_summary` · **May:** ช่องชื่อใน #182 · เหลือ: Google OAuth, persona บน DB, ระดับการศึกษา + ภาษา
 - [ ] ไฟล์: note รายไฟล์, เพิ่มไฟล์ทีหลัง, ลบไฟล์ (CM-04, CM-05, CM-10)
 - [ ] ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12)
-- [ ] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
+- [x] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
+  - PR #183 · `app/db/planner.py` + `0010` (owner RLS · guard FK ข้าม tenant) · ต่อเข้าห้องติวเป็นของ Jam
 
 ### S6 · 14–25 ธ.ค.
 
@@ -421,8 +425,11 @@
 - [ ] planner เต็ม: เลือกหัวข้อ + เหตุผล + mode (TM-01, TM-02, TM-18) · ลำดับ prerequisite (SM-02)
   - domain เสร็จ: `app/domain/planner.py` (mode + หัวข้อถัดไป + `reason_code` + prerequisite · spec `planner.md` · PR #166) · เหลือ: ต่อเข้าห้องติวแทน `choose_topic` หลัง 23 พ.ย. และหลังตาราง `planner_decisions` ของ Junior
 - [ ] stage machine: probe → teach → Verify ด้วยโจทย์แบบเดียวกัน → practice (TM-03, TM-04, AM-08, AM-09) · ผ่านตาม skill (TM-16, SM-12)
+  - domain เสร็จ: `app/domain/stage_machine.py` (Probe → Teach → Verify → Practice → Done · เข้า Park · เลือก skill + ความยาก · spec `tutor/stage-machine.md` · config `stages:` v1.8 · PR #168) · เหลือ: ต่อเข้าห้องติวคู่กับ planner หลัง 23 พ.ย. (นับ `problems_today`, ตัดสิน `user_new`, ส่ง directive ให้ prompt)
 - [ ] prompt ของ persona (`persona_extract`, `persona_preview`) และ scope edit ผ่านแชท (UM-05, SM-06)
+  - persona เสร็จ: `POST /personas/extract` ที่มี token เรียก `persona_extract` → code รวมค่ากับ preset ที่เลือก (`base_preset_id`) → `persona_preview` · AI ล้ม → `503 persona_unavailable` · golden set 24 ข้อบน Vertex ผ่านทุกเกณฑ์ · `config/ai.yaml` 1.27 `thinking: minimal` · api.md v1.24 · spec `ai/persona-extract.md` · PR #178 · **May:** หน้า S05 ส่ง `base_preset_id` ของ preset ที่เลือกไว้ · เหลือ: scope edit ผ่านแชท (SM-06)
 - [ ] answer-leak check แบบ deterministic ใน gateway (AM-13)
+  - ตัวตรวจเสร็จ: `app/domain/answer_leak.py` (string) + `app/math/answer_leak.py` (SymPy ใน worker pool · `check_leak`) · spec `ai/answer-leak-check.md` · PR #176 · เหลือ: ต่อเข้า gateway หลัง 23 พ.ย. (stream: กัก math block จนตรวจผ่าน · generate ใหม่ + ข้อความสำรอง · spec §10 ข้อ 5)
 - [ ] ข้อเสนอ hint ladder (AM-07) ตามที่ทีมตัดสิน
 
 ### S6 · 14–25 ธ.ค.
