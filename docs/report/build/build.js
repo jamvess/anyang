@@ -314,6 +314,16 @@ const sigRow = (name, role) => {
     ] })] });
 };
 
+// names and IDs in aligned columns, centered on the page (as in the example books)
+const studentTable = () => {
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const nb = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
+  const wN = 3400, wI = 1800;
+  const cell = (t, w) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders: nb, children: [P(textRuns(t, {}), { alignment: AlignmentType.LEFT })] });
+  return new Table({ width: { size: wN + wI, type: WidthType.DXA }, columnWidths: [wN, wI], borders: nb, alignment: AlignmentType.CENTER,
+    rows: STUDENTS.map(([n, id]) => new TableRow({ children: [cell(n, wN), cell(id, wI)] })) });
+};
+
 const cover = [
   ...blank(1),
   seal(),
@@ -337,7 +347,7 @@ const approval = [
   center(TITLE_TH, { after: 120 }),
   center(TITLE_EN),
   ...blank(2),
-  ...STUDENTS.map(([n, id]) => center(`${n}   ${id}`)),
+  studentTable(),
   ...blank(2),
   center("A Project Submitted in Partial Fulfillment"),
   center("of the Requirements for"),
