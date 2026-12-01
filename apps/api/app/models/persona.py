@@ -7,11 +7,24 @@ strict: an enum or a small range, with no type coercion. `description` is the us
 it is stored in `description_raw` and never reaches a prompt.
 """
 
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import Field, StrictBool, StrictInt, StringConstraints, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    StrictStr,
+    StringConstraints,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
 
 from app.models.base import ApiModel
+from app.models.error import USER_MESSAGE
 from app.settings import get_settings
 
 # ai-orchestration §2.7 "ผ่าน whitelist ตัวอักษร": Thai consonants, vowels, tone marks and digits
@@ -84,6 +97,41 @@ class ExtractPersonaRequest(ApiModel):
 
     kind: Literal["tutor", "buddy"]
     description: NonBlank
+    # The preset chosen in S04: what the description does not talk about keeps its values
+    # (persona-extract.md §2.2). None → the first preset of the kind.
+    base_preset_id: str | None = None
+
+
+class PersonaExtractResult(ApiModel):
+    """Structured output of persona_extract (persona-extract.md §2.3). Every param is optional:
+    None means the description does not talk about it, so the preset keeps its value. The
+    names are plain strings here; code checks them with the rule of PersonaText (§2.4 item 3),
+    so an odd name does not fail the whole call. No voice_id: it comes from the preset.
+    Keys the schema does not have (voice_id, gender, notes) are dropped, not an error, so one
+    extra key does not turn into a schema retry and a 503 (self-review #178)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: str | None = None
+    self_pronoun: str | None = None
+    call_user: str | None = None
+    formality: OneToThree | None = None
+    energy: OneToThree | None = None
+    strictness: OneToThree | None = None
+    humor: StrictInt | None = Field(default=None, ge=0, le=2)
+    emoji: StrictBool | None = None
+    explain_style: Literal["step_by_step", "example_first", "concise"] | None = None
+    frequency: Literal["low", "med", "high"] | None = None
+    personality: Literal["curious", "playful", "diligent"] | None = None
+    refused: list[str] = Field(default_factory=list)
+
+
+class PersonaPreviewResult(ApiModel):
+    """Structured output of persona_preview (§2.5): one sentence in this voice."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    sample: NonBlank
 
 
 class PersonaDraft(ApiModel):
@@ -146,8 +194,41 @@ class ProfileRequest(ApiModel):
     auto_read: StrictBool  # TM-09; has no column yet (api.md รอตัดสิน v1.12 ข้อ 1)
 
 
+# display-name.md §2.3 item 1b: the web does not check the name itself and shows this as it is.
+NICKNAME_RULES = "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)"
+_PERSONA_TEXT_ADAPTER = TypeAdapter(PersonaText)
+
+
+class ProfilePatch(ApiModel):
+    """Body of PATCH /me/profile: only the fields to change (display-name.md §2.3). Blank or
+    null nickname = clear it, so the room calls the user "คุณ" again."""
+
+    nickname: StrictStr | None = None
+
+    @field_validator("nickname")
+    @classmethod
+    def _nickname_rules(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        try:
+            return _PERSONA_TEXT_ADAPTER.validate_python(value)
+        except ValidationError:
+            cap = get_settings().ai.guards.max_persona_text_chars
+            raise PydanticCustomError(USER_MESSAGE, NICKNAME_RULES.format(max=cap)) from None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("send at least one field")
+        return self
+
+    def changes(self) -> dict[str, Any]:
+        """The sent fields after the rules, for the update."""
+        return self.model_dump(include=self.model_fields_set)
+
+
 class Profile(ApiModel):
-    """Response of GET and PUT /me/profile."""
+    """Response of GET, PUT and PATCH /me/profile."""
 
     nickname: str | None  # the signup trigger copies it from the Google name
     education_level: EducationLevel | None  # null until S06
