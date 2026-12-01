@@ -156,7 +156,7 @@ v(s) = self_rating.mastery_by_star[s]               (สเกล 5 ดาวเ
 
 | Table | Column / index / policy | เพิ่ม / แก้ |
 |---|---|---|
-| `topic_progress` | `self_rating smallint null check (self_rating between 1 and 5)` | เพิ่ม · migration `0012_topic_progress_self_rating.sql` · 5 = `self_rating.max_stars` (§10 ข้อ 11) |
+| `topic_progress` | `self_rating smallint null check (self_rating between 1 and 5)` | เพิ่ม · migration `0012_topic_progress_self_rating.sql` · 5 = `self_rating.max_stars` · check อยู่ใน SQL แบบ `planner_decisions.mode` ของ `0011` (§10 ข้อ 11 · ตัดสินแล้ว) |
 | `topic_progress` | `self_rated_at timestamptz null` | เพิ่ม · `0012` |
 | `topic_progress` | `check ((self_rating is null) = (self_rated_at is null))` | เพิ่ม · `0012` |
 | `topic_progress` | `self_checked_at timestamptz null` · เวลาที่ตอบโจทย์เช็คของดาวสูงถูกครบ · ให้ดาวใหม่ล้างเป็น null (§2.1) · ห้องติวเขียน (§2.6 · ใช้ตาม §10 ข้อ 2 ของ Jam) | เพิ่ม · `0012` (Junior ตัดสิน 2026-12-01) |
@@ -227,6 +227,7 @@ planner (§2.6) ไม่มี test ใน feature นี้ · Jam เพิ�
 - ข้อ 1 · self-rating ไม่เขียน `mastery` ทันที เป็นค่าเริ่มของ attempt ถัดไป (§2.2)
 - ข้อ 3 · ให้ดาวหัวข้อที่ตัดออก → `409 topic_excluded`
 - ข้อ 4 · ห้อง demo ใช้ field ใหม่เหมือนกัน (§2.5) · และเพิ่ม `self_checked_at` ใน `0012` (§5)
+- ข้อ 11 · `mastery_stars` คิดจาก `mastery_eff` (ไม่ใช่ `mastery` ดิบ · ตรงกับ `level`) · check `self_rating between 1 and 5` อยู่ใน SQL แบบเดียวกับ check ของ `planner_decisions.mode` ใน `0011` (#183): ช่วงค่าเป็นโครงสร้าง ไม่ใช่ threshold · เปลี่ยน `self_rating.max_stars` ต้องมี migration ใหม่ · test ใน `test_settings.py` ยืนยันว่า config = 5 ตรงกับ check
 
 **ยังเปิด:**
 
@@ -245,7 +246,7 @@ planner (§2.6) ไม่มี test ใน feature นี้ · Jam เพิ�
 8. **🔶 Jam · ค่าของดาวใน `self_readiness`** · เสนอใช้ `mastery_by_star` (สเกล 5 ดาวเดียวกับ mastery ของความพร้อมจริง จึงเทียบกันได้ · ★ = 0.3 ไม่ใช่ 0) · ทางเลือก: สเกลเส้นตรง ★ = 0 … ★★★★★ = 1 (ช่วงละ 0.25 · อ่านง่ายกว่า แต่ไม่ตรงสเกลกับความพร้อมจริง) ซึ่งต้องเป็น key ใหม่ `self_rating.readiness_by_star`
 9. **🔶 Jam · หัวข้อที่ไม่ได้ให้ดาวใน planner** อยู่ตรงไหนของลำดับ pending ★ → ★★★ · เสนอ: ถือเป็น ★ (ดาวเริ่มต้น) จึงอยู่กลุ่มเดียวกับ ★ ตาม `order_index`
 10. **🔶 Jam · ★★★★★ กับ `passed`** · ดาวมาจาก `mastery_eff` อย่างเดียว ส่วน `passed` ต้องครบ skill ด้วย (TM-16) จึงมี ★★★★★ ที่ยังไม่ `passed` ได้ (และ `passed` ที่ mastery ลดลงหลังทวนผิดก็อาจไม่ใช่ ★★★★★) · ทางเลือก: (ก) ยอมให้ต่างกัน (การ์ดแสดงทั้งดาวและระดับ) · (ข) ★★★★★ เฉพาะเมื่อ `passed` (ไม่ `passed` สูงสุด ★★★★) · **ข้อเสนอ: (ข)** ให้ดาวเต็มมีความหมายเดียวกับ "ผ่าน"
-11. **จำนวนดาวใน DB** · check `between 1 and 5` ใน SQL ผูกกับ `self_rating.max_stars` · เปลี่ยน `max_stars` ต้องมี migration ใหม่ (data-model: threshold ไม่อยู่ใน DB แต่ check ของช่วงค่าเป็นโครงสร้าง เหมือน `importance between 0 and 3`) · ข้อเสนอ: คง check ใน SQL · test ใน `test_settings.py` ยืนยันว่า config ตรงกับ 5
+
 
 ## 11. Spec changes needed
 
