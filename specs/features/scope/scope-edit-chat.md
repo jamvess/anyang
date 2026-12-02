@@ -6,7 +6,7 @@
 | Requirements | SM-06 (ส่วนพิมพ์), SM-07, SM-08, SM-12 · SA-06 · AI-05 |
 | Owner | Junior |
 | Reviewer | Junior · Jam (prompt `scope_edit` v1, eval · §11 ป้าย 🔶) |
-| Status | approved 2026-12-01 (Junior · §10 ทุกข้อ) · แก้ 2026-12-02 ตาม review ของ #188 (§10 ข้อ 16 · Junior) · 🔶 ส่วน prompt / eval / ai-orchestration รอ Jam (แยกจาก test ของ code) |
+| Status | approved 2026-12-01 (Junior · §10 ทุกข้อ) · แก้ 2026-12-02 ตาม review ของ #188 (§10 ข้อ 16 · Junior) และ self-review ของ #188 (§10 ข้อ 17 · Junior) · 🔶 ส่วน prompt / eval / ai-orchestration รอ Jam (แยกจาก test ของ code) |
 | Related system spec | ai-orchestration.md §2.3.5–2.3.7 · api.md v1.11 (`scope/chat`, `scope_patch`, `ScopeChange`), v1.20 (`Scope.status`, ข้อเสนอข้อ 1) · data-model.md (`topics`, `topic_skills`, `scope_changes`) · `compute-importance.md` ("ผู้เรียก") · `scope-db.md` §9 |
 
 **คำศัพท์ (Junior 2026-12-01):** หลัง #185 "ดาว" คือความแม่นของผู้เรียน (`mastery_stars`) · spec นี้เรียกค่าจากข้อสอบเก่า 0–3 ว่า **importance** ทุกที่ · field ของ API ที่ยังชื่อ `stars` (`ScopeTopic.stars`, `ScopePatchChanges.stars`, `ScopeChange.before/after.stars`) เป็นชื่อเดิมของ importance · ข้อเสนอเปลี่ยนชื่ออยู่ใน §10 ข้อ 1
@@ -26,10 +26,10 @@
 1. **ตรวจ request** (ตามลำดับ · เหมือน stub เดิม): body ผิด → `422 validation_error` · ยาวเกิน `guards.max_message_chars` → `422 message_too_long` · เกิน rate limit → `429 rate_limited` (ตัวนับเดียวกับห้องติว · `chat_rate_limit`)
 2. **อ่าน scope:** prep ไม่มีหรือเป็นของ tenant อื่น → `404 not_found` · หัวข้อยังไม่พร้อม (กฎเดียวกับ `GET /scope`: ไม่มีหัวข้อ หรือมีหัวข้อที่ importance เป็น null) → `409 scope_not_ready` · DB ล่ม → `503 db_unavailable` · ทั้งหมดนี้ตอบก่อนเปิด stream
 3. **input ของ A8** (code สร้าง · ข้อมูลไม่ใช่คำสั่ง):
-   - หัวข้อทั้งหมดของ prep เรียงตาม `order_index` รวมหัวข้อที่ตัดออก · แต่ละหัวข้อมี **key สั้น** `t1`, `t2`, … ตามลำดับ (ไม่ส่ง uuid ให้ AI · server map key กลับเป็น uuid และตรวจเองทุกครั้ง · key ที่ไม่อยู่ในชุดที่ส่งไปรอบนี้ไม่ผ่าน · §10 ข้อ 6), ชื่อ, importance, ตัดออกหรือไม่, `origin`, และ skill ของหัวข้อนั้นพร้อม key `t1.s1`, `t1.s2`, … (เรียงตาม §10 ข้อ 6) ชื่อ และ `excluded`
+   - หัวข้อทั้งหมดของ prep เรียงตาม `order_index` รวมหัวข้อที่ตัดออก · แต่ละหัวข้อมี **key สั้น** `t1`, `t2`, … ตามลำดับ (ไม่ส่ง uuid ให้ AI · server map key กลับเป็น uuid และตรวจเองทุกครั้ง · key ที่ไม่อยู่ในชุดที่ส่งไปรอบนี้ไม่ผ่าน · §10 ข้อ 6), ชื่อ, importance, ตัดออกหรือไม่, `origin`, และ skill ของหัวข้อนั้นพร้อม key `t1.s1`, `t1.s2`, … (เรียงตาม §10 ข้อ 6 · แสดงตามลำดับของ key: `t1.s2` มาก่อน `t1.s10` · §10 ข้อ 17) ชื่อ และ `excluded`
    - ประวัติแชทของ S13 ล่าสุด `session.context_recent_turns` turns จากที่เก็บของ §2.4 (ไม่รับจาก client · escape `<` เป็น `&lt;` · ai-orchestration §2.3.6)
    - ข้อความของผู้ใช้
-4. **เรียก A8** ผ่าน gateway (`scope_edit` · `config/ai.yaml`) · output ผิด schema → gateway ส่งกลับให้ model แก้ (AI-05 · `gateway.schema_retries`) · ล้มหลัง retry ครบ → stream มี event `error` (`ai_unavailable`) ตัวเดียวแล้ว `done` · ไม่ apply อะไร · ไม่บันทึกประวัติ
+4. **เรียก A8** ผ่าน gateway (`scope_edit` · `config/ai.yaml`) ภายใต้ `ai_call_context` ของ tenant และ user ของ token จึงมีแถวใน `ai_calls` (AI-04 · `ai-calls-log.md` · §10 ข้อ 17) · output ผิด schema → gateway ส่งกลับให้ model แก้ (AI-05 · `gateway.schema_retries`) · ล้มหลัง retry ครบ → stream มี event `error` (`ai_unavailable`) ตัวเดียวแล้ว `done` · ไม่ apply อะไร · ไม่บันทึกประวัติ
 5. **ตรวจ action ทุกตัว** (§2.2) · **ทั้งหมดหรือไม่เลย** (§10 ข้อ 4): ถ้ามีตัวไหนไม่ผ่าน → ไม่ apply ทุกตัว · ไม่มี `scope_patch` · **ไม่ส่ง `reply` ของ AI แม้แต่ส่วนเดียว** (เพราะ `reply` อาจบอกว่าแก้แล้ว) · คำตอบเป็นข้อความถามใหม่ของ code ตาม §2.2a (§10 ข้อ 5) · ไม่มี AI call เพิ่ม
 6. **ผ่านทั้งหมด** → คิดสถานะใหม่ของหัวข้อ (§2.3) → เขียนลง DB ในครั้งเดียว (§2.5) → ส่ง `scope_patch` (§2.6) → `token` ของ `reply` (`speaker = "tutor"`) → `done` (`{}`)
 7. `actions` ว่าง (เช่นผู้ใช้ถามเฉยๆ) → ไม่เขียน DB · ไม่มี `scope_patch` · ส่ง `reply`
@@ -52,7 +52,7 @@
 | `exclude_skill` | skill | ไม่มี | key ไม่มี · key เป็นหัวข้อไม่ใช่ skill |
 | `include_skill` | skill | ไม่มี | เหมือน `exclude_skill` |
 
-ทุก op: `op` นอก whitelist → ไม่ผ่าน · `true` / `false` ไม่ใช่ int (ทั้ง `value` และ `importance` ใน `{name, importance}` · schema ไม่แปลง `true` เป็น 1 · ไม่ผ่านด้วย `RETRY_MESSAGE` ไม่ใช่ schema retry · §10 ข้อ 16 (d)) · `reason` ยาวเกิน `guards.max_scope_reason_chars` (§11) → ไม่ผ่าน · action สองตัวขึ้นไปที่แก้ field เดียวกันของหัวข้อเดียวกันในข้อความเดียว → ไม่ผ่าน (กำกวม) · field ของแต่ละ op: `set_importance` → importance · `exclude` / `include` → status · `rename` → name · `reorder` → order · op ของ skill → skill นั้น (เพิ่มตอนเขียน test · `include` + `set_importance` ของหัวข้อเดียวกันจึงทำได้ตาม §10 ข้อ 7)
+ทุก op: `op` นอก whitelist → ไม่ผ่าน · `true` / `false` ไม่ใช่ int (ทั้ง `value` และ `importance` ใน `{name, importance}` · schema ไม่แปลง `true` เป็น 1 · ไม่ผ่านด้วย `RETRY_MESSAGE` ไม่ใช่ schema retry · §10 ข้อ 16 (d)) · `reason` ยาวเกิน `guards.max_scope_reason_chars` (§11) → ไม่ผ่าน · action สองตัวขึ้นไปที่แก้ field เดียวกันของหัวข้อเดียวกันในข้อความเดียว → ไม่ผ่าน (กำกวม) · field ของแต่ละ op: `set_importance` → importance · `exclude` → status **และ** importance (ตั้ง importance เป็น 0 · §10 ข้อ 17) · `include` → status · `rename` → name · `reorder` → order · op ของ skill → skill นั้น (เพิ่มตอนเขียน test · `include` + `set_importance` ของหัวข้อเดียวกันจึงทำได้ตาม §10 ข้อ 7)
 
 ### 2.2a ข้อความถามใหม่เมื่อไม่ผ่าน (§10 ข้อ 5 · ตัดสินแล้ว)
 
@@ -81,7 +81,7 @@
 6. `add_topic` → หัวข้อใหม่ `origin = 'user'`, `status = 'draft'`, ต่อท้าย (`order_index = n + 1`), `prereq_ids = []`, ไม่มี `topic_sources` · มี importance ใน `value` → `importance_source = 'user'` · ไม่มี → `'computed'` และคิดในข้อ 8
 7. `exclude_skill` / `include_skill` → `topic_skills.excluded = true / false` · ไม่เปลี่ยนหัวข้อ
 8. **คิด importance ใหม่ทั้ง prep** ด้วย `compute_importance` (`compute-importance.md` "ผู้เรียก": หลังทุก scope edit ที่ apply แล้ว) เมื่อมี op ใดใน `set_importance`, `exclude`, `include`, `reorder`, `add_topic` · input จาก DB: `excluded` = `status = 'excluded'` · `importance_source`, `current_importance`, `current_reason` จาก `topics` · `page_count` = จำนวนหน้าที่ไม่ซ้ำใน `topic_sources` ของหัวข้อ (หัวข้อ `origin = 'user'` เป็น 0) · `exams` = `materials` ชนิด `past_exam` ที่ `status = 'ready'` กับ `relevance_weight` · `appearances` = `past_exam_questions.topic_id` · ค่าที่ได้เขียน `importance`, `importance_reason`, `signal_r` ของทุกหัวข้อ · หัวข้อเก็บเหตุผลเดิมได้เฉพาะเมื่อ importance เท่ากับค่า**ก่อนแก้** (เทียบกับก่อนข้อความนี้ ไม่ใช่กับค่าระหว่างทางของข้อ 1–7)
-9. หัวข้ออื่นที่ importance เปลี่ยนเพราะข้อ 8 → มีแถว `scope_changes` `op = 'set_importance'`, `actor = 'system'` และ `scope_patch` ของหัวข้อนั้นด้วย (§10 ข้อ 11)
+9. หัวข้อที่ importance เปลี่ยนเพราะข้อ 8 และข้อความนี้ไม่มีแถวที่บอกค่า importance ของมัน (ไม่ได้ถูก `set_importance`, `exclude`, `include`, `add_topic` · หัวข้อที่ถูก `rename` หรือ `reorder` นับด้วย เพราะแถวของสอง op นี้ไม่มี importance) → มีแถว `scope_changes` `op = 'set_importance'`, `actor = 'system'` และ `scope_patch` ของหัวข้อนั้นด้วย (§10 ข้อ 11, 17)
 
 ### 2.4 ที่เก็บประวัติแชทของ S13 (api.md v1.11 ข้อ 4 · §10 ข้อ 2 · ตัดสินแล้ว)
 
@@ -185,6 +185,10 @@
 - **AC-34 (SM-07 · c · integration)** อ่านสถานะ → ลบหัวข้อหนึ่ง (แบบ ingestion) → `apply_scope_edit` ที่มีหัวข้อนั้น (ไม่ติด `is_new`) → `PT409` · หัวข้อไม่กลับมา · หัวข้อติด `is_new` ที่สถานะอื่นตรง → `insert` ได้ (AC-6 เดิม) · หัวข้อใหม่ใน DB ที่ไม่อยู่ในสถานะที่อ่านมา → `PT409`
 - **AC-35 (SM-06 · d)** A8 คืน `value: true` (`set_importance`, `reorder`) หรือ `{name, importance: true}` (`add_topic`) → ไม่ผ่านด้วย `RETRY_MESSAGE` · `ScopeAction` เก็บ `True` ไว้ (ไม่แปลงเป็น 1) · `value: 2` ยังผ่าน
 - **AC-36 (SM-06 · e · integration)** insert ข้อความ 2 แถวในครั้งเดียวด้วย `created_at` จาก client เป็นปี 2000 → `created_at` ของทั้งสองแถว = เวลาของ DB (ห่างจาก `now()` ไม่เกิน 1 นาที) · อ่านเรียง `(created_at, seq)` ได้ผู้ใช้ก่อนคำตอบ · service role (seed, ซ่อม) ยังใช้เวลาที่ส่งมา (แบบ `0014`, `0015`)
+- **AC-37 (SM-06 · self-review #188 ข้อ 1)** มี token → `gateway.call("scope_edit")` ทำงานภายใต้ `ai_call_context` ที่มี `tenant_id` และ `user_id` ของ token (แถว `ai_calls` · AI-04)
+- **AC-38 (SM-06 · self-review #188 ข้อ 7)** หัวข้อที่มี skill 10 ตัวขึ้นไป → input ของ A8 แสดง skill ตามลำดับ key `t1.s1`, `t1.s2`, …, `t1.s10` (ไม่เรียงแบบตัวอักษรที่ทำให้ `t1.s10` มาก่อน `t1.s2`)
+- **AC-39 (SM-07 · self-review #188 ข้อ 4)** ข้อความเดียว `reorder` หัวข้อ A + `set_importance` หัวข้อ B เป็น 3 โดย A เป็น prerequisite ของ B → A ได้ importance ใหม่ (`stars.prerequisite_of_three_star_gets`) · มีแถว `reorder` ของ A และแถว `set_importance` `actor = 'system'` ของ A (before → after) · `scope_patch` ของ A มี `stars`
+- **AC-40 (SM-06 · self-review #188 ข้อ 5)** `set_importance` แล้ว `exclude` หัวข้อเดียวกันในข้อความเดียว → ไม่ผ่าน (`invalid` · `RETRY_MESSAGE`) ไม่ apply · ลำดับกลับ (`exclude` แล้ว `set_importance`) ก็ไม่ผ่าน · `include` + `set_importance` ยังผ่าน (§10 ข้อ 7)
 
 **ประวัติแชท**
 
@@ -235,7 +239,7 @@
 
 | Purpose | Tier | Output schema | Prompt file |
 |---|---|---|---|
-| `scope_edit` (A8) | mid (`config/ai.yaml` มีแล้ว) | `ScopeEditResult` ใน `apps/api/app/models/scope_ai.py` (§3) | `prompts/scope_edit/v1.md` · **ยังไม่มี** · ร่างใน §11 🔶 Jam |
+| `scope_edit` (A8) | mid (`config/ai.yaml` มีแล้ว · `thinking: low` [C] เหมือน purpose อื่นของ Gemini 3 ที่คืน JSON เพราะ thinking นับใน `max_tokens` (ai.yaml v1.22) · Junior 2026-12-02 · Jam ดูใน PR) | `ScopeEditResult` ใน `apps/api/app/models/scope_ai.py` (§3) | `prompts/scope_edit/v1.md` · **ยังไม่มี** · ร่างใน §11 🔶 Jam |
 
 ## 8. Test plan
 
@@ -250,6 +254,7 @@
 | `tests/integration/test_scope_edit_db.py` (`anyang-dev`: apply ทั้งก้อน, rollback, confirm แล้วแก้, RLS, guard) | integration | AC-22, 26, 27, 29, AC-tenant |
 | `tests/unit/test_scope_edit_review_fixes.py` (review ของ #188: เหตุผลของ exclude, ชนแล้วตอบ `scope_changed`, `true`, สถานะที่อ่านมาใน `plan_rows`, SQL ของ `0017`) | unit | AC-31, 32, 35 |
 | `tests/integration/test_scope_edit_conflict_db.py` (`0017` บน DB จริง) | integration | AC-33, 34, 36 |
+| `tests/unit/test_scope_edit_self_review.py` (self-review ของ #188: `ai_call_context`, ลำดับ skill, แถว `system` ของหัวข้อที่ `reorder`, `exclude` แตะ importance) | unit | AC-37–40 |
 | golden set `evals/scope_edit/` (🔶 Jam) | eval | ความถูกของ action จากข้อความจริง (ไม่ใช่ AC ของ code) |
 
 ## 9. Out of scope
@@ -261,6 +266,7 @@
 - ingestion เขียนแถว `scope_changes` (`actor = 'ai'`) ของหัวข้อที่ note ตัดออก (data-model P3a ข้อ 4 · ยังไม่ได้ทำ · แยก PR)
 - หน้า S13 / S14 ต่อ API จริง (May)
 - **follow-up (Junior 2026-12-02):** ทำ `p_expected` เป็น argument บังคับ (ไม่มี `default null`) เมื่อแก้ integration test เดิมที่ review แล้วใน `test_scope_edit_db.py` ให้ส่งสถานะที่อ่านมาได้ (`rpc_args`, `rename_plan`) · migration ใหม่ + PR แยก
+- **follow-up (Junior 2026-12-02 · PR แยกทันทีหลัง #188 merge):** `0018` เพิ่ม `scope_changes.seq` (identity) แบบ `scope_messages` ใน `0017` · `GET /scope/changes` เรียง `(created_at, seq)` · แถวของข้อความเดียวได้ `now()` เท่ากัน ตอนนี้แถว `system` อาจมาก่อนแถวของผู้ใช้ที่เป็นต้นเหตุ · พร้อม integration test · ไม่ทำใน #188 เพื่อไม่ให้ #191 ของ May รอ
 - เพิ่มไฟล์หลังยืนยัน (CM-05)
 
 ## 10. Open questions
@@ -282,6 +288,8 @@
 15. **ค่าใหม่ใน config** · **ตัดสินแล้ว: 100 / 200 [C] · Junior บอกกลุ่ม** · `guards.max_topic_name_chars` เสนอ 100 [C] (เท่า `max_exam_prep_title_chars` · ชื่อหัวข้อจาก A6 ไม่มีเพดาน) · `guards.max_scope_reason_chars` เสนอ 200 [C] (ประโยคสั้นหนึ่งประโยค) · ไม่มีข้อมูลจริง · ทบทวนหลังมีผู้ใช้
 
 16. **review ของ #188 (Junior 2026-12-02)** · ตัดสินแล้ว: (a) หัวข้อที่ตัดออกได้เหตุผลใหม่ (§2.3 ข้อ 2, 8) · (b) สองข้อความทับกัน และ (c) หัวข้อที่ ingestion ลบระหว่างรอ AI ถูกใส่กลับ → ตรวจสถานะที่อ่านมาใน `apply_scope_edit` (§2.5a · `0017`) · ชน → **(ก) ข้อความถามใหม่ `scope_changed`** ไม่เขียนอะไร (ไม่เลือก (ข) อ่านใหม่แล้ววางแผนซ้ำโดยไม่เรียก AI) · (d) `true` ไม่ใช่ importance 1 (§2.2) · (e) เวลาของ `scope_messages` จาก DB + `seq` (§2.4 · nit) · ถ้อยคำ `scope_changed` ให้ May
+
+17. **self-review ของ #188 (`/code-review`, Junior 2026-12-02)** · ตัดสินแล้ว: ข้อ 1 A8 ไม่อยู่ใน `ai_call_context` → แก้ (§2.1 ข้อ 4 · AC-37) · ข้อ 2 `scope_edit` ไม่มี `thinking` → `thinking: low` [C] ใน PR นี้ Junior บอก Jam (§7) · ข้อ 3 แถว `scope_changes` ของข้อความเดียวเวลาเท่ากัน → follow-up `0018` หลัง #188 merge (§9) · ข้อ 4 หัวข้อที่ `reorder` แล้ว importance เปลี่ยนไม่มีแถว log → แถว `system` (§2.3 ข้อ 9 · AC-39) · ข้อ 5 `exclude` นับว่าแตะ importance (§2.2 · AC-40) · ข้อ 6 ตั้งค่าเดิมไม่เป็น `user` → คงตาม §2.1 ข้อ 8 / AC-10 · ข้อ 7 ลำดับ skill ตาม key (§2.1 ข้อ 3 · AC-38) · ข้อ 8 ไม่มี `evals/scope_edit/` → Jam ตัดสิน (§8 · 🔶)
 
 ## 11. Spec changes needed
 
