@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sse_starlette import EventSourceResponse
 
 from app import stubs
-from app.ai.call_context import ai_call_context
+from app.ai.call_context import AICallContext, ai_call_context
 from app.ai.gateway import Gateway, get_gateway
 from app.auth import AuthContext, get_auth
 from app.clock import get_now
@@ -237,6 +237,7 @@ async def scope_chat(
     body: ScopeChatRequest,
     edits: Edits,
     gateway: Annotated[Gateway, Depends(get_gateway)],
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
 ) -> Response:
     """Edit the draft scope by chat (SM-06, SM-07, SM-12). Actions are checked before the reply;
     a refused message gets a retry message of code, never the model's reply.
@@ -251,7 +252,8 @@ async def scope_chat(
     facts = await _edit_facts(edits, prep_id)
     if isinstance(facts, JSONResponse):
         return facts
-    return _sse(scope_edit.chat_events(gateway, edits, prep_id, body.text, facts))
+    call_context = AICallContext(auth.tenant_id, auth.user_id) if auth else None
+    return _sse(scope_edit.chat_events(gateway, edits, prep_id, body.text, facts, call_context))
 
 
 @router.get(

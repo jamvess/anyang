@@ -28,6 +28,8 @@ _EXCLUDED_IMPORTANCE = 0
 TOPIC_OPS = ("set_importance", "exclude", "include", "rename", "reorder")
 SKILL_OPS = ("exclude_skill", "include_skill")
 OPS = (*TOPIC_OPS, "add_topic", *SKILL_OPS)
+# ops whose scope_changes row says the importance (with_importance: no `system` row for them)
+IMPORTANCE_OPS = ("set_importance", "exclude", "include", "add_topic")
 
 RefusalReason = Literal[
     "unknown_topic",
@@ -258,6 +260,7 @@ class _Editor:
     def _exclude(self, action: Action) -> None:
         topic = self._topic(action.topic)
         self._touch(topic.id, "status")
+        self._touch(topic.id, "importance")  # it sets importance to 0 too (§2.2 · AC-40)
         if topic.status == "excluded":
             return
         self.topics[topic.id] = replace(topic, status="excluded", importance=_EXCLUDED_IMPORTANCE)
@@ -412,10 +415,12 @@ def with_importance(
     """Write the computed importance into ``plan``. A topic keeps its reason while its importance
     stays where it was before the message (so its card does not change for nothing; §2.3 item 8:
     an excluded topic was already set to 0 by the edit, yet it gets the excluded reason); a topic
-    the user did not edit whose importance moved gets a `system` row (§10 item 11)."""
+    whose importance moved with no row of this message that says its importance (not edited,
+    or only renamed or reordered) gets a `system` row (§2.3 item 9 · §10 items 11, 17)."""
     by_id = {UUID(r.topic_id): r for r in results}
     old = {t.id: t.importance for t in before}
-    edited = {c.topic_id for c in plan.changes if c.op != "rename" and c.op not in SKILL_OPS}
+    # ops whose row carries the importance; rename and reorder rows carry only name or order
+    edited = {c.topic_id for c in plan.changes if c.op in IMPORTANCE_OPS}
 
     topics = []
     system: list[Change] = []

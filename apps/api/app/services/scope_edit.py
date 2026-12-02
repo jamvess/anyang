@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
 from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError
 from app.db.scope_edit import ChangeRow, EditFacts, ScopeConflictError, ScopeEditRepository
@@ -32,6 +33,7 @@ from app.models.room import DoneEvent, ErrorEvent, TokenEvent
 from app.models.scope import ScopeChange, ScopePatchChanges, ScopePatchEvent
 from app.models.scope_ai import ScopeEditResult
 from app.services.room_state import conversation_text
+from app.services.tutor_turn import call_scope
 from app.settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -51,6 +53,7 @@ def topics_text(facts: EditFacts, keys: Keys) -> str:
     """§2.1 item 3: one line per topic by key, its skills indented below it."""
     topic_key = {topic_id: key for key, topic_id in keys.topics.items()}
     skill_key = {skill_id: key for key, skill_id in keys.skills.items()}
+    skill_rank = {skill_id: n for n, skill_id in enumerate(keys.skills.values())}
     lines = []
     for topic in sorted(facts.topics, key=lambda t: t.order):
         excluded = "ตัดออก" if topic.status == "excluded" else "อยู่ในขอบเขต"
@@ -58,8 +61,9 @@ def topics_text(facts: EditFacts, keys: Keys) -> str:
             f"{topic_key[topic.id]} · {topic.name} · ความสำคัญ {topic.importance}/3 · "
             f"{excluded} · {_ORIGIN[topic.origin]}"
         )
+        # by key order, not by the key string: t1.s2 before t1.s10 (AC-38)
         skills = sorted(
-            (s for s in facts.skills if s.topic_id == topic.id), key=lambda s: skill_key[s.id]
+            (s for s in facts.skills if s.topic_id == topic.id), key=lambda s: skill_rank[s.id]
         )
         for skill in skills:
             skipped = "ข้าม" if skill.excluded else "ทำ"
@@ -88,8 +92,12 @@ async def chat_events(
     prep_id: uuid.UUID,
     text: str,
     facts: EditFacts,
+    call_context: AICallContext | None = None,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
-    """§2.1 items 3-9, after the checks that answer with JSON (§2.1 items 1-2)."""
+    """§2.1 items 3-9, after the checks that answer with JSON (§2.1 items 1-2).
+
+    ``call_context`` is entered here, inside the generator, because the call runs while the SSE
+    response is sent (app/ai/call_context.py) · AI-04, AC-37."""
     turns = get_settings().learning.session.context_recent_turns
     keys = keys_of(facts.topics, facts.skills)
     try:
@@ -99,11 +107,12 @@ async def chat_events(
     conversation = conversation_text([(_SPEAKER.get(r, r), c) for r, c in history])
 
     try:
-        result = await gateway.call(
-            "scope_edit",
-            {"topics": topics_text(facts, keys), "conversation": conversation, "message": text},
-            ScopeEditResult,
-        )
+        with call_scope(call_context):
+            result = await gateway.call(
+                "scope_edit",
+                {"topics": topics_text(facts, keys), "conversation": conversation, "message": text},
+                ScopeEditResult,
+            )
     except Exception:  # provider down, retries used up, schema retry failed (AC-21)
         log.warning("scope_edit failed", exc_info=True)
         yield "error", AI_UNAVAILABLE
