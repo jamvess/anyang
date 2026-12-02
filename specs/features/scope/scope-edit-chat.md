@@ -123,7 +123,7 @@
 ### 2.8 `GET /exam-preps/{id}/scope/changes`
 
 1. prep ไม่มีหรือเป็นของ tenant อื่น → `404 not_found` · หัวข้อยังไม่พร้อม → `409 scope_not_ready` · DB ล่ม → `503 db_unavailable`
-2. แถว `scope_changes` ของ prep ที่ `created_at` หลัง `confirmed_at` ของ version ที่ `active_scope_version_id` ชี้ (ทุกแถวถ้ายังไม่เคยยืนยัน) · เรียง `created_at` เก่าไปใหม่ · แถวที่ `topic_id` null ไม่ส่ง
+2. แถว `scope_changes` ของ prep ที่ `created_at` หลัง `confirmed_at` ของ version ที่ `active_scope_version_id` ชี้ (ทุกแถวถ้ายังไม่เคยยืนยัน) · เรียง `(created_at, seq)` เก่าไปใหม่ (แถวของข้อความเดียวได้ `now()` เท่ากัน · `seq` คงลำดับของ `p_changes`: แถวของผู้ใช้ก่อนแถว `system` ที่เกิดจากมัน · `0018` · §10 ข้อ 17) · แถวที่ `topic_id` null ไม่ส่ง
 3. `topic_name` = `topics.name` ปัจจุบัน · ที่เหลือตาม api.md `ScopeChange`
 
 ## 3. Inputs and outputs
@@ -189,6 +189,7 @@
 - **AC-38 (SM-06 · self-review #188 ข้อ 7)** หัวข้อที่มี skill 10 ตัวขึ้นไป → input ของ A8 แสดง skill ตามลำดับ key `t1.s1`, `t1.s2`, …, `t1.s10` (ไม่เรียงแบบตัวอักษรที่ทำให้ `t1.s10` มาก่อน `t1.s2`)
 - **AC-39 (SM-07 · self-review #188 ข้อ 4)** ข้อความเดียว `reorder` หัวข้อ A + `set_importance` หัวข้อ B เป็น 3 โดย A เป็น prerequisite ของ B → A ได้ importance ใหม่ (`stars.prerequisite_of_three_star_gets`) · มีแถว `reorder` ของ A และแถว `set_importance` `actor = 'system'` ของ A (before → after) · `scope_patch` ของ A มี `stars`
 - **AC-40 (SM-06 · self-review #188 ข้อ 5)** `set_importance` แล้ว `exclude` หัวข้อเดียวกันในข้อความเดียว → ไม่ผ่าน (`invalid` · `RETRY_MESSAGE`) ไม่ apply · ลำดับกลับ (`exclude` แล้ว `set_importance`) ก็ไม่ผ่าน · `include` + `set_importance` ยังผ่าน (§10 ข้อ 7)
+- **AC-41 (SM-08 · self-review #188 ข้อ 3 · integration)** ข้อความเดียวที่เขียนแถวของผู้ใช้ 1 แถว + แถว `system` 3 แถว → ทุกแถว `created_at` เท่ากัน · `seq` เพิ่มตามลำดับของ plan · แม้แถวของผู้ใช้ถูก update ภายหลัง (ย้ายที่บน disk) `GET /scope/changes` ยังส่งแถวของผู้ใช้ก่อน แล้วแถว `system` ตามลำดับ
 
 **ประวัติแชท**
 
@@ -226,7 +227,8 @@
 | `scope_messages` (`0017` · §10 ข้อ 16 (e)) | `seq bigint generated always as identity` · index `(exam_prep_id, created_at, seq)` แทนของ `0013` · trigger `scope_messages_db_clock` (before insert): `created_at = now()` เมื่อผู้เรียกเป็น `authenticated` | แก้ |
 | function `public.apply_scope_edit` (`0017` · §2.5a) | signature ใหม่: เพิ่ม `p_expected jsonb` (`{topics: [...], skills: [...]}`) · `p_topics[].is_new` · lock `exam_preps` `for update` · ไม่ตรง → `PT409` · ลบ signature เดิมของ `0013` (`drop function`) · ยัง `security invoker` | แก้ |
 | function `public.apply_scope_edit` (`0013` · §10 ข้อ 3) | **`security invoker`** · `set search_path = ''` · ตรวจ prep ของผู้เรียก + ทุกแถวเป็นของ prep นั้น · เขียน `topics`, `topic_skills`, `scope_changes` ใน transaction เดียว · grant execute ให้ `authenticated` | เพิ่ม |
-| `topics`, `topic_skills`, `scope_changes` | ไม่เปลี่ยน schema · เริ่มเขียนจริง | — |
+| `scope_changes` (`0018` · §10 ข้อ 17 ข้อ 3) | `seq bigint generated always as identity` · index `(exam_prep_id, created_at, seq)` · `apply_scope_edit` (signature ของ `0017` เดิม) insert แถวตามลำดับของ `p_changes` (`with ordinality` · `order by`) | แก้ |
+| `topics`, `topic_skills` | ไม่เปลี่ยน schema · เริ่มเขียนจริง | — |
 
 ## 6. API / SSE changes
 
@@ -254,6 +256,7 @@
 | `tests/integration/test_scope_edit_db.py` (`anyang-dev`: apply ทั้งก้อน, rollback, confirm แล้วแก้, RLS, guard) | integration | AC-22, 26, 27, 29, AC-tenant |
 | `tests/unit/test_scope_edit_review_fixes.py` (review ของ #188: เหตุผลของ exclude, ชนแล้วตอบ `scope_changed`, `true`, สถานะที่อ่านมาใน `plan_rows`, SQL ของ `0017`) | unit | AC-31, 32, 35 |
 | `tests/integration/test_scope_edit_conflict_db.py` (`0017` บน DB จริง) | integration | AC-33, 34, 36 |
+| `tests/unit/test_scope_changes_seq_migration.py` (SQL ของ `0018`) · `tests/integration/test_scope_changes_seq_db.py` (`0018` บน DB จริง) | unit · integration | AC-41 |
 | `tests/unit/test_scope_edit_self_review.py` (self-review ของ #188: `ai_call_context`, ลำดับ skill, แถว `system` ของหัวข้อที่ `reorder`, `exclude` แตะ importance) | unit | AC-37–40 |
 | golden set `evals/scope_edit/` (🔶 Jam) | eval | ความถูกของ action จากข้อความจริง (ไม่ใช่ AC ของ code) |
 
@@ -266,7 +269,6 @@
 - ingestion เขียนแถว `scope_changes` (`actor = 'ai'`) ของหัวข้อที่ note ตัดออก (data-model P3a ข้อ 4 · ยังไม่ได้ทำ · แยก PR)
 - หน้า S13 / S14 ต่อ API จริง (May)
 - **follow-up (Junior 2026-12-02):** ทำ `p_expected` เป็น argument บังคับ (ไม่มี `default null`) เมื่อแก้ integration test เดิมที่ review แล้วใน `test_scope_edit_db.py` ให้ส่งสถานะที่อ่านมาได้ (`rpc_args`, `rename_plan`) · migration ใหม่ + PR แยก
-- **follow-up (Junior 2026-12-02 · PR แยกทันทีหลัง #188 merge):** `0018` เพิ่ม `scope_changes.seq` (identity) แบบ `scope_messages` ใน `0017` · `GET /scope/changes` เรียง `(created_at, seq)` · แถวของข้อความเดียวได้ `now()` เท่ากัน ตอนนี้แถว `system` อาจมาก่อนแถวของผู้ใช้ที่เป็นต้นเหตุ · พร้อม integration test · ไม่ทำใน #188 เพื่อไม่ให้ #191 ของ May รอ
 - เพิ่มไฟล์หลังยืนยัน (CM-05)
 
 ## 10. Open questions
@@ -289,7 +291,7 @@
 
 16. **review ของ #188 (Junior 2026-12-02)** · ตัดสินแล้ว: (a) หัวข้อที่ตัดออกได้เหตุผลใหม่ (§2.3 ข้อ 2, 8) · (b) สองข้อความทับกัน และ (c) หัวข้อที่ ingestion ลบระหว่างรอ AI ถูกใส่กลับ → ตรวจสถานะที่อ่านมาใน `apply_scope_edit` (§2.5a · `0017`) · ชน → **(ก) ข้อความถามใหม่ `scope_changed`** ไม่เขียนอะไร (ไม่เลือก (ข) อ่านใหม่แล้ววางแผนซ้ำโดยไม่เรียก AI) · (d) `true` ไม่ใช่ importance 1 (§2.2) · (e) เวลาของ `scope_messages` จาก DB + `seq` (§2.4 · nit) · ถ้อยคำ `scope_changed` ให้ May
 
-17. **self-review ของ #188 (`/code-review`, Junior 2026-12-02)** · ตัดสินแล้ว: ข้อ 1 A8 ไม่อยู่ใน `ai_call_context` → แก้ (§2.1 ข้อ 4 · AC-37) · ข้อ 2 `scope_edit` ไม่มี `thinking` → `thinking: low` [C] ใน PR นี้ Junior บอก Jam (§7) · ข้อ 3 แถว `scope_changes` ของข้อความเดียวเวลาเท่ากัน → follow-up `0018` หลัง #188 merge (§9) · ข้อ 4 หัวข้อที่ `reorder` แล้ว importance เปลี่ยนไม่มีแถว log → แถว `system` (§2.3 ข้อ 9 · AC-39) · ข้อ 5 `exclude` นับว่าแตะ importance (§2.2 · AC-40) · ข้อ 6 ตั้งค่าเดิมไม่เป็น `user` → คงตาม §2.1 ข้อ 8 / AC-10 · ข้อ 7 ลำดับ skill ตาม key (§2.1 ข้อ 3 · AC-38) · ข้อ 8 ไม่มี `evals/scope_edit/` → Jam ตัดสิน (§8 · 🔶)
+17. **self-review ของ #188 (`/code-review`, Junior 2026-12-02)** · ตัดสินแล้ว: ข้อ 1 A8 ไม่อยู่ใน `ai_call_context` → แก้ (§2.1 ข้อ 4 · AC-37) · ข้อ 2 `scope_edit` ไม่มี `thinking` → `thinking: low` [C] ใน PR นี้ Junior บอก Jam (§7) · ข้อ 3 แถว `scope_changes` ของข้อความเดียวเวลาเท่ากัน → `0018` ใน PR แยกหลัง #188 merge (#193 · §2.8 ข้อ 2 · AC-41) · ข้อ 4 หัวข้อที่ `reorder` แล้ว importance เปลี่ยนไม่มีแถว log → แถว `system` (§2.3 ข้อ 9 · AC-39) · ข้อ 5 `exclude` นับว่าแตะ importance (§2.2 · AC-40) · ข้อ 6 ตั้งค่าเดิมไม่เป็น `user` → คงตาม §2.1 ข้อ 8 / AC-10 · ข้อ 7 ลำดับ skill ตาม key (§2.1 ข้อ 3 · AC-38) · ข้อ 8 ไม่มี `evals/scope_edit/` → Jam ตัดสิน (§8 · 🔶)
 
 ## 11. Spec changes needed
 
