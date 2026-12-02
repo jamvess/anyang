@@ -49,6 +49,9 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
   const [attempt, setAttempt] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [sending, setSending] = useState(false);
+  // Kinds the user picked, by file id: kept across polls and a 409 reload (material-kind-edit.md §2 items 6, 7).
+  const [picked, setPicked] = useState<Record<string, Kind>>({});
+  const [editingKind, setEditingKind] = useState<Set<string>>(new Set());
   // null: not read for this step yet (after a send, or after a 409), so the kinds step asks at once
   // and shows no final state meanwhile (self-review PR #142).
   const [materials, setMaterialsState] = useState<Material[] | null>(null);
@@ -56,13 +59,18 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
   const setMaterials = (list: Material[] | null) => {
     materialsRef.current = list;
     setMaterialsState(list);
+    // A row that is not classified any more folds its choices, so they do not reopen by themselves (self-review).
+    if (list) {
+      const classifiedIds = new Set(list.filter((m) => m.status === "classified").map((m) => m.id));
+      setEditingKind((prev) => {
+        const kept = [...prev].filter((id) => classifiedIds.has(id));
+        return kept.length === prev.size ? prev : new Set(kept);
+      });
+    }
   };
   const [round, setRound] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [confirmFailed, setConfirmFailed] = useState(false);
-  // Kinds the user picked, by file id: kept across polls and a 409 reload (material-kind-edit.md §2 items 6, 7).
-  const [picked, setPicked] = useState<Record<string, Kind>>({});
-  const [editingKind, setEditingKind] = useState<Set<string>>(new Set());
   const kindOf = (m: Material): Kind | null => picked[m.id] ?? m.kind;
   const toggleKindEdit = (id: string) =>
     setEditingKind((prev) => {
@@ -254,6 +262,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
     } catch {
       setConfirming(false);
       setConfirmFailed(true);
+      setEditingKind(new Set()); // every result but 401 folds the choices (spec §2 item 8 · self-review)
     }
   }
 
@@ -320,9 +329,17 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
             const choicesOpen = m.status === "classified" && (m.kind === null || editingKind.has(m.id));
             return (
               <li key={m.id} data-material-id={m.id} className="rounded-lg border border-zinc-200 px-4 py-3 text-sm">
-                <p className="font-medium">{m.file_name}</p>
+                <p id={`file-${m.id}`} className="font-medium">
+                  {m.file_name}
+                </p>
                 {m.status === "uploaded" && <p className="text-zinc-500">{t.classifying}</p>}
-                {m.status === "classified" && m.kind === null && <p className="text-amber-800">{t.kindUnknown}</p>}
+                {m.status === "classified" && kind === null && <p className="text-amber-800">{t.kindUnknown}</p>}
+                {m.status === "classified" && m.kind === null && kind !== null && (
+                  <p className="text-zinc-700">
+                    <span>{t.kind[kind]}</span>
+                    <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700">{t.userPicked}</span>
+                  </p>
+                )}
                 {m.status === "classified" && m.kind !== null && (
                   <p className="flex items-center text-zinc-700">
                     <span>{t.kind[kind ?? m.kind]}</span>
@@ -336,6 +353,9 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
                     <button
                       type="button"
                       aria-label={editingKind.has(m.id) ? undefined : t.editKindLabel(name)}
+                      aria-describedby={`file-${m.id}`}
+                      aria-expanded={editingKind.has(m.id)}
+                      aria-controls={`kinds-${m.id}`}
                       disabled={confirming}
                       onClick={() => toggleKindEdit(m.id)}
                       className="ml-auto text-xs underline disabled:opacity-40"
@@ -345,7 +365,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
                   </p>
                 )}
                 {choicesOpen && (
-                  <div role="radiogroup" aria-label={t.kindGroup(name)} className="mt-2 flex flex-wrap gap-2">
+                  <div id={`kinds-${m.id}`} role="radiogroup" aria-label={t.kindGroup(name)} className="mt-2 flex flex-wrap gap-2">
                     {KINDS.map((k) => (
                       <label
                         key={k}
