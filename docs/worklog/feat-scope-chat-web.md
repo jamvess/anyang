@@ -13,7 +13,7 @@
 - [x] 2. 🙋 May review spec (และถ้อยคำข้อความถามใหม่ §2.2a ของ #188 ที่ให้ May ตัดสิน)
 - [x] 3. 🤖 tests จาก acceptance criteria (Vitest, mock fetch + SSE fixture) → 🙋 May review tests
 - [x] 4. 🤖 S13: "ขอแก้ก่อน" เปิดแชท · `POST /scope/chat` (SSE) · `scope_patch` เปลี่ยนรายการทันที + ป้าย "เมื่อสักครู่" · ปุ่ม "แก้เสร็จแล้ว"
-- [ ] 5. 🤖 S14: `GET /scope/changes` → สรุป before → after + เหตุผล · "ย้อนไปแก้อีก" / "ยืนยัน แล้วเริ่มติว" (`POST /scope/confirm` เดิม)
+- [x] 5. 🤖 S14: `GET /scope/changes` → สรุป before → after + เหตุผล · "ย้อนไปแก้อีก" / "ยืนยัน แล้วเริ่มติว" (`POST /scope/confirm` เดิม)
 - [ ] 6. 🙋 ลองในเบราว์เซอร์ (stub ก่อน · ของจริงหลัง #188 merge)
 
 ## Definition of done
@@ -27,11 +27,12 @@
 
 - 2026-12-02 · merge `origin/feat/self-rating-stars` (#185 + #187) เข้า branch นี้ (May เลือก) · PR นี้ merge หลัง #185
 - 2026-12-02 · May: S13 เป็นโหมดของหน้า scope · ผู้พูด "ติวเตอร์" · ใช้ถ้อยคำร่างของ Junior ใน #188 §2.2a · ok แก้ test ที่ review แล้ว ScopeReview.test.tsx:372 (ปุ่มกดได้)
+- 2026-12-02 · May ok แก้ test ScopeChanges "confirm sends once" เพิ่ม `await settle()` ก่อนปล่อยคำตอบ (request ออกหลังอ่าน token)
 - 2026-12-02 · ทำหน้าเว็บกับ stub ของ api.md v1.11 ก่อน · #188 ของ Junior ยังไม่ merge · type ของ API ใช้จาก `api-schema.ts` ที่มีอยู่ (stub)
 
 ## Next step
 
-ขั้น 5: ทำ S14 `components/scope/ScopeChanges.tsx` + route `app/preps/[id]/scope/changes/page.tsx` จน ScopeChanges.test.tsx ผ่าน
+ขั้น 6: May ลองในเบราว์เซอร์กับ stub (บัญชีทดสอบ · หน้า scope → ขอแก้ก่อน → พิมพ์ → แก้เสร็จแล้ว → S14) · ของจริงหลัง #188 merge
 
 ## Waiting on
 

@@ -173,6 +173,7 @@ describe("S14 buttons", () => {
 
     fireEvent.click(u.getByRole("button", { name: FINAL_CONFIRM }));
     fireEvent.click(u.getByRole("button", { name: FINAL_CONFIRM }));
+    await settle(); // the request goes out after the token is read (May ok, 2 Dec)
     await act(async () => release(json({ scope_version_id: "v1", confirmed_at: "2026-12-02T00:00:00Z" }, 201)));
     await settle();
 
