@@ -155,7 +155,12 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
       });
       if (done.status === 401) return { auth: true };
       if (done.ok) return { ok: true };
-      return { ok: false, error: done.status === 422 && note.trim() ? t.noteRefused : t.uploadFailed };
+      // The API checks the stored file here too: its type and size errors are not the note's
+      // (material-note.md §2.2 item 4 · self-review).
+      const code = done.status === 422 ? await errorCode(done) : null;
+      if (code === "unsupported_type") return { ok: false, error: t.unsupported };
+      if (code === "file_too_large") return { ok: false, error: t.tooLarge };
+      return { ok: false, error: code !== null && note.trim() ? t.noteRefused : t.uploadFailed };
     } catch {
       return { ok: false, error: t.uploadFailed };
     }
@@ -166,6 +171,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
     if (sending) return;
     setSending(true);
     let anySent = rows.some((r) => r.state === "sent");
+    let noteRefused = false;
     for (const row of rows.filter((r) => r.state !== "sent")) {
       update(row.key, { state: "sending", error: undefined });
       const result = await sendOne(row.file, row.note);
@@ -178,10 +184,13 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         anySent = true;
       } else {
         update(row.key, { state: "failed", error: result.error });
+        if (result.error === t.noteRefused) noteRefused = true;
       }
     }
     setSending(false);
-    if (anySent && visible.current) {
+    // A row whose note was refused stays here, so its note can be fixed and sent again
+    // (material-note.md §2.1 item 4 · self-review): the next step has no note box.
+    if (anySent && visible.current && !noteRefused) {
       setMaterials(null); // read the new files at once, nothing final until then
       setPhase({ kind: "kinds" });
     }
@@ -339,7 +348,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         />
       </label>
       <ul className="flex flex-col gap-2">
-        {rows.map((r) => (
+        {rows.map((r, i) => (
           <li
             key={r.key}
             data-file-row
@@ -365,7 +374,11 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
               )}
             </div>
             <textarea
-              aria-label={t.noteLabel(r.file.name)}
+              aria-label={
+                rows.filter((x) => x.file.name === r.file.name).length > 1
+                  ? t.noteLabel(`${r.file.name} (${i + 1})`)
+                  : t.noteLabel(r.file.name)
+              }
               placeholder={t.notePlaceholder}
               rows={2}
               value={r.note}
