@@ -76,7 +76,9 @@ class ScopeEditRepository(Protocol):
     def add_messages(self, prep_id: UUID, messages: list[tuple[str, str]]) -> None: ...
 
     def list_changes(self, prep_id: UUID) -> list[ChangeRow]:
-        """Rows after the last confirm (all if never confirmed), oldest first."""
+        """Rows after the last confirm (all if never confirmed), ordered by (created_at, seq): the
+        rows of one message in plan order, the user's before the `system` ones
+        (§2.8 item 2 · AC-41)."""
         ...
 
 
