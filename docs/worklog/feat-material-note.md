@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature CM-04` → `specs/features/exam-prep/material-note.md` · ช่อง "เขียนกำกับ (ไม่บังคับ)" ในแต่ละแถวของหน้าอัปโหลดก่อนกดส่ง (wireframe "ใส่ไฟล์พร้อมเขียนกำกับไปในตัว") · ส่งใน `POST /materials/{id}/uploaded` body `{user_note}` (api.md · มีอยู่แล้ว) · API ตัดสินกฎ (ไม่มีอักขระควบคุม, ยาวไม่เกิน `guards.max_message_chars`) หน้าเว็บแสดงผล `422` · แก้ `upload-page.md` §2.1 ข้อ 5.3
-- [ ] 2. 🙋 May review spec (ข้อความ, ตำแหน่งช่อง, คำถามใน §10)
+- [x] 1. 🤖 (2 ธ.ค. · draft) `/spec-feature CM-04` → `specs/features/exam-prep/material-note.md` · ช่อง "เขียนกำกับ (ไม่บังคับ)" ในแต่ละแถวของหน้าอัปโหลดก่อนกดส่ง (wireframe "ใส่ไฟล์พร้อมเขียนกำกับไปในตัว") · ส่งใน `POST /materials/{id}/uploaded` body `{user_note}` (api.md · มีอยู่แล้ว) · API ตัดสินกฎ (ไม่มีอักขระควบคุม, ยาวไม่เกิน `guards.max_message_chars`) หน้าเว็บแสดงผล `422` · แก้ `upload-page.md` §2.1 ข้อ 5.3
+- [x] 2. 🙋 (2 ธ.ค. · approved) May review spec (ข้อความ, ตำแหน่งช่อง, คำถามใน §10)
 - [ ] 3. 🤖 `/spec-to-tests` → `apps/web/tests/materials/*.test.tsx` (red)
 - [ ] 4. 🙋 May review test
 - [ ] 5. 🤖 `/implement-feature`
@@ -28,7 +28,7 @@
 
 ## Next step
 
-ขั้น 1: `/spec-feature CM-04` (อ่าน `upload-page.md` §2.1, api.md `/uploaded`, `materials-db.md` §2.4)
+ขั้น 3: `/spec-to-tests specs/features/exam-prep/material-note.md`
 
 ## Waiting on
 
