@@ -368,12 +368,12 @@ describe("ScopeReview buttons and states", () => {
     expect((getByRole("button", { name: "ยืนยันขอบเขตนี้" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  // AC-19 (decided OQ 1)
-  it("SM06 ขอแก้ก่อน is shown but disabled until the chat edit exists", async () => {
-    const { getByRole, getByText } = await open();
+  // AC-19 (decided OQ 1) · changed 2 Dec (scope-chat-web.md AC-1 · May ok): the chat edit exists now
+  it("SM06 ขอแก้ก่อน is shown and can be pressed now that the chat edit exists", async () => {
+    const { getByRole, queryByText } = await open();
 
-    expect((getByRole("button", { name: "ขอแก้ก่อน" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(getByText("แก้ผ่านแชทได้เร็วๆ นี้")).toBeTruthy();
+    expect((getByRole("button", { name: "ขอแก้ก่อน" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(queryByText("แก้ผ่านแชทได้เร็วๆ นี้")).toBeNull();
   });
 
   // AC-19b (decided OQ 4)

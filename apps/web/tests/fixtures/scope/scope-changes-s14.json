@@ -1,0 +1,24 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-000000000021",
+    "topic_id": "t7",
+    "topic_name": "การจัดกลุ่ม",
+    "op": "set_importance",
+    "before": {"importance": 2},
+    "after": {"importance": 3},
+    "reason": "คุณบอกว่าอาจารย์เน้นมาก",
+    "actor": "user",
+    "created_at": "2026-11-04T13:27:10+00:00"
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000022",
+    "topic_id": "t9",
+    "topic_name": "กำลังสาม",
+    "op": "exclude",
+    "before": {"importance": 1},
+    "after": {"importance": 0},
+    "reason": "คุณบอกว่าไม่ต้องเรียน",
+    "actor": "user",
+    "created_at": "2026-11-04T13:28:02+00:00"
+  }
+]

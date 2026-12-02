@@ -11,7 +11,7 @@
 
 - [x] 1. 🤖 spec `specs/features/scope/scope-chat-web.md` (S13 แชทแก้ขอบเขต + S14 สรุปสิ่งที่แก้) จาก `scope-edit-chat.md` ของ Junior (#188), api.md v1.11 และ wireframe S13/S14
 - [x] 2. 🙋 May review spec (และถ้อยคำข้อความถามใหม่ §2.2a ของ #188 ที่ให้ May ตัดสิน)
-- [ ] 3. 🤖 tests จาก acceptance criteria (Vitest, mock fetch + SSE fixture) → 🙋 May review tests
+- [x] 3. 🤖 tests จาก acceptance criteria (Vitest, mock fetch + SSE fixture) → 🙋 May review tests
 - [ ] 4. 🤖 S13: "ขอแก้ก่อน" เปิดแชท · `POST /scope/chat` (SSE) · `scope_patch` เปลี่ยนรายการทันที + ป้าย "เมื่อสักครู่" · ปุ่ม "แก้เสร็จแล้ว"
 - [ ] 5. 🤖 S14: `GET /scope/changes` → สรุป before → after + เหตุผล · "ย้อนไปแก้อีก" / "ยืนยัน แล้วเริ่มติว" (`POST /scope/confirm` เดิม)
 - [ ] 6. 🙋 ลองในเบราว์เซอร์ (stub ก่อน · ของจริงหลัง #188 merge)
@@ -31,7 +31,7 @@
 
 ## Next step
 
-ขั้น 3: เขียน tests จาก AC-1 ถึง AC-33 (`tests/scope/ScopeEditChat.test.tsx`, `ScopePatch.test.tsx`, `ScopeChanges.test.tsx`) แล้วให้ May review
+ขั้น 4: ทำ S13 ใน `components/scope/ScopeReview.tsx` (โหมดแก้ + แชท + scope_patch) จน ScopeEditChat และ ScopePatch ผ่าน
 
 ## Waiting on
 
