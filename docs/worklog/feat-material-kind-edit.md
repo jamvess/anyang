@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 spec `specs/features/exam-prep/material-kind-edit.md` จาก `upload-page.md` §2.1.2, api.md `POST /materials/confirm`, wireframe S10
-- [ ] 2. 🙋 May review spec (หน้าตาตัวเลือกประเภท · ปุ่ม "ถูกหมดแล้ว ข้ามเลย" เอาไหม)
+- [x] 1. 🤖 spec `specs/features/exam-prep/material-kind-edit.md` จาก `upload-page.md` §2.1.2, api.md `POST /materials/confirm`, wireframe S10
+- [x] 2. 🙋 May review spec (หน้าตาตัวเลือกประเภท · ปุ่ม "ถูกหมดแล้ว ข้ามเลย" เอาไหม)
 - [ ] 3. 🤖 tests จาก acceptance criteria → 🙋 May review tests
 - [ ] 4. 🤖 ทำหน้า: ตัวเลือกประเภทต่อไฟล์ (ค่าเริ่มที่ AI เดา) · ส่ง `kind` ที่เลือกใน `POST …/materials/confirm`
 - [ ] 5. 🙋 ลองในเบราว์เซอร์ (สร้าง prep → อัปโหลด → แก้ประเภท 1 ไฟล์ → ยืนยัน)
@@ -25,9 +25,11 @@
 
 - 2026-12-02 · API ไม่ต้องแก้: `POST /exam-preps/{id}/materials/confirm` รับ `{id, kind}` ของแต่ละไฟล์อยู่แล้ว
 
+- 2026-12-02 · May: ปุ่ม "แก้" แล้วค่อยเปิดตัวเลือก · ครบ 5 ประเภท · ไม่มีปุ่ม "ถูกหมดแล้ว ข้ามเลย"
+
 ## Next step
 
-ขั้น 1: เขียน spec `specs/features/exam-prep/material-kind-edit.md`
+ขั้น 3: เขียน tests `tests/materials/KindEdit.test.tsx` จาก AC-1 ถึง AC-11 แล้วให้ May review
 
 ## Waiting on
 
