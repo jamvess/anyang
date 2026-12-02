@@ -328,6 +328,7 @@ class SupabaseScopeEditRepository:
                 .select("id,topic_id,op,before,after,reason,actor,created_at")
                 .eq("exam_prep_id", str(prep_id))
                 .order("created_at")
+                .order("seq")  # rows of one message share created_at (0018 · AC-41)
             )
             confirmed_at = self._confirmed_at(prep.get("active_scope_version_id"))
             if confirmed_at is not None:
