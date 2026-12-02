@@ -13,8 +13,8 @@
 - [x] 2. 🙋 (2 ธ.ค. · approved) May review spec (ข้อความ, ตำแหน่งช่อง, คำถามใน §10)
 - [x] 3. 🤖 (2 ธ.ค. · red) `/spec-to-tests` → `apps/web/tests/materials/UploadNote.test.tsx` (7 · 6 แดง · AC-6 ส่วนไม่มี note ผ่านอยู่แล้ว) · spec §2.1 ข้อ 4 + AC-5: แถวที่ล้มแก้ note แล้วส่งใหม่ได้
 - [x] 4. 🙋 (2 ธ.ค. · ok) May review test
-- [ ] 5. 🤖 `/implement-feature`
-- [ ] 6. 🙋 ลองในเบราว์เซอร์: อัปโหลด 1 ไฟล์พร้อมเขียนกำกับ แล้วเห็นใน `GET /materials` (`user_note`)
+- [x] 5. 🤖 (2 ธ.ค. · green · 1 รอบ red → green) `/implement-feature`: `UploadPage.tsx` (ช่อง note ต่อแถว · ส่ง `user_note` · 422 ของ note) · `strings.ts` · lint 0 error (11 warning เดิม), typecheck, 519 test, build ผ่าน
+- [x] 6. 🙋 (2 ธ.ค. · บางส่วน) ลองในเบราว์เซอร์: อัปโหลด 1 ไฟล์พร้อมเขียนกำกับ แล้วเห็นใน `GET /materials` (`user_note`)
 
 ## Definition of done
 
@@ -24,11 +24,13 @@
 
 ## Decisions
 
+- 2026-12-02 · ลองในเบราว์เซอร์: สร้าง prep "ทดสอบ note" → อัปโหลด → ยืนยัน → อ่านไฟล์ → หน้า scope ผ่านทั้งเส้น · May ไม่ได้ยืนยันว่าเห็นช่องเขียนกำกับ และยังไม่ได้ดูว่า `user_note` ถูกเก็บ (`GET /materials` ต้องใช้ token) · ช่องและ body ยืนยันด้วย `UploadNote.test.tsx`
+
 - 2026-12-02 · ทำแค่ note ตอนอัปโหลด (API มีอยู่แล้ว) · แก้ note ทีหลังไม่ได้เพราะไม่มี endpoint แก้ไฟล์ · ลบไฟล์ (CM-10) รอ Junior ทำ `DELETE` จริง
 
 ## Next step
 
-ขั้น 5: `/implement-feature specs/features/exam-prep/material-note.md` · test review แล้ว ห้ามแก้
+May `/work-done`
 
 ## Waiting on
 

@@ -19,7 +19,8 @@ const ACCEPT = ".pdf,image/*,.heic,.pptx,.docx";
 /** api.md v1.13: 1 MB = 1,048,576 bytes. */
 const BYTES_PER_MB = 1024 * 1024;
 
-type Row = { key: number; file: File; state: "waiting" | "sending" | "sent" | "failed"; error?: string };
+// `note`: what the user wrote on the file (CM-04 · material-note.md §2.1).
+type Row = { key: number; file: File; note: string; state: "waiting" | "sending" | "sent" | "failed"; error?: string };
 type Phase = { kind: "loading" } | { kind: "notFound" } | { kind: "failed" } | { kind: "files" } | { kind: "kinds" };
 /** The result of sending one file: done, refused with a message, or a 401 (login is on its way). */
 type Sent = { ok: true } | { ok: false; error: string } | { auth: true };
@@ -112,14 +113,14 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
 
   function choose(files: FileList | null) {
     if (!files) return;
-    const added = [...files].map((file) => ({ key: nextKey.current++, file, state: "waiting" as const }));
+    const added = [...files].map((file) => ({ key: nextKey.current++, file, note: "", state: "waiting" as const }));
     setRows((prev) => [...prev, ...added]);
   }
 
   const update = (key: number, change: Partial<Row>) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
-  async function sendOne(file: File): Promise<Sent> {
+  async function sendOne(file: File, note: string): Promise<Sent> {
     // The same type for the ticket and the PUT, so Storage keeps what the API registered.
     const contentType = file.type || "application/octet-stream";
     try {
@@ -149,10 +150,12 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
       const done = await apiFetch(`/materials/${ticket.material_id}/uploaded`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: "{}",
+        // The note as typed when it has text; the API trims it and decides its rules (material-note.md §2.2).
+        body: note.trim() ? JSON.stringify({ user_note: note }) : "{}",
       });
       if (done.status === 401) return { auth: true };
-      return done.ok ? { ok: true } : { ok: false, error: t.uploadFailed };
+      if (done.ok) return { ok: true };
+      return { ok: false, error: done.status === 422 && note.trim() ? t.noteRefused : t.uploadFailed };
     } catch {
       return { ok: false, error: t.uploadFailed };
     }
@@ -165,7 +168,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
     let anySent = rows.some((r) => r.state === "sent");
     for (const row of rows.filter((r) => r.state !== "sent")) {
       update(row.key, { state: "sending", error: undefined });
-      const result = await sendOne(row.file);
+      const result = await sendOne(row.file, row.note);
       if ("auth" in result) {
         update(row.key, { state: "waiting" });
         return; // the button stays disabled while apiFetch leaves for the login page
@@ -319,6 +322,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
       <div>
         <h1 className="text-lg font-semibold">{t.uploadTitle}</h1>
         <p className="text-sm text-zinc-500">{t.uploadSubtitle}</p>
+        <p className="text-sm text-zinc-500">{t.noteIntro}</p>
       </div>
       <label className="flex flex-col gap-1 text-sm text-zinc-700">
         {t.choose}
@@ -339,25 +343,36 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
           <li
             key={r.key}
             data-file-row
-            className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-4 py-2 text-sm"
+            className="flex flex-col gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm"
           >
-            <span className="min-w-0">
-              <span className="font-medium">{r.file.name}</span>
-              <span className="ml-2 text-xs text-zinc-500">{size(r.file.size)}</span>
-              {r.state === "sending" && <span className="ml-2 text-xs text-zinc-500">{t.uploading}</span>}
-              {r.state === "sent" && <span className="ml-2 text-xs text-zinc-500">{t.uploaded}</span>}
-              {r.state === "failed" && <span className="ml-2 text-xs text-red-700">{r.error}</span>}
-            </span>
-            {r.state !== "sent" && (
-              <button
-                type="button"
-                disabled={sending}
-                onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
-                className="text-xs underline disabled:opacity-40"
-              >
-                {t.remove}
-              </button>
-            )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="font-medium">{r.file.name}</span>
+                <span className="ml-2 text-xs text-zinc-500">{size(r.file.size)}</span>
+                {r.state === "sending" && <span className="ml-2 text-xs text-zinc-500">{t.uploading}</span>}
+                {r.state === "sent" && <span className="ml-2 text-xs text-zinc-500">{t.uploaded}</span>}
+                {r.state === "failed" && <span className="ml-2 text-xs text-red-700">{r.error}</span>}
+              </span>
+              {r.state !== "sent" && (
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
+                  className="text-xs underline disabled:opacity-40"
+                >
+                  {t.remove}
+                </button>
+              )}
+            </div>
+            <textarea
+              aria-label={t.noteLabel(r.file.name)}
+              placeholder={t.notePlaceholder}
+              rows={2}
+              value={r.note}
+              disabled={sending || r.state === "sent"}
+              onChange={(e) => update(r.key, { note: e.target.value })}
+              className="rounded-md border border-zinc-300 px-2 py-1 text-sm disabled:bg-zinc-50"
+            />
           </li>
         ))}
       </ul>
