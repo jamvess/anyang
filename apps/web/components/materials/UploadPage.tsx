@@ -40,6 +40,10 @@ function size(bytes: number): string {
 
 const waiting = (m: Material) => !m.kind_confirmed && m.status === "uploaded";
 
+type Kind = NonNullable<Material["kind"]>;
+/** The five kinds of the API's enum, in the order the choices show (material-kind-edit.md §2 item 2). */
+const KINDS: Kind[] = ["sheet", "slides", "past_exam", "notes", "other"];
+
 export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (href: string) => void }) {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -56,6 +60,17 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
   const [round, setRound] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [confirmFailed, setConfirmFailed] = useState(false);
+  // Kinds the user picked, by file id: kept across polls and a 409 reload (material-kind-edit.md §2 items 6, 7).
+  const [picked, setPicked] = useState<Record<string, Kind>>({});
+  const [editingKind, setEditingKind] = useState<Set<string>>(new Set());
+  const kindOf = (m: Material): Kind | null => picked[m.id] ?? m.kind;
+  const toggleKindEdit = (id: string) =>
+    setEditingKind((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const nextKey = useRef(0);
   // Next keeps a page it leaves hidden (React <Activity>), with its state: work that ends after the
   // user left must not move them (upload-page.md §2.3 · as CreatePrepForm).
@@ -219,10 +234,12 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
       const res = await apiFetch(`/exam-preps/${prepId}/materials/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ materials: chosen.map((m) => ({ id: m.id, kind: m.kind })) }),
+        body: JSON.stringify({ materials: chosen.map((m) => ({ id: m.id, kind: kindOf(m) })) }),
       });
       if (res.status === 401) return; // stays disabled until the login page loads
       setConfirming(false);
+      // Pressing confirm ends the editing: open choices fold, the picks stay (material-kind-edit.md §2 item 7).
+      setEditingKind(new Set());
       if (res.ok) {
         if (visible.current) navigate(`/preps/${prepId}/progress`);
         return;
@@ -283,6 +300,11 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
     // Not read yet counts as still looking: no final state, no "start over" (self-review PR #142).
     const stillLooking = materials === null || open.some(waiting);
     const noneReadable = !stillLooking && classified.length === 0;
+    // A file the AI could not type must be picked first: the API takes only kinds of its enum (§2 item 4).
+    const unpicked = classified.some((m) => kindOf(m) === null);
+    /** The file's name, with its row number when an earlier row has the same name (AC-a11y). */
+    const nameOf = (m: Material, i: number) =>
+      open.slice(0, i).some((x) => x.file_name === m.file_name) ? `${m.file_name} (${i + 1})` : m.file_name;
     return (
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
         <div>
@@ -291,21 +313,62 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         </div>
         {materials === null && <p className="text-sm text-zinc-600">{t.loading}</p>}
         <ul className="flex flex-col gap-2">
-          {open.map((m) => (
-            <li key={m.id} data-material-id={m.id} className="rounded-lg border border-zinc-200 px-4 py-3 text-sm">
-              <p className="font-medium">{m.file_name}</p>
-              {m.status === "uploaded" && <p className="text-zinc-500">{t.classifying}</p>}
-              {m.status === "classified" && m.kind && (
-                <p className="text-zinc-700">
-                  <span>{t.kind[m.kind]}</span>
-                  {m.kind_confidence !== null && (
-                    <span className="ml-2 text-xs text-zinc-500">{t.sure(Math.round(m.kind_confidence * 100))}</span>
-                  )}
-                </p>
-              )}
-              {m.status === "failed" && <p className="text-red-700">{m.error ?? t.unreadable}</p>}
-            </li>
-          ))}
+          {open.map((m, i) => {
+            const kind = kindOf(m);
+            const changed = picked[m.id] !== undefined && picked[m.id] !== m.kind;
+            const name = nameOf(m, i);
+            const choicesOpen = m.status === "classified" && (m.kind === null || editingKind.has(m.id));
+            return (
+              <li key={m.id} data-material-id={m.id} className="rounded-lg border border-zinc-200 px-4 py-3 text-sm">
+                <p className="font-medium">{m.file_name}</p>
+                {m.status === "uploaded" && <p className="text-zinc-500">{t.classifying}</p>}
+                {m.status === "classified" && m.kind === null && <p className="text-amber-800">{t.kindUnknown}</p>}
+                {m.status === "classified" && m.kind !== null && (
+                  <p className="flex items-center text-zinc-700">
+                    <span>{t.kind[kind ?? m.kind]}</span>
+                    {changed ? (
+                      <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700">{t.userPicked}</span>
+                    ) : (
+                      m.kind_confidence !== null && (
+                        <span className="ml-2 text-xs text-zinc-500">{t.sure(Math.round(m.kind_confidence * 100))}</span>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      aria-label={editingKind.has(m.id) ? undefined : t.editKindLabel(name)}
+                      disabled={confirming}
+                      onClick={() => toggleKindEdit(m.id)}
+                      className="ml-auto text-xs underline disabled:opacity-40"
+                    >
+                      {editingKind.has(m.id) ? t.doneKind : t.editKind}
+                    </button>
+                  </p>
+                )}
+                {choicesOpen && (
+                  <div role="radiogroup" aria-label={t.kindGroup(name)} className="mt-2 flex flex-wrap gap-2">
+                    {KINDS.map((k) => (
+                      <label
+                        key={k}
+                        className={`flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs focus-within:ring-2 focus-within:ring-indigo-400 ${kind === k ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300"}`}
+                      >
+                        <input
+                          type="radio"
+                          name={`kind-${m.id}`}
+                          value={k}
+                          checked={kind === k}
+                          disabled={confirming}
+                          onChange={() => setPicked((prev) => ({ ...prev, [m.id]: k }))}
+                          className="sr-only"
+                        />
+                        {t.kind[k]}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {m.status === "failed" && <p className="text-red-700">{m.error ?? t.unreadable}</p>}
+              </li>
+            );
+          })}
           {failedUploads.map((r) => (
             <li key={`upload-${r.key}`} className="rounded-lg border border-zinc-200 px-4 py-3 text-sm">
               <p className="font-medium">{r.file.name}</p>
@@ -324,7 +387,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
           <div>
             <button
               type="button"
-              disabled={stillLooking || classified.length === 0 || confirming}
+              disabled={stillLooking || classified.length === 0 || unpicked || confirming}
               onClick={() => confirm(classified)}
               className="rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-40"
             >
