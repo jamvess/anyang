@@ -20,10 +20,19 @@ const ACCEPT = ".pdf,image/*,.heic,.pptx,.docx";
 const BYTES_PER_MB = 1024 * 1024;
 
 // `note`: what the user wrote on the file (CM-04 · material-note.md §2.1).
-type Row = { key: number; file: File; note: string; state: "waiting" | "sending" | "sent" | "failed"; error?: string };
+// `materialId`: set when the file is already in Storage but its note was refused, so a resend only
+// announces it again with the new note instead of uploading the file twice (material-note.md §2.2).
+type Row = {
+  key: number;
+  file: File;
+  note: string;
+  state: "waiting" | "sending" | "sent" | "failed";
+  error?: string;
+  materialId?: string;
+};
 type Phase = { kind: "loading" } | { kind: "notFound" } | { kind: "failed" } | { kind: "files" } | { kind: "kinds" };
 /** The result of sending one file: done, refused with a message, or a 401 (login is on its way). */
-type Sent = { ok: true } | { ok: false; error: string } | { auth: true };
+type Sent = { ok: true } | { ok: false; error: string; materialId?: string } | { auth: true };
 
 function size(bytes: number): string {
   return bytes < BYTES_PER_MB ? t.kb(Math.round(bytes / 1024)) : t.mb((bytes / BYTES_PER_MB).toFixed(1));
@@ -120,10 +129,29 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
   const update = (key: number, change: Partial<Row>) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
-  async function sendOne(file: File, note: string): Promise<Sent> {
+  /** POST /materials/{id}/uploaded with the note (material-note.md §2.2). */
+  async function announce(materialId: string, note: string): Promise<Sent> {
+    const done = await apiFetch(`/materials/${materialId}/uploaded`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      // The note as typed when it has text; the API trims it and decides its rules.
+      body: note.trim() ? JSON.stringify({ user_note: note }) : "{}",
+    });
+    if (done.status === 401) return { auth: true };
+    if (done.ok) return { ok: true };
+    // The API checks the stored file here too: its type and size errors are not the note's.
+    const code = done.status === 422 ? await errorCode(done) : null;
+    if (code === "unsupported_type") return { ok: false, error: t.unsupported };
+    if (code === "file_too_large") return { ok: false, error: t.tooLarge };
+    if (code !== null && note.trim()) return { ok: false, error: t.noteRefused, materialId };
+    return { ok: false, error: t.uploadFailed };
+  }
+
+  async function sendOne(file: File, note: string, materialId?: string): Promise<Sent> {
     // The same type for the ticket and the PUT, so Storage keeps what the API registered.
     const contentType = file.type || "application/octet-stream";
     try {
+      if (materialId) return await announce(materialId, note);
       const res = await apiFetch(listPath, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,20 +175,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         });
         if (!put.ok) return { ok: false, error: t.uploadFailed };
       }
-      const done = await apiFetch(`/materials/${ticket.material_id}/uploaded`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // The note as typed when it has text; the API trims it and decides its rules (material-note.md §2.2).
-        body: note.trim() ? JSON.stringify({ user_note: note }) : "{}",
-      });
-      if (done.status === 401) return { auth: true };
-      if (done.ok) return { ok: true };
-      // The API checks the stored file here too: its type and size errors are not the note's
-      // (material-note.md §2.2 item 4 · self-review).
-      const code = done.status === 422 ? await errorCode(done) : null;
-      if (code === "unsupported_type") return { ok: false, error: t.unsupported };
-      if (code === "file_too_large") return { ok: false, error: t.tooLarge };
-      return { ok: false, error: code !== null && note.trim() ? t.noteRefused : t.uploadFailed };
+      return await announce(ticket.material_id, note);
     } catch {
       return { ok: false, error: t.uploadFailed };
     }
@@ -174,7 +189,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
     let noteRefused = false;
     for (const row of rows.filter((r) => r.state !== "sent")) {
       update(row.key, { state: "sending", error: undefined });
-      const result = await sendOne(row.file, row.note);
+      const result = await sendOne(row.file, row.note, row.materialId);
       if ("auth" in result) {
         update(row.key, { state: "waiting" });
         return; // the button stays disabled while apiFetch leaves for the login page
@@ -183,7 +198,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         update(row.key, { state: "sent" });
         anySent = true;
       } else {
-        update(row.key, { state: "failed", error: result.error });
+        update(row.key, { state: "failed", error: result.error, materialId: result.materialId });
         if (result.error === t.noteRefused) noteRefused = true;
       }
     }

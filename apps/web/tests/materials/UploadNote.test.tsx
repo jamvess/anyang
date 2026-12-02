@@ -141,11 +141,12 @@ describe("UploadPage · a note on each file (CM-04)", () => {
     await slow.release(json({ error: { code: "x", message: "x" } }, 503));
   });
 
+  // Changed 2 Dec (self-review · May ok): the resend announces the same stored file (m1) with the new
+  // note instead of uploading the file again (material-note.md §2.2).
   it("CM04 a refused note says why; the failed row's note can be fixed and sent again (AC-5, AC-6)", async () => {
     const utils = await open({
-      [CREATE]: [ticket("m1"), ticket("m2")],
-      [uploaded("m1")]: apiError(422, "validation_error"),
-      [uploaded("m2")]: accepted("m2"),
+      [CREATE]: [ticket("m1")],
+      [uploaded("m1")]: [apiError(422, "validation_error"), accepted("m1")],
     });
     choose(utils.container, file("a.pdf", 1_000, "application/pdf"));
     write(utils, "a.pdf", "ยาวมาก");
@@ -157,8 +158,10 @@ describe("UploadPage · a note on each file (CM-04)", () => {
     write(utils, "a.pdf", "สั้นลง");
     send(utils);
 
-    await waitFor(() => expect(utils.api.count(uploaded("m2"))).toBe(1));
-    expect(bodyOf(utils.api, "m2")).toEqual({ user_note: "สั้นลง" });
+    await waitFor(() => expect(utils.api.count(uploaded("m1"))).toBe(2));
+    expect(utils.api.count(CREATE)).toBe(1);
+    const resend = utils.api.calls.filter((c) => c.key === uploaded("m1"))[1];
+    expect(JSON.parse(String(resend.init.body))).toEqual({ user_note: "สั้นลง" });
   });
 
   it("CM04 a 422 on a file with no note keeps the old message (AC-6)", async () => {
