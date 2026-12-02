@@ -27,7 +27,7 @@ export function ImportanceTag({ value }: { value: number | null | undefined }) {
     <span
       data-importance
       aria-label={t.importanceLabel(tag.word)}
-      className={`ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tag.className}`}
+      className={`ml-2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${tag.className}`}
     >
       <Bars on={tag.bars} />
       {tag.word}

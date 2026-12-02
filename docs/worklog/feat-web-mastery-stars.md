@@ -15,7 +15,7 @@
 - [x] 4. 🤖 (2 ธ.ค. · red) `/spec-to-tests`: ใหม่ `tests/topics/TopicMarks.test.tsx` (14), `tests/chat/ProgressCardStars.test.tsx` (3), `tests/scope/ScopeSelfRating.test.tsx` (8) · แก้ test ที่ review แล้วเฉพาะส่วน `stars` (May ok §10 ข้อ 4): `ProgressCard.test.tsx`, `ScopeReview.test.tsx` (4 test), `ChatRoomStream.test.tsx`, `ChatRoomProblemHistory.test.tsx`, fixture `room_session_start.txt` (ตาม stub ของ #185)
 - [x] 5. 🙋 (2 ธ.ค. · ok) May review test
 - [x] 6. 🤖 (2 ธ.ค. · green · 3 รอบ red → green) `/implement-feature`: `components/topics/` (`ImportanceTag.tsx`, `MasteryStars.tsx`, `strings.ts`) · `ProgressCard.tsx` (ดาวความแม่น + ป้าย + ความพร้อมที่ประเมินเอง) · `ScopeReview.tsx` (ป้าย + ให้ดาว `PUT …/self-rating`) · lint 0 error (11 warning เดิม), typecheck, 492 test, build ผ่าน
-- [ ] 7. 🙋 ลองในเบราว์เซอร์ (API + เว็บจาก branch นี้ · บัญชีทดสอบ · `0012` ต้องขึ้น `anyang-dev` ก่อน: Junior `db push`)
+- [x] 7. 🙋 (2 ธ.ค. · ผ่าน · `anyang-dev` มีคอลัมน์ใหม่แล้ว) ลองในเบราว์เซอร์ (API + เว็บจาก branch นี้ · บัญชีทดสอบ · `0012` ต้องขึ้น `anyang-dev` ก่อน: Junior `db push`)
 
 ## Definition of done
 
@@ -25,17 +25,19 @@
 
 ## Decisions
 
+- 2026-12-02 · ลองในเบราว์เซอร์ผ่าน: หน้า scope ป้าย + ให้ดาว (บันทึกได้) · การ์ดในห้องติว ดาวที่ให้ไว้ขึ้น 3 ดวง, ความพร้อมที่ประเมินเอง 36% · แก้ป้ายที่ตัดเป็น 2 บรรทัด (`whitespace-nowrap`)
+
 - 2026-12-02 · ทำบน branch ของ #185 เพราะต้องใช้ type ใหม่ และต้อง deploy คู่กัน (breaking: `stars` → `mastery_stars` + `importance`)
 - 2026-12-01 · (ทีม) ดาวค่าเดียว 1–5 ผู้ใช้ตั้งเริ่ม ระบบขยับตามผลฝึก · ความสำคัญเป็นป้ายสี "ออกบ่อย / ออกบางครั้ง / ไม่เคยออก" (canvas)
 
 ## Next step
 
-ขั้น 7: รอ Junior `db push` `0012` ขึ้น `anyang-dev` · แล้ว May ลองในเบราว์เซอร์: เปิด API ใหม่จาก branch นี้ · หน้า scope ของ prep ที่ยังไม่ยืนยัน → ป้าย + กดดาว · ห้องติว → การ์ด 5 ดาว + ป้าย + ความพร้อมที่ประเมินเอง · แล้ว `/work-done` (แก้ `progress-card.md`, `scope-review.md` ตาม §11)
+May `/work-done` · PR ชี้ไปที่ `feat/self-rating-stars` (#185) · merge คู่กับ #185
 
 ## Waiting on
 
 - Junior: เพิ่ม `self_rating` ใน `GET /scope` topics (§10 ข้อ 2 · PR ถัดไป)
-- Junior: merge #185 พร้อม PR นี้ · `db push` `0012` ขึ้น `anyang-dev` (ขั้น 7)
+- Junior: merge #185 พร้อม PR นี้
 
 ## Notes for next time
 
