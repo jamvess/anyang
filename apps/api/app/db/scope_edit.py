@@ -76,7 +76,9 @@ class ScopeEditRepository(Protocol):
     def add_messages(self, prep_id: UUID, messages: list[tuple[str, str]]) -> None: ...
 
     def list_changes(self, prep_id: UUID) -> list[ChangeRow]:
-        """Rows after the last confirm (all if never confirmed), oldest first."""
+        """Rows after the last confirm (all if never confirmed), ordered by (created_at, seq): the
+        rows of one message in plan order, the user's before the `system` ones
+        (§2.8 item 2 · AC-41)."""
         ...
 
 
@@ -328,6 +330,7 @@ class SupabaseScopeEditRepository:
                 .select("id,topic_id,op,before,after,reason,actor,created_at")
                 .eq("exam_prep_id", str(prep_id))
                 .order("created_at")
+                .order("seq")  # rows of one message share created_at (0018 · AC-41)
             )
             confirmed_at = self._confirmed_at(prep.get("active_scope_version_id"))
             if confirmed_at is not None:
