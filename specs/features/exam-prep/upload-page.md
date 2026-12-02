@@ -30,7 +30,7 @@ demo ขั้น 3: หลังสร้างการเตรียมส�
 5. กดส่ง → ส่ง**ทีละไฟล์ตามลำดับในรายการ** ต่อไฟล์:
    1. `POST /exam-preps/{id}/materials` body `{file_name: file.name, content_type: file.type || "application/octet-stream", size_bytes: file.size}`
    2. response มี header `X-Stub: true` → **ข้าม** `PUT` (URL ของ stub ใช้จริงไม่ได้ · แบบเดียวกับ `room-photo-send.md` §2 ข้อ 2) · ไม่มี → `PUT {upload_url}` body = ไฟล์ · header `Content-Type: file.type` · **ไม่ส่ง** `Authorization` (signed URL) · ไม่ผ่าน `apiFetch`
-   3. `POST /materials/{material_id}/uploaded` body `{}` (ไม่มี note · CM-04 อยู่ใน S5)
+   3. `POST /materials/{material_id}/uploaded` body `{}` เมื่อไม่ได้เขียนกำกับ · เขียนกำกับแล้ว → `{"user_note": …}` (เปลี่ยน 2 ธ.ค. · `material-note.md` §2.2 · CM-04)
    - สถานะในแถว: รอส่ง → "กำลังอัปโหลด…" → "อัปโหลดแล้ว" · ล้ม → ข้อความสีแดงในแถวนั้น แล้วไปไฟล์ถัดไป (ไฟล์อื่นไม่รอ · แบบ UC-02 E5)
 6. ข้อความเมื่อล้ม (ตาม error code ของ api.md):
    - `422 unsupported_type` → "ไฟล์ชนิดนี้ยังไม่รองรับ"
@@ -174,7 +174,7 @@ fetch จำลองทั้งหมด (ไม่ใช้ API จริง)
 
 ## 9. Out of scope
 
-- note รายไฟล์ (CM-04) · เพิ่มไฟล์ทีหลังหลังยืนยัน scope (CM-05 · S36) · ลบไฟล์ (CM-10) · แก้ประเภทที่ AI เดา (CM-06 ส่วนแก้) และปุ่ม "ถูกหมดแล้ว ข้ามเลย" · ทั้งหมดอยู่ใน S5 (checklist ของ May "หน้าไฟล์: …")
+- ~~note รายไฟล์ (CM-04)~~ (ทำแล้ว 2 ธ.ค. · `material-note.md`) · เพิ่มไฟล์ทีหลังหลังยืนยัน scope (CM-05 · S36) · ลบไฟล์ (CM-10) · แก้ประเภทที่ AI เดา (CM-06 ส่วนแก้) และปุ่ม "ถูกหมดแล้ว ข้ามเลย" · ทั้งหมดอยู่ใน S5 (checklist ของ May "หน้าไฟล์: …")
 - ปุ่ม "ไปต่อโดยไม่มีไฟล์นี้" ของไฟล์ที่อ่านไม่สำเร็จ (UC-02 E5) · `DELETE` ยังเป็น stub · ปุ่ม "ลองใหม่" ใน S11 ย้ายไป `ingestion-retry.md` (19 พ.ย.) · S10 ยังไม่มีปุ่มลองใหม่
 - ลากไฟล์มาวาง (drag and drop) · ใช้ปุ่มเลือกไฟล์อย่างเดียว
 - แถบ progress ระหว่าง `PUT` (แสดงแค่ "กำลังอัปโหลด…")

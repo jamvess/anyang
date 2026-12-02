@@ -19,10 +19,20 @@ const ACCEPT = ".pdf,image/*,.heic,.pptx,.docx";
 /** api.md v1.13: 1 MB = 1,048,576 bytes. */
 const BYTES_PER_MB = 1024 * 1024;
 
-type Row = { key: number; file: File; state: "waiting" | "sending" | "sent" | "failed"; error?: string };
+// `note`: what the user wrote on the file (CM-04 · material-note.md §2.1).
+// `materialId`: set when the file is already in Storage but its note was refused, so a resend only
+// announces it again with the new note instead of uploading the file twice (material-note.md §2.2).
+type Row = {
+  key: number;
+  file: File;
+  note: string;
+  state: "waiting" | "sending" | "sent" | "failed";
+  error?: string;
+  materialId?: string;
+};
 type Phase = { kind: "loading" } | { kind: "notFound" } | { kind: "failed" } | { kind: "files" } | { kind: "kinds" };
 /** The result of sending one file: done, refused with a message, or a 401 (login is on its way). */
-type Sent = { ok: true } | { ok: false; error: string } | { auth: true };
+type Sent = { ok: true } | { ok: false; error: string; materialId?: string } | { auth: true };
 
 function size(bytes: number): string {
   return bytes < BYTES_PER_MB ? t.kb(Math.round(bytes / 1024)) : t.mb((bytes / BYTES_PER_MB).toFixed(1));
@@ -112,17 +122,36 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
 
   function choose(files: FileList | null) {
     if (!files) return;
-    const added = [...files].map((file) => ({ key: nextKey.current++, file, state: "waiting" as const }));
+    const added = [...files].map((file) => ({ key: nextKey.current++, file, note: "", state: "waiting" as const }));
     setRows((prev) => [...prev, ...added]);
   }
 
   const update = (key: number, change: Partial<Row>) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
-  async function sendOne(file: File): Promise<Sent> {
+  /** POST /materials/{id}/uploaded with the note (material-note.md §2.2). */
+  async function announce(materialId: string, note: string): Promise<Sent> {
+    const done = await apiFetch(`/materials/${materialId}/uploaded`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      // The note as typed when it has text; the API trims it and decides its rules.
+      body: note.trim() ? JSON.stringify({ user_note: note }) : "{}",
+    });
+    if (done.status === 401) return { auth: true };
+    if (done.ok) return { ok: true };
+    // The API checks the stored file here too: its type and size errors are not the note's.
+    const code = done.status === 422 ? await errorCode(done) : null;
+    if (code === "unsupported_type") return { ok: false, error: t.unsupported };
+    if (code === "file_too_large") return { ok: false, error: t.tooLarge };
+    if (code !== null && note.trim()) return { ok: false, error: t.noteRefused, materialId };
+    return { ok: false, error: t.uploadFailed };
+  }
+
+  async function sendOne(file: File, note: string, materialId?: string): Promise<Sent> {
     // The same type for the ticket and the PUT, so Storage keeps what the API registered.
     const contentType = file.type || "application/octet-stream";
     try {
+      if (materialId) return await announce(materialId, note);
       const res = await apiFetch(listPath, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -146,13 +175,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         });
         if (!put.ok) return { ok: false, error: t.uploadFailed };
       }
-      const done = await apiFetch(`/materials/${ticket.material_id}/uploaded`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (done.status === 401) return { auth: true };
-      return done.ok ? { ok: true } : { ok: false, error: t.uploadFailed };
+      return await announce(ticket.material_id, note);
     } catch {
       return { ok: false, error: t.uploadFailed };
     }
@@ -163,9 +186,10 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
     if (sending) return;
     setSending(true);
     let anySent = rows.some((r) => r.state === "sent");
+    let noteRefused = false;
     for (const row of rows.filter((r) => r.state !== "sent")) {
       update(row.key, { state: "sending", error: undefined });
-      const result = await sendOne(row.file);
+      const result = await sendOne(row.file, row.note, row.materialId);
       if ("auth" in result) {
         update(row.key, { state: "waiting" });
         return; // the button stays disabled while apiFetch leaves for the login page
@@ -174,11 +198,14 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         update(row.key, { state: "sent" });
         anySent = true;
       } else {
-        update(row.key, { state: "failed", error: result.error });
+        update(row.key, { state: "failed", error: result.error, materialId: result.materialId });
+        if (result.error === t.noteRefused) noteRefused = true;
       }
     }
     setSending(false);
-    if (anySent && visible.current) {
+    // A row whose note was refused stays here, so its note can be fixed and sent again
+    // (material-note.md §2.1 item 4 · self-review): the next step has no note box.
+    if (anySent && visible.current && !noteRefused) {
       setMaterials(null); // read the new files at once, nothing final until then
       setPhase({ kind: "kinds" });
     }
@@ -319,6 +346,7 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
       <div>
         <h1 className="text-lg font-semibold">{t.uploadTitle}</h1>
         <p className="text-sm text-zinc-500">{t.uploadSubtitle}</p>
+        <p className="text-sm text-zinc-500">{t.noteIntro}</p>
       </div>
       <label className="flex flex-col gap-1 text-sm text-zinc-700">
         {t.choose}
@@ -335,29 +363,44 @@ export function UploadPage({ prepId, navigate }: { prepId: string; navigate: (hr
         />
       </label>
       <ul className="flex flex-col gap-2">
-        {rows.map((r) => (
+        {rows.map((r, i) => (
           <li
             key={r.key}
             data-file-row
-            className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-4 py-2 text-sm"
+            className="flex flex-col gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm"
           >
-            <span className="min-w-0">
-              <span className="font-medium">{r.file.name}</span>
-              <span className="ml-2 text-xs text-zinc-500">{size(r.file.size)}</span>
-              {r.state === "sending" && <span className="ml-2 text-xs text-zinc-500">{t.uploading}</span>}
-              {r.state === "sent" && <span className="ml-2 text-xs text-zinc-500">{t.uploaded}</span>}
-              {r.state === "failed" && <span className="ml-2 text-xs text-red-700">{r.error}</span>}
-            </span>
-            {r.state !== "sent" && (
-              <button
-                type="button"
-                disabled={sending}
-                onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
-                className="text-xs underline disabled:opacity-40"
-              >
-                {t.remove}
-              </button>
-            )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="font-medium">{r.file.name}</span>
+                <span className="ml-2 text-xs text-zinc-500">{size(r.file.size)}</span>
+                {r.state === "sending" && <span className="ml-2 text-xs text-zinc-500">{t.uploading}</span>}
+                {r.state === "sent" && <span className="ml-2 text-xs text-zinc-500">{t.uploaded}</span>}
+                {r.state === "failed" && <span className="ml-2 text-xs text-red-700">{r.error}</span>}
+              </span>
+              {r.state !== "sent" && (
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
+                  className="text-xs underline disabled:opacity-40"
+                >
+                  {t.remove}
+                </button>
+              )}
+            </div>
+            <textarea
+              aria-label={
+                rows.filter((x) => x.file.name === r.file.name).length > 1
+                  ? t.noteLabel(`${r.file.name} (${i + 1})`)
+                  : t.noteLabel(r.file.name)
+              }
+              placeholder={t.notePlaceholder}
+              rows={2}
+              value={r.note}
+              disabled={sending || r.state === "sent"}
+              onChange={(e) => update(r.key, { note: e.target.value })}
+              className="rounded-md border border-zinc-300 px-2 py-1 text-sm disabled:bg-zinc-50"
+            />
           </li>
         ))}
       </ul>
