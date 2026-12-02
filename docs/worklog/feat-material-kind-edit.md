@@ -11,7 +11,7 @@
 
 - [x] 1. 🤖 spec `specs/features/exam-prep/material-kind-edit.md` จาก `upload-page.md` §2.1.2, api.md `POST /materials/confirm`, wireframe S10
 - [x] 2. 🙋 May review spec (หน้าตาตัวเลือกประเภท · ปุ่ม "ถูกหมดแล้ว ข้ามเลย" เอาไหม)
-- [ ] 3. 🤖 tests จาก acceptance criteria → 🙋 May review tests
+- [x] 3. 🤖 tests จาก acceptance criteria → 🙋 May review tests
 - [ ] 4. 🤖 ทำหน้า: ตัวเลือกประเภทต่อไฟล์ (ค่าเริ่มที่ AI เดา) · ส่ง `kind` ที่เลือกใน `POST …/materials/confirm`
 - [ ] 5. 🙋 ลองในเบราว์เซอร์ (สร้าง prep → อัปโหลด → แก้ประเภท 1 ไฟล์ → ยืนยัน)
 
@@ -29,7 +29,7 @@
 
 ## Next step
 
-ขั้น 3: เขียน tests `tests/materials/KindEdit.test.tsx` จาก AC-1 ถึง AC-11 แล้วให้ May review
+ขั้น 4: ทำใน `components/materials/UploadPage.tsx` จน KindEdit.test.tsx และ UploadPage.test.tsx ผ่าน
 
 ## Waiting on
 
