@@ -4,18 +4,22 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { components } from "@/lib/api";
 import { MessageText } from "@/components/chat/MessageText";
-import { ImportanceTag } from "@/components/topics/ImportanceTag";
+import { ImportanceTag, importanceWord } from "@/components/topics/ImportanceTag";
 import { MasteryStarsInput } from "@/components/topics/MasteryStars";
 import { apiFetch } from "@/lib/auth";
+import { ScopeChat, type ScopePatch } from "./ScopeChat";
+import { errorOf, getJSON, isAuthRedirect, ApiError } from "./scopeApi";
 import { scopeStrings as t } from "./strings";
 
 // Spec: specs/features/scope/scope-review.md · wireframe S12, S38 · on the API of scope-db.md (§2 "ต่อ API จริง").
 // Importance, order and reasons come from the API; this page only shows them (apps/web/CLAUDE.md).
 // Importance tag and the learner's own stars: specs/features/planner/self-rating-web.md §2.4 (#185).
+// Edit by chat (S13, a mode of this page): specs/features/scope/scope-chat-web.md §2.1–§2.3.
 
 /** Question `text` uses `$…$` like room messages (OQ 7). */
 type Question = components["schemas"]["PastQuestion"];
 type Scope = components["schemas"]["Scope"];
+type Topic = components["schemas"]["ScopeTopic"];
 type Sources = components["schemas"]["TopicSources"];
 
 type Load =
@@ -31,30 +35,25 @@ type ProgressTopic = components["schemas"]["ProgressTopic"];
 /** Stars shown before the learner rates a topic (self-rating-web.md §2.4 item 3 · advisor: start at one). */
 const FIRST_STARS = 1;
 
+/** Fields a scope_patch must carry to be a new topic (api.md v1.11 "`scope_patch.changes`"). */
+const NEW_TOPIC_FIELDS = ["order", "name", "stars", "reason", "source_label", "origin"] as const;
 
-/** A refused request: its status and the API's error code (api.md Conventions). */
-class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string | null,
-  ) {
-    super(`API ${status}${code ? ` ${code}` : ""}`);
-  }
+/** Importance as words for the just-now line: 0 is excluded (scope-chat-web.md §2.3 item 5). */
+const importanceText = (value: number) => (value === 0 ? t.excludedWord : (importanceWord(value) ?? "—"));
+
+/** The just-now line of a patched topic, from its value before the patch (§2.3 item 5). */
+function changeLine(before: Topic, after: Topic): string | null {
+  const parts: string[] = [];
+  if (after.stars !== before.stars) parts.push(t.changed(importanceText(before.stars), importanceText(after.stars)));
+  if (after.name !== before.name) parts.push(t.oldName(before.name));
+  if (after.order !== before.order) parts.push(t.moved(before.order, after.order));
+  return parts.length ? [...parts, t.justNow].join(" · ") : null;
 }
 
-async function errorOf(res: Response): Promise<ApiError> {
-  const body = await res.json().catch(() => null);
-  return new ApiError(res.status, body?.error?.code ?? null);
-}
+/** Order from the API; excluded topics (importance 0) last (scope-review.md OQ 3). */
+const sortTopics = (topics: Topic[]) =>
+  [...topics].sort((a, b) => Number(a.stars === 0) - Number(b.stars === 0) || a.order - b.order);
 
-async function getJSON<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await apiFetch(path, { signal });
-  if (!res.ok) throw await errorOf(res);
-  return res.json();
-}
-
-/** 401: `apiFetch` is already on its way to the login page, so the page shows no error (AC-23). */
-const isAuthRedirect = (e: unknown) => e instanceof ApiError && e.status === 401;
 
 function Tag({ children }: { children: string }) {
   return <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">{children}</span>;
@@ -111,7 +110,16 @@ function TopicDetail({ id, state, onRetry }: { id: string; state: SourcesState |
   );
 }
 
-export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (href: string) => void }) {
+export function ScopeReview({
+  prepId,
+  navigate,
+  startEditing = false,
+}: {
+  prepId: string;
+  navigate: (href: string) => void;
+  /** Open straight in the chat edit (`?edit=1` · “ย้อนไปแก้อีก” of S14). */
+  startEditing?: boolean;
+}) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -122,6 +130,18 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
   const [rating, setRating] = useState<Set<string>>(new Set());
   const [rateError, setRateError] = useState<Record<string, string>>({});
   const saving = useRef<Set<string>>(new Set());
+  const [editing, setEditing] = useState(startEditing);
+  // Next keeps this page hidden with its state: coming back with `?edit=1` must still open the chat.
+  const [seenStart, setSeenStart] = useState(startEditing);
+  if (seenStart !== startEditing) {
+    setSeenStart(startEditing);
+    if (startEditing) setEditing(true);
+  }
+  const [chatBusy, setChatBusy] = useState(false);
+  const [lines, setLines] = useState<Record<string, string>>({});
+  // The scope as last shown, read by the patch handler between renders (§2.3).
+  const scopeRef = useRef<Scope | null>(null);
+  const reloadAfterStream = useRef(false);
   const room = `/preps/${prepId}/room`;
 
   // Runs again each time Next shows this page again (it hides pages with <Activity>), so a scope
@@ -131,6 +151,7 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
     getJSON<Scope>(`/exam-preps/${prepId}/scope`, controller.signal).then(
       (scope) => {
         if (controller.signal.aborted) return;
+        scopeRef.current = scope;
         setLoad({ kind: "ready", scope });
         // A message of an earlier visit does not belong to this scope (self-review PR #141).
         setConfirmError(null);
@@ -149,6 +170,51 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
   function reload() {
     setLoad({ kind: "loading" });
     setAttempt((n) => n + 1);
+  }
+
+  /** GET /scope again without leaving the chat (§2.3 item 3, §2.4 409). A failure keeps the list. */
+  function refreshQuietly() {
+    getJSON<Scope>(`/exam-preps/${prepId}/scope`).then(
+      (scope) => {
+        scopeRef.current = scope;
+        setLoad({ kind: "ready", scope });
+      },
+      () => {},
+    );
+  }
+
+  /** One scope_patch: merge it into its topic, or add a new topic (api.md v1.11 · §2.3). */
+  function applyPatch({ topic_id, changes }: ScopePatch) {
+    const scope = scopeRef.current;
+    if (!scope) return;
+    const before = scope.topics.find((x) => x.id === topic_id);
+    let topics: Topic[];
+    let line: string | null;
+    if (before) {
+      const after = { ...before, ...changes } as Topic;
+      // A moved topic goes first in the array, so until the other topics' order patches arrive it
+      // sorts ahead of the one that still has the same number (the sort is stable).
+      const others = scope.topics.filter((x) => x.id !== topic_id);
+      topics = after.order !== before.order ? [after, ...others] : scope.topics.map((x) => (x.id === topic_id ? after : x));
+      line = changeLine(before, after);
+    } else if (NEW_TOPIC_FIELDS.every((k) => changes[k] !== undefined)) {
+      topics = [...scope.topics, { ...changes, id: topic_id } as Topic];
+      line = t.addedJustNow;
+    } else {
+      // The list here is older than the API's: read it again once the reply is done.
+      reloadAfterStream.current = true;
+      return;
+    }
+    const next = { ...scope, topics };
+    scopeRef.current = next;
+    setLoad({ kind: "ready", scope: next });
+    if (line) setLines((prev) => ({ ...prev, [topic_id]: line }));
+  }
+
+  function onStreamEnd() {
+    if (!reloadAfterStream.current) return;
+    reloadAfterStream.current = false;
+    refreshQuietly();
   }
 
   function fetchSources(id: string) {
@@ -289,14 +355,13 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
   }
 
   const { scope } = load;
-  // Zero-star topics (excluded) go last, faded; the rest keep the API order (spec OQ 3).
-  const topics = [...scope.topics.filter((x) => x.stars !== 0), ...scope.topics.filter((x) => x.stars === 0)];
+  // Zero-star topics (excluded) go last, faded; the rest by the API's order (spec OQ 3).
+  const topics = sortTopics(scope.topics);
   const confirmed = scope.status === "confirmed";
+  const inChat = editing && !confirmed;
 
-  return (
-    <main className="mx-auto max-w-2xl px-8 py-8">
-      <h1 className="text-lg font-semibold">{t.title}</h1>
-      <p className="mb-4 text-sm text-zinc-500">{t.subtitle(scope.prep_name, scope.days_left)}</p>
+  const list = (
+    <div>
 
       {topics.length === 0 && <p className="text-sm text-zinc-500">{t.noTopics}</p>}
       {topics.some((x) => x.stars !== 0) && <p className="mb-2 text-xs text-zinc-500">{t.rateHint}</p>}
@@ -324,6 +389,11 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
                 </span>
                 <ImportanceTag value={excluded ? null : topic.stars} />
               </button>
+              {inChat && lines[topic.id] && (
+                <p data-change className="px-4 pb-2 text-xs font-medium text-indigo-700">
+                  {lines[topic.id]}
+                </p>
+              )}
               {!excluded && (
                 <div className="flex flex-col gap-1 px-4 pb-3">
                   <MasteryStarsInput
@@ -344,6 +414,44 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
           );
         })}
       </ol>
+    </div>
+  );
+
+  if (inChat) {
+    return (
+      <main className="mx-auto max-w-5xl px-8 py-8">
+        <h1 className="mb-4 text-lg font-semibold">{t.liveTitle}</h1>
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            {list}
+            <button
+              type="button"
+              disabled={chatBusy}
+              onClick={() => navigate(`/preps/${prepId}/scope/changes`)}
+              className="mt-4 rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-40"
+            >
+              {t.finish}
+            </button>
+            <p className="mt-1 text-xs text-zinc-400">{t.finishHint}</p>
+          </div>
+          <ScopeChat
+            prepId={prepId}
+            onPatch={applyPatch}
+            onStreamEnd={onStreamEnd}
+            onBusy={setChatBusy}
+            onNotFound={() => setLoad({ kind: "notFound" })}
+            onReload={refreshQuietly}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-2xl px-8 py-8">
+      <h1 className="text-lg font-semibold">{t.title}</h1>
+      <p className="mb-4 text-sm text-zinc-500">{t.subtitle(scope.prep_name, scope.days_left)}</p>
+      {list}
 
       {scope.unmapped_questions.length > 0 && (
         <section
@@ -371,7 +479,11 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
       ) : (
         <div className="mt-6">
           <div className="flex gap-2">
-            <button type="button" disabled className="rounded-lg border border-zinc-300 px-4 py-2 text-sm disabled:opacity-40">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm"
+            >
               {t.edit}
             </button>
             <button
@@ -383,7 +495,6 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
               {t.confirm}
             </button>
           </div>
-          <p className="mt-1 text-xs text-zinc-400">{t.editSoon}</p>
           {confirmError && (
             <p role="alert" className="mt-1 text-xs text-red-700">
               {confirmError === "empty" ? t.scopeEmpty : t.confirmFailed}

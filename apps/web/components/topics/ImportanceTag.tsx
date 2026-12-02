@@ -20,6 +20,11 @@ function Bars({ on }: { on: number }) {
   );
 }
 
+/** The tag's word for an importance value, or null when there is no tag (0, null, out of range). */
+export function importanceWord(value: unknown): string | null {
+  return typeof value === "number" ? (TAGS[value]?.word ?? null) : null;
+}
+
 export function ImportanceTag({ value }: { value: number | null | undefined }) {
   const tag = typeof value === "number" ? TAGS[value] : undefined;
   if (!tag) return null;
