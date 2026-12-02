@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { components } from "@/lib/api";
 import { MessageText } from "@/components/chat/MessageText";
 import { ImportanceTag } from "@/components/topics/ImportanceTag";
@@ -121,6 +121,7 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [rating, setRating] = useState<Set<string>>(new Set());
   const [rateError, setRateError] = useState<Record<string, string>>({});
+  const saving = useRef<Set<string>>(new Set());
   const room = `/preps/${prepId}/room`;
 
   // Runs again each time Next shows this page again (it hides pages with <Activity>), so a scope
@@ -191,7 +192,9 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
 
   /** PUT …/self-rating (PM-08 · §2.4 item 4): shows the pick at once, then the API's stars. */
   async function rate(id: string, stars: number) {
-    if (rating.has(id)) return;
+    // Checked and set at once, so two quick picks before a re-render save once (self-review).
+    if (saving.current.has(id)) return;
+    saving.current.add(id);
     const before = ratings[id] ?? FIRST_STARS;
     setRatings((prev) => ({ ...prev, [id]: stars }));
     setRateError((prev) => {
@@ -208,8 +211,10 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
         body: JSON.stringify({ stars }),
       });
       if (res.ok) {
-        const topic: ProgressTopic = await res.json();
-        setRatings((prev) => ({ ...prev, [id]: topic.mastery_stars }));
+        // Saved: a body that cannot be read keeps the pick instead of reporting a failure.
+        const topic: ProgressTopic | null = await res.json().catch(() => null);
+        if (topic) setRatings((prev) => ({ ...prev, [id]: topic.mastery_stars }));
+        saving.current.delete(id);
         setOf(id, false);
         return;
       }
@@ -220,6 +225,7 @@ export function ScopeReview({ prepId, navigate }: { prepId: string; navigate: (h
     }
     setRatings((prev) => ({ ...prev, [id]: before }));
     if (message) setRateError((prev) => ({ ...prev, [id]: message }));
+    saving.current.delete(id);
     setOf(id, false);
   }
 

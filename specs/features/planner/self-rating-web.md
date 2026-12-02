@@ -112,9 +112,9 @@ test ทั้งหมดไม่เรียก API หรือ AI จริ
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/topics/ImportanceTag.test.tsx`, `tests/topics/MasteryStars.test.tsx` (ใหม่) | unit | AC-1, AC-2, AC-a11y |
+| `tests/topics/TopicMarks.test.tsx` (ใหม่) · `tests/topics/StarsReviewFixes.test.tsx` (self-review) | unit | AC-1, AC-2, AC-a11y |
 | `tests/chat/ProgressCardStars.test.tsx` (ใหม่) | unit | AC-3, AC-4 |
-| `tests/scope/ScopeSelfRating.test.tsx` (ใหม่) | unit | AC-6 ถึง AC-9, AC-a11y |
+| `tests/scope/ScopeSelfRating.test.tsx` (ใหม่) | unit | AC-7 ถึง AC-10 · AC-6 อยู่ใน `ScopeReview.test.tsx` (test เดิมที่แก้) |
 | test เดิมที่ review แล้ว (`ProgressCard.test.tsx`, `ScopeReview.test.tsx`, fixture `room_session_start.txt`, `scope-s12.json` · และที่ใช้ fixture เดียวกัน) | unit / integration | AC-5, AC-10 · ต้องแก้ตาม Open question 4 |
 | ลองในเบราว์เซอร์ (worklog ขั้น 7 · ต้องมี `0012` บน `anyang-dev`) | manual | ทุก AC ที่เห็นบนจอ |
 

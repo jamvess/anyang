@@ -26,6 +26,7 @@ export function ImportanceTag({ value }: { value: number | null | undefined }) {
   return (
     <span
       data-importance
+      role="img"
       aria-label={t.importanceLabel(tag.word)}
       className={`ml-2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${tag.className}`}
     >

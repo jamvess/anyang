@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { topicStrings as t } from "./strings";
 
 // Spec: specs/features/planner/self-rating-web.md §2.2 · how well the learner knows a topic, 1–5 (PM-08).
@@ -8,13 +9,14 @@ const STARS = Array.from({ length: MASTERY_STARS_MAX }, (_, k) => k + 1);
 
 const known = (v: number) => Number.isInteger(v) && v >= 1 && v <= MASTERY_STARS_MAX;
 
+/** A star glyph; screen readers get the count from the label around it, not the glyphs. */
 function Star({ on }: { on: boolean }) {
   return on ? (
-    <span data-star data-star-on className="text-amber-500">
+    <span data-star data-star-on aria-hidden="true" className="text-amber-500">
       ★
     </span>
   ) : (
-    <span data-star className="text-zinc-300">
+    <span data-star aria-hidden="true" className="text-zinc-300">
       ★
     </span>
   );
@@ -24,7 +26,8 @@ function Star({ on }: { on: boolean }) {
 export function MasteryStars({ value }: { value: number }) {
   const ok = known(value);
   return (
-    <span className="text-xs tracking-wider" aria-label={ok ? t.masteryLabel(value) : t.masteryUnknown}>
+    // role="img": a plain span's aria-label is not read out (self-review).
+    <span role="img" className="text-xs tracking-wider" aria-label={ok ? t.masteryLabel(value) : t.masteryUnknown}>
       {STARS.map((n) => (
         <Star key={n} on={ok && n <= value} />
       ))}
@@ -39,6 +42,8 @@ export function MasteryStarsInput({ topicName, value, disabled = false, onPick }
   disabled?: boolean;
   onPick: (stars: number) => void;
 }) {
+  // One radio group per input, whatever the topic's name (two topics may share a name · self-review).
+  const group = useId();
   return (
     <fieldset className="flex items-center gap-0.5">
       <legend className="sr-only">{t.masteryLegend(topicName)}</legend>
@@ -46,10 +51,11 @@ export function MasteryStarsInput({ topicName, value, disabled = false, onPick }
         <label key={n} className="cursor-pointer text-lg leading-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
           <input
             type="radio"
-            name={`mastery-${topicName}`}
+            name={group}
             value={n}
             checked={value === n}
-            disabled={disabled}
+            // While saving, the picked star stays enabled so keyboard focus is not lost (self-review).
+            disabled={disabled && n !== value}
             onChange={() => onPick(n)}
             aria-label={t.starOption(n)}
             className="sr-only"
