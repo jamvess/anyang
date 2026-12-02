@@ -1,0 +1,41 @@
+# หน้า scope: แก้ผ่านแชท + change log (หน้าเว็บ)
+
+| | |
+|---|---|
+| Owner | May |
+| Branch | `feat/scope-chat-web` |
+| Checklist item | หน้า scope: แก้ผ่านแชทแล้วรายการอัปเดตทันที + change log (SM-06, SM-07, SM-08) |
+| Status | in progress · 2026-12-02 |
+
+## Plan
+
+- [ ] 1. 🤖 spec `specs/features/scope/scope-chat-web.md` (S13 แชทแก้ขอบเขต + S14 สรุปสิ่งที่แก้) จาก `scope-edit-chat.md` ของ Junior (#188), api.md v1.11 และ wireframe S13/S14
+- [ ] 2. 🙋 May review spec (และถ้อยคำข้อความถามใหม่ §2.2a ของ #188 ที่ให้ May ตัดสิน)
+- [ ] 3. 🤖 tests จาก acceptance criteria (Vitest, mock fetch + SSE fixture) → 🙋 May review tests
+- [ ] 4. 🤖 S13: "ขอแก้ก่อน" เปิดแชท · `POST /scope/chat` (SSE) · `scope_patch` เปลี่ยนรายการทันที + ป้าย "เมื่อสักครู่" · ปุ่ม "แก้เสร็จแล้ว"
+- [ ] 5. 🤖 S14: `GET /scope/changes` → สรุป before → after + เหตุผล · "ย้อนไปแก้อีก" / "ยืนยัน แล้วเริ่มติว" (`POST /scope/confirm` เดิม)
+- [ ] 6. 🙋 ลองในเบราว์เซอร์ (stub ก่อน · ของจริงหลัง #188 merge)
+
+## Definition of done
+
+- SM-06: แก้ขอบเขตด้วยการพิมพ์ในแชทได้ โดยไม่ต้องหาปุ่มแก้ (เสียงอยู่นอก scope · api.md v1.11 ข้อ 5)
+- SM-07: ทุก `scope_patch` เปลี่ยนรายการหัวข้อทันทีระหว่างแชท
+- SM-08: หน้าสรุป change log พร้อมเหตุผล แล้วกดยืนยันก่อนเริ่มติว
+- lint, typecheck, test, build ผ่าน
+
+## Decisions
+
+- 2026-12-02 · ทำหน้าเว็บกับ stub ของ api.md v1.11 ก่อน · #188 ของ Junior ยังไม่ merge · type ของ API ใช้จาก `api-schema.ts` ที่มีอยู่ (stub)
+
+## Next step
+
+ขั้น 1: เขียน spec `specs/features/scope/scope-chat-web.md`
+
+## Waiting on
+
+- Junior: #188 (`POST /scope/chat`, `GET /scope/changes` ของจริง) merge เข้า main ก่อนลองของจริงในขั้น 6
+
+## Notes for next time
+
+- `scope_patch.changes.stars` บน wire ยังหมายถึง importance (แสดงเป็นป้าย ImportanceTag ไม่ใช่ดาว)
+- ไม่มี endpoint อ่านประวัติแชท: รีเฟรชแล้วแชทว่าง
