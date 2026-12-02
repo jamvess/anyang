@@ -41,8 +41,8 @@ type Props = {
   /** True while a reply streams: the page locks “แก้เสร็จแล้ว”. */
   onBusy: (busy: boolean) => void;
   onNotFound: () => void;
-  /** “โหลดใหม่” of 409 scope_not_ready. */
-  onReload: () => void;
+  /** “โหลดใหม่” of 409 scope_not_ready; true when the scope loaded. */
+  onReload: () => Promise<boolean>;
 };
 
 export function ScopeChat({ prepId, onPatch, onStreamEnd, onBusy, onNotFound, onReload }: Props) {
@@ -74,6 +74,7 @@ export function ScopeChat({ prepId, onPatch, onStreamEnd, onBusy, onNotFound, on
 
     let tutorId: number | null = null;
     let started = false;
+    let finished = false;
     const addTutor = (piece: string) => {
       setWaiting(false);
       if (tutorId === null) {
@@ -94,19 +95,27 @@ export function ScopeChat({ prepId, onPatch, onStreamEnd, onBusy, onNotFound, on
         else if (ev.event === "error") {
           // Patches that came stay: the API saved them before the reply (§2.4).
           if (tutorId === null) addTutor(t.aiDown);
-        } else if (ev.event === "done") break;
+        } else if (ev.event === "done") {
+          finished = true;
+          break;
+        }
       }
     } catch (e) {
       if (!started) {
-        // Refused before the stream: the message was not taken, so it goes back to the box.
-        setMessages((prev) => prev.filter((m) => m.id !== userId));
-        setText(sent);
         const kind = alertOf((e as { status?: number }).status);
+        // 401: the page is leaving for login; the button stays locked so nothing is sent twice (self-review).
+        if (kind === "login") return;
+        // Refused before the stream: the message was not taken, so it goes back to the box,
+        // unless the user typed something new meanwhile (self-review).
+        setMessages((prev) => prev.filter((m) => m.id !== userId));
+        setText((cur) => (cur.trim() === "" ? sent : cur));
         if (kind === "notFound") onNotFound();
-        else if (kind !== "login") setAlert(kind);
+        else setAlert(kind);
+        finished = true;
       }
-      // Cut off mid-stream: what came stays (§2.4 · AC-22).
     }
+    // Cut off before done: what came stays; with no reply at all the tutor says so (§2.4 · self-review).
+    if (!finished && tutorId === null) addTutor(t.aiDown);
     setWaiting(false);
     setBusyBoth(false);
     onStreamEnd();
@@ -139,7 +148,11 @@ export function ScopeChat({ prepId, onPatch, onStreamEnd, onBusy, onNotFound, on
         <div role="alert" className="mx-4 mb-2 text-xs text-red-700">
           {ALERT_TEXT[alert]}{" "}
           {alert === "notReady" && (
-            <button type="button" onClick={onReload} className="underline">
+            <button
+              type="button"
+              onClick={() => void onReload().then((ok) => ok && setAlert(null))}
+              className="underline"
+            >
               {t.reload}
             </button>
           )}

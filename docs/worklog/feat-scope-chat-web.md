@@ -35,6 +35,10 @@
 
 รอ #188 merge + Junior `db push` → ลองของจริง (ขั้น 6 ที่เหลือ) → `/work-done` · PR นี้ merge หลัง #185
 
+## Self-review (ทำก่อน /work-done · 2 ธ.ค.)
+
+`/code-review high` บน diff ของ branch นี้ (base #185) · 9 ข้อ · แก้ 8 (test `tests/scope/ScopeChatReviewFixes.test.tsx` 9 ตัว): reload เก่าทับ patch ใหม่ · stream ขาดหลัง patch ไม่มีคำตอบ → ข้อความ aiDown · ส่งไม่ผ่านไม่ทับข้อความที่พิมพ์ใหม่ · 401 ล็อกปุ่มส่ง · โหลดใหม่ล้าง alert / 404 · แก้เสร็จแล้วรีเซ็ตแชทและบรรทัดเมื่อสักครู่ · ข้อสอบที่ไม่เข้าหัวข้อแสดงในโหมดแก้ · S14 แสดงซ้ำไม่ทิ้งสรุปและล้าง error เก่า · ไม่แก้ 1: S14 นับจำนวนหัวข้อในหน้าเว็บ (spec §2.5 ข้อ 5 อนุญาต · นับเพื่อแสดง)
+
 ## Waiting on
 
 - Junior: #188 (`POST /scope/chat`, `GET /scope/changes` ของจริง) merge เข้า main ก่อนลองของจริงในขั้น 6

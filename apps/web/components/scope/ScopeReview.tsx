@@ -139,6 +139,10 @@ export function ScopeReview({
   }
   const [chatBusy, setChatBusy] = useState(false);
   const [lines, setLines] = useState<Record<string, string>>({});
+  // A new key starts the chat empty again (S14 "ย้อนไปแก้อีก" · §2.5 item 6 · self-review).
+  const [chatKey, setChatKey] = useState(0);
+  // Bumped by every patch and refresh: a GET that went out before them is older than the list (self-review).
+  const version = useRef(0);
   // The scope as last shown, read by the patch handler between renders (§2.3).
   const scopeRef = useRef<Scope | null>(null);
   const reloadAfterStream = useRef(false);
@@ -173,20 +177,34 @@ export function ScopeReview({
   }
 
   /** GET /scope again without leaving the chat (§2.3 item 3, §2.4 409). A failure keeps the list. */
-  function refreshQuietly() {
-    getJSON<Scope>(`/exam-preps/${prepId}/scope`).then(
+  function refreshQuietly(): Promise<boolean> {
+    const asked = ++version.current;
+    return getJSON<Scope>(`/exam-preps/${prepId}/scope`).then(
       (scope) => {
+        if (asked !== version.current) return true; // a patch came after: this answer is older
         scopeRef.current = scope;
         setLoad({ kind: "ready", scope });
+        return true;
       },
-      () => {},
+      (e) => {
+        if (e instanceof ApiError && e.status === 404) setLoad({ kind: "notFound" });
+        return false;
+      },
     );
+  }
+
+  function finishEditing() {
+    // The next visit of the chat starts empty, as after a reload (§2.5 item 6).
+    setLines({});
+    setChatKey((n) => n + 1);
+    navigate(`/preps/${prepId}/scope/changes`);
   }
 
   /** One scope_patch: merge it into its topic, or add a new topic (api.md v1.11 · §2.3). */
   function applyPatch({ topic_id, changes }: ScopePatch) {
     const scope = scopeRef.current;
     if (!scope) return;
+    version.current++;
     const before = scope.topics.find((x) => x.id === topic_id);
     let topics: Topic[];
     let line: string | null;
@@ -417,6 +435,23 @@ export function ScopeReview({
     </div>
   );
 
+  // Questions that match no topic stay in view while chatting: S12 tells the user to ask about them (self-review).
+  const unmapped = scope.unmapped_questions.length > 0 && (
+        <section
+          role="region"
+          aria-label={t.unmapped(scope.unmapped_questions.length)}
+          className="mt-4 rounded-xl border border-dashed border-zinc-300 px-4 py-3"
+        >
+          <p className="font-mono text-xs text-zinc-400">{t.unmapped(scope.unmapped_questions.length)}</p>
+          <ul>
+            {scope.unmapped_questions.map((q) => (
+              <QuestionItem key={q.id} q={q} />
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-zinc-500">{t.unmappedHint}</p>
+        </section>
+  );
+
   if (inChat) {
     return (
       <main className="mx-auto max-w-5xl px-8 py-8">
@@ -427,14 +462,16 @@ export function ScopeReview({
             <button
               type="button"
               disabled={chatBusy}
-              onClick={() => navigate(`/preps/${prepId}/scope/changes`)}
+              onClick={finishEditing}
               className="mt-4 rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-40"
             >
               {t.finish}
             </button>
             <p className="mt-1 text-xs text-zinc-400">{t.finishHint}</p>
+            {unmapped}
           </div>
           <ScopeChat
+            key={chatKey}
             prepId={prepId}
             onPatch={applyPatch}
             onStreamEnd={onStreamEnd}
@@ -452,22 +489,7 @@ export function ScopeReview({
       <h1 className="text-lg font-semibold">{t.title}</h1>
       <p className="mb-4 text-sm text-zinc-500">{t.subtitle(scope.prep_name, scope.days_left)}</p>
       {list}
-
-      {scope.unmapped_questions.length > 0 && (
-        <section
-          role="region"
-          aria-label={t.unmapped(scope.unmapped_questions.length)}
-          className="mt-4 rounded-xl border border-dashed border-zinc-300 px-4 py-3"
-        >
-          <p className="font-mono text-xs text-zinc-400">{t.unmapped(scope.unmapped_questions.length)}</p>
-          <ul>
-            {scope.unmapped_questions.map((q) => (
-              <QuestionItem key={q.id} q={q} />
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-zinc-500">{t.unmappedHint}</p>
-        </section>
-      )}
+      {unmapped}
 
       {confirmed ? (
         <div className="mt-6 text-sm">

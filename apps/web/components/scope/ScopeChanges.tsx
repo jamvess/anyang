@@ -79,14 +79,18 @@ export function ScopeChanges({ prepId, navigate }: { prepId: string; navigate: (
       getJSON<Change[]>(`/exam-preps/${prepId}/scope/changes`, controller.signal),
     ]).then(
       ([scope, changes]) => {
-        if (!controller.signal.aborted) setLoad({ kind: "ready", scope, changes });
+        if (controller.signal.aborted) return;
+        setLoad({ kind: "ready", scope, changes });
+        // A message of an earlier visit does not belong to this summary (as S12 · self-review).
+        setConfirmError(null);
       },
       (e) => {
         if (controller.signal.aborted) return;
         if (isAuthRedirect(e)) setLoad({ kind: "login" });
         else if (e instanceof ApiError && e.status === 404) setLoad({ kind: "notFound" });
         else if (e instanceof ApiError && e.code === "scope_not_ready") setLoad({ kind: "notReady" });
-        else setLoad({ kind: "failed" });
+        // A failed refresh of a page shown again keeps the summary on screen (as S12 · self-review).
+        else setLoad((prev) => (prev.kind === "ready" ? prev : { kind: "failed" }));
       },
     );
     return () => controller.abort();
