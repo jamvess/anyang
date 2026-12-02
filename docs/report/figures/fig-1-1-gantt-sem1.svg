@@ -32,116 +32,116 @@
   <text x="10" y="56" font-weight="bold">รหัส</text><text x="44" y="56" font-weight="bold">งาน</text><text x="262" y="56" font-weight="bold">ผู้รับผิดชอบ</text>
   <line x1="6" y1="64" x2="892" y2="64" stroke="#bbb" stroke-width="0.8"/>
   <text x="10" y="78">1.1</text><text x="44" y="78">SRS</text><text x="262" y="78" fill="#444">ทุกคน</text>
-  <rect x="333" y="68" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="395" y="68" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="457" y="68" width="56" height="11" fill="#b5b5b5"/>
+  <rect x="333" y="68" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="395" y="68" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="457" y="68" width="56" height="11" rx="2" fill="#f47230"/>
   <text x="10" y="97">1.2</text><text x="44" y="97">สถาปัตยกรรมและฐานข้อมูล</text><text x="262" y="97" fill="#444">มนสิชา</text>
-  <rect x="333" y="87" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="395" y="87" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="457" y="87" width="56" height="11" fill="#444"/>
-  <rect x="519" y="87" width="56" height="11" fill="#444"/>
-  <rect x="581" y="87" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="643" y="87" width="56" height="11" fill="#b5b5b5"/>
+  <rect x="333" y="87" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="395" y="87" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="457" y="87" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="87" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="581" y="87" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="643" y="87" width="56" height="11" rx="2" fill="#f47230"/>
   <text x="10" y="116">1.3</text><text x="44" y="116">AI และ learning model</text><text x="262" y="116" fill="#444">เวสสภู</text>
-  <rect x="333" y="106" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="395" y="106" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="457" y="106" width="56" height="11" fill="#444"/>
-  <rect x="519" y="106" width="56" height="11" fill="#444"/>
+  <rect x="333" y="106" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="395" y="106" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="457" y="106" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="106" width="56" height="11" rx="2" fill="#257de0"/>
   <text x="10" y="135">1.4</text><text x="44" y="135">หน้าจอและกรณีการใช้งาน</text><text x="262" y="135" fill="#444">จันทรัศม์</text>
-  <rect x="333" y="125" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="395" y="125" width="56" height="11" fill="#444"/>
-  <rect x="457" y="125" width="56" height="11" fill="#444"/>
-  <rect x="519" y="125" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="581" y="125" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="643" y="125" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="705" y="125" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="767" y="125" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="333" y="125" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="395" y="125" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="457" y="125" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="125" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="581" y="125" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="643" y="125" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="705" y="125" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="767" y="125" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="154">1.5</text><text x="44" y="154">API specification</text><text x="262" y="154" fill="#444">มนสิชา</text>
-  <rect x="457" y="144" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="519" y="144" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="581" y="144" width="56" height="11" fill="#444"/>
-  <rect x="643" y="144" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="457" y="144" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="519" y="144" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="581" y="144" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="643" y="144" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <line x1="6" y1="159" x2="892" y2="159" stroke="#bbb" stroke-width="0.8"/>
   <text x="10" y="173">2.1</text><text x="44" y="173">เก็บและเฉลยข้อมูลทดสอบ</text><text x="262" y="173" fill="#444">จันทรัศม์</text>
-  <rect x="333" y="163" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="395" y="163" width="56" height="11" fill="#444"/>
-  <rect x="457" y="163" width="56" height="11" fill="#444"/>
-  <rect x="519" y="163" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="581" y="163" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="643" y="163" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="333" y="163" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="395" y="163" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="457" y="163" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="163" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="581" y="163" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="643" y="163" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="192">2.2</text><text x="44" y="192">P1 และ P2</text><text x="262" y="192" fill="#444">เวสสภู</text>
-  <rect x="457" y="182" width="56" height="11" fill="#444"/>
-  <rect x="519" y="182" width="56" height="11" fill="#444"/>
-  <rect x="581" y="182" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="643" y="182" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="457" y="182" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="182" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="581" y="182" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="643" y="182" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="211">2.3</text><text x="44" y="211">P3</text><text x="262" y="211" fill="#444">เวสสภู</text>
-  <rect x="457" y="201" width="56" height="11" fill="#444"/>
-  <rect x="519" y="201" width="56" height="11" fill="#444"/>
+  <rect x="457" y="201" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="201" width="56" height="11" rx="2" fill="#257de0"/>
   <text x="10" y="230">2.4</text><text x="44" y="230">P4</text><text x="262" y="230" fill="#444">มนสิชา</text>
-  <rect x="519" y="220" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="581" y="220" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="643" y="220" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="519" y="220" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="581" y="220" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="643" y="220" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="249">2.5</text><text x="44" y="249">P6</text><text x="262" y="249" fill="#444">มนสิชา</text>
-  <rect x="457" y="239" width="56" height="11" fill="#444"/>
-  <rect x="519" y="239" width="56" height="11" fill="#444"/>
+  <rect x="457" y="239" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="239" width="56" height="11" rx="2" fill="#257de0"/>
   <line x1="6" y1="254" x2="892" y2="254" stroke="#bbb" stroke-width="0.8"/>
   <text x="10" y="268">3.1</text><text x="44" y="268">repository CI และ deployment</text><text x="262" y="268" fill="#444">มนสิชา</text>
-  <rect x="333" y="258" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="395" y="258" width="56" height="11" fill="#444"/>
-  <rect x="457" y="258" width="56" height="11" fill="#444"/>
-  <rect x="519" y="258" width="56" height="11" fill="#444"/>
+  <rect x="333" y="258" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="395" y="258" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="457" y="258" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="258" width="56" height="11" rx="2" fill="#257de0"/>
   <text x="10" y="287">3.2</text><text x="44" y="287">ฐานข้อมูลแบบ multi-tenant</text><text x="262" y="287" fill="#444">มนสิชา</text>
-  <rect x="333" y="277" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
-  <rect x="395" y="277" width="56" height="11" fill="#444"/>
-  <rect x="457" y="277" width="56" height="11" fill="#444"/>
-  <rect x="519" y="277" width="56" height="11" fill="#444"/>
-  <rect x="581" y="277" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="643" y="277" width="56" height="11" fill="#b5b5b5"/>
+  <rect x="333" y="277" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="395" y="277" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="457" y="277" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="277" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="581" y="277" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="643" y="277" width="56" height="11" rx="2" fill="#f47230"/>
   <text x="10" y="306">3.3</text><text x="44" y="306">AI gateway</text><text x="262" y="306" fill="#444">มนสิชา</text>
-  <rect x="519" y="296" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="581" y="296" width="56" height="11" fill="#444"/>
-  <rect x="643" y="296" width="56" height="11" fill="#444"/>
-  <rect x="705" y="296" width="56" height="11" fill="#b5b5b5"/>
+  <rect x="519" y="296" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="581" y="296" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="643" y="296" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="705" y="296" width="56" height="11" rx="2" fill="#f47230"/>
   <text x="10" y="325">3.4</text><text x="44" y="325">การยืนยันตัวตนและสิทธิ์</text><text x="262" y="325" fill="#444">เวสสภู</text>
-  <rect x="519" y="315" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="581" y="315" width="56" height="11" fill="#444"/>
-  <rect x="643" y="315" width="56" height="11" fill="#444"/>
-  <rect x="705" y="315" width="56" height="11" fill="#444"/>
-  <rect x="767" y="315" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="519" y="315" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="581" y="315" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="643" y="315" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="705" y="315" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="767" y="315" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <line x1="6" y1="330" x2="892" y2="330" stroke="#bbb" stroke-width="0.8"/>
   <text x="10" y="344">4.1</text><text x="44" y="344">นำเข้าเอกสารและขอบเขต</text><text x="262" y="344" fill="#444">เวสสภู</text>
-  <rect x="519" y="334" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="581" y="334" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="643" y="334" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="705" y="334" width="56" height="11" fill="#444"/>
-  <rect x="767" y="334" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="519" y="334" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="581" y="334" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="643" y="334" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="705" y="334" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="767" y="334" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="363">4.2</text><text x="44" y="363">ห้องติวแบบสนทนา</text><text x="262" y="363" fill="#444">จันทรัศม์</text>
-  <rect x="457" y="353" width="56" height="11" fill="#444"/>
-  <rect x="519" y="353" width="56" height="11" fill="#444"/>
-  <rect x="581" y="353" width="56" height="11" fill="#444"/>
-  <rect x="643" y="353" width="56" height="11" fill="#444"/>
-  <rect x="705" y="353" width="56" height="11" fill="#444"/>
-  <rect x="767" y="353" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="457" y="353" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="519" y="353" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="581" y="353" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="643" y="353" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="705" y="353" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="767" y="353" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="382">4.3</text><text x="44" y="382">ตรวจคำตอบ</text><text x="262" y="382" fill="#444">เวสสภู</text>
-  <rect x="457" y="372" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="519" y="372" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="581" y="372" width="56" height="11" fill="#444"/>
-  <rect x="643" y="372" width="56" height="11" fill="#444"/>
-  <rect x="705" y="372" width="56" height="11" fill="#444"/>
-  <rect x="767" y="372" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="457" y="372" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="519" y="372" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="581" y="372" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="643" y="372" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="705" y="372" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="767" y="372" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="401">4.4</text><text x="44" y="401">ติดตามความเข้าใจ</text><text x="262" y="401" fill="#444">เวสสภู</text>
-  <rect x="643" y="391" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="705" y="391" width="56" height="11" fill="#444"/>
-  <rect x="767" y="391" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="643" y="391" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="705" y="391" width="56" height="11" rx="2" fill="#257de0"/>
+  <rect x="767" y="391" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="10" y="420">4.5</text><text x="44" y="420">บุคลิกของ AI</text><text x="262" y="420" fill="#444">เวสสภู</text>
-  <rect x="705" y="410" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="829" y="410" width="56" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="705" y="410" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="829" y="410" width="56" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <line x1="6" y1="425" x2="892" y2="425" stroke="#bbb" stroke-width="0.8"/>
   <text x="10" y="439">5.1</text><text x="44" y="439">วิดีโอสาธิต</text><text x="262" y="439" fill="#444">จันทรัศม์</text>
-  <rect x="705" y="429" width="56" height="11" fill="#444"/>
+  <rect x="705" y="429" width="56" height="11" rx="2" fill="#257de0"/>
   <text x="10" y="458">5.2</text><text x="44" y="458">รายงานความก้าวหน้า</text><text x="262" y="458" fill="#444">ทุกคน</text>
-  <rect x="767" y="448" width="56" height="11" fill="#b5b5b5"/>
-  <rect x="829" y="448" width="56" height="11" fill="#444"/>
+  <rect x="767" y="448" width="56" height="11" rx="2" fill="#f47230"/>
+  <rect x="829" y="448" width="56" height="11" rx="2" fill="#257de0"/>
   <line x1="330" y1="30" x2="330" y2="463" stroke="#ddd" stroke-width="0.8"/>
   <line x1="392" y1="30" x2="392" y2="463" stroke="#ddd" stroke-width="0.8"/>
   <line x1="454" y1="30" x2="454" y2="463" stroke="#ddd" stroke-width="0.8"/>
@@ -167,10 +167,10 @@
   <line x1="861" y1="60" x2="861" y2="467" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
   <path d="M856,475 L866,475 L861,467 z" fill="#333"/>
   <text x="869" y="489" text-anchor="end" font-size="11">4 ธ.ค. ส่งรายงาน</text>
-  <rect x="40" y="515" width="30" height="11" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="40" y="515" width="30" height="11" rx="2" fill="#fff" stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="76" y="525">แผน</text>
-  <rect x="160" y="515" width="30" height="11" fill="#444"/>
+  <rect x="160" y="515" width="30" height="11" rx="2" fill="#257de0"/>
   <text x="196" y="525">แผนและทำจริง</text>
-  <rect x="320" y="515" width="30" height="11" fill="#b5b5b5"/>
+  <rect x="320" y="515" width="30" height="11" rx="2" fill="#f47230"/>
   <text x="356" y="525">ทำจริงนอกแผน (นับจากวันเปิดถึงวัน merge pull request)</text>
 </svg>

@@ -32,16 +32,21 @@ def svg(width, height, body):
             f'  <rect width="{width}" height="{height}" fill="#fff"/>\n' + "\n".join(body) + "\n</svg>\n")
 
 
-def bar(x, y, w, h, kind):
+# colours: categorical slots of the dataviz reference palette (blue, orange) + a neutral for "plan only"
+BLUE, ORANGE, GREY = "#257de0", "#f47230", "#6b6b6b"
+GROUP = {"6": ("#dcebfb", BLUE), "7": ("#fde6d9", ORANGE), "8": ("#ececec", GREY)}  # figure 1.2: (fill, stroke)
+
+
+def bar(x, y, w, h, kind, group=None):
+    if kind == "▒" and group:  # figure 1.2: plan, coloured by work group
+        fill, stroke = GROUP[group]
+        return f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{fill}" stroke="{stroke}" stroke-width="1.2" stroke-dasharray="4 2"/>'
     if kind == "▒":  # plan only
-        return f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#fff" stroke="#333" stroke-width="1" stroke-dasharray="3 2"/>'
+        return f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="#fff" stroke="{GREY}" stroke-width="1" stroke-dasharray="3 2"/>'
     if kind == "█":  # plan and done
-        return f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#444"/>'
+        return f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{BLUE}"/>'
     if kind == "▓":  # done outside plan
-        return f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#b5b5b5"/>'
-    if kind == "❓":  # month not fixed yet
-        return (f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="2 2"/>'
-                f'\n  <text x="{x + w / 2}" y="{y + h - 2}" text-anchor="middle" font-size="11" fill="#666">?</text>')
+        return f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{ORANGE}"/>'
     return ""
 
 
@@ -104,7 +109,7 @@ SHORT = {
     "6.6": "ขึ้น staging และวัดเวลาตอบสนอง",
     "6.7": "ตรวจคำตอบรูปแบบอื่นของรายวิชานำร่อง",
     "6.8": "ออกแบบหน้าจอฉบับสมบูรณ์",
-    "7.1": "ชุดข้อมูลและแบบทดสอบก่อนและหลัง",
+    "7.1": "ชุดข้อมูลและแบบทดสอบก่อนและหลังกับอาจารย์",
     "7.2": "ทดสอบระยะ Alpha",
     "7.3": "ทดสอบระยะ Beta และ calibrate",
     "7.4": "ทดสอบนำร่อง (Pilot)",
@@ -127,7 +132,7 @@ for r_i, r in enumerate(rows):
     body.append(f'  <text x="10" y="{y + 14}"{weight}>{esc(code)}</text><text x="44" y="{y + 14}"{weight}>{esc(label)}</text><text x="326" y="{y + 14}" fill="#444">{esc(OWNER.get(owner, owner))}</text>')
     for c_i, c in enumerate(cells[:len(months)]):
         if c:
-            body.append(bar(X0 + c_i * CW + 4, y + 4, CW - 8, RH - 8, c))
+            body.append(bar(X0 + c_i * CW + 4, y + 4, CW - 8, RH - 8, c, code.split(".")[0]))
 y_end = Y0 + len(rows) * RH
 for i in range(len(months) + 1):
     body.append(f'  <line x1="{X0 + i * CW}" y1="16" x2="{X0 + i * CW}" y2="{y_end}" stroke="#ddd" stroke-width="0.8"/>')
@@ -135,11 +140,13 @@ x = X0 + (14 - 1) / 31 * CW
 body.append(f'  <line x1="{x:.0f}" y1="{Y0 - 4}" x2="{x:.0f}" y2="{y_end + 4}" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>')
 body.append(f'  <path d="M{x - 5:.0f},{y_end + 12} L{x + 5:.0f},{y_end + 12} L{x:.0f},{y_end + 4} z" fill="#333"/>')
 body.append(f'  <text x="{x:.0f}" y="{y_end + 26}" text-anchor="middle" font-size="11">14 ธ.ค. นำเสนอความก้าวหน้า</text>')
-x = X0 + 5 * CW
-body.append(f'  <path d="M{x - 5:.0f},{y_end + 12} L{x + 5:.0f},{y_end + 12} L{x:.0f},{y_end + 4} z" fill="#333"/>')
-body.append(f'  <text x="{x - 4:.0f}" y="{y_end + 26}" text-anchor="end" font-size="11">ปลาย เม.ย. ทุกงานเสร็จ</text>')
+for x, label, anchor in [(X0 + 3 * CW, "ปลาย ก.พ. พัฒนาระบบเสร็จ", "middle"), (X0 + 5 * CW, "ปลาย เม.ย. ทุกงานเสร็จ", "end")]:
+    body.append(f'  <line x1="{x:.0f}" y1="{Y0 - 4}" x2="{x:.0f}" y2="{y_end + 4}" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>')
+    body.append(f'  <path d="M{x - 5:.0f},{y_end + 12} L{x + 5:.0f},{y_end + 12} L{x:.0f},{y_end + 4} z" fill="#333"/>')
+    body.append(f'  <text x="{x - (4 if anchor == "end" else 0):.0f}" y="{y_end + 26}" text-anchor="{anchor}" font-size="11">{label}</text>')
 ly = y_end + 48
-body.append(bar(40, ly - 10, 30, 11, "▒") + f'\n  <text x="76" y="{ly}">แผน</text>')
-body.append(bar(160, ly - 10, 30, 11, "❓") + f'\n  <text x="196" y="{ly}">เดือนยังไม่แน่นอน (มหาวิทยาลัยยังไม่ประกาศวันสอบภาคการศึกษาที่ 2)</text>')
+body.append(bar(40, ly - 10, 30, 11, "▒", "6") + f'\n  <text x="76" y="{ly}">แผนงานพัฒนา</text>')
+body.append(bar(200, ly - 10, 30, 11, "▒", "7") + f'\n  <text x="236" y="{ly}">แผนการทดสอบกับผู้ใช้</text>')
+body.append(bar(400, ly - 10, 30, 11, "▒", "8") + f'\n  <text x="436" y="{ly}">รายงานและการนำเสนอ</text>')
 (FIG / "fig-1-2-gantt-sem2.svg").write_text(svg(W, ly + 10, ["  <!-- รูปที่ 1.2 แผนภูมิแกนต์แผนงานที่เหลือ · ร่าง 1 (Claude, 1 ธ.ค. 2569) จากตารางใน 1-5-gantt.md · Junior ปรับต่อ -->"] + body), encoding="utf-8")
 print("ok")

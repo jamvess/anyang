@@ -13,7 +13,7 @@
   <text x="230" y="60" text-anchor="middle" font-size="12" fill="#444">ผลตรวจของ SymPy · ผลจำแนกของ LLM</text>
 
   <!-- diamonds -->
-  <g fill="#fff" stroke="#333" stroke-width="1.5">
+  <g fill="#e4effc" stroke="#257de0" stroke-width="1.5">
     <polygon points="230,105 350,140 230,175 110,140"/>
     <polygon points="230,205 350,240 230,275 110,240"/>
     <polygon points="230,305 350,340 230,375 110,340"/>
@@ -33,12 +33,12 @@
 
   <!-- outcomes -->
   <g fill="#fff" stroke="#333" stroke-width="1.5">
-    <rect x="410" y="115" width="340" height="50"/>
-    <rect x="410" y="215" width="340" height="50" rx="10" stroke-dasharray="6 4"/>
-    <rect x="410" y="312" width="340" height="56"/>
-    <rect x="410" y="412" width="340" height="56"/>
-    <rect x="410" y="515" width="340" height="50"/>
-    <rect x="130" y="610" width="200" height="44" stroke-width="2.5"/>
+    <rect x="410" y="115" width="340" height="50" fill="#fde3e3"/>
+    <rect x="410" y="215" width="340" height="50" rx="10" stroke-dasharray="6 4" fill="#fdeadf" stroke="#f47230"/>
+    <rect x="410" y="312" width="340" height="56" fill="#fde3e3"/>
+    <rect x="410" y="412" width="340" height="56" fill="#fdf0cc"/>
+    <rect x="410" y="515" width="340" height="50" fill="#fdf0cc"/>
+    <rect x="130" y="610" width="200" height="44" stroke-width="2.5" fill="#e3f3e5"/>
   </g>
   <g font-size="13">
     <text x="580" y="137" text-anchor="middle" font-weight="bold">ผิด · ไม่ได้ตอบ</text>
@@ -86,7 +86,7 @@
   <g font-size="12" fill="#333">
     <rect x="40" y="680" width="34" height="18" fill="#fff" stroke="#333"/>
     <text x="82" y="694">โปรแกรมตัดสินถูกหรือผิด</text>
-    <rect x="260" y="680" width="34" height="18" rx="6" fill="#fff" stroke="#333" stroke-dasharray="5 3"/>
+    <rect x="260" y="680" width="34" height="18" rx="6" fill="#fdeadf" stroke="#f47230" stroke-dasharray="5 3"/>
     <text x="302" y="694">LLM ตัดสินถูกหรือผิด</text>
     <text x="460" y="694">นับเพิ่มความเข้าใจเฉพาะผล "ถูก"</text>
   </g>

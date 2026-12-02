@@ -16,49 +16,49 @@
   <text x="600" y="47" text-anchor="middle">ข้อสอบเก่า (PDF หรือรูป)</text>
 
   <!-- step 1 + user -->
-  <rect x="220" y="96" width="360" height="50" rx="8" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="220" y="96" width="360" height="50" rx="8" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="400" y="117" text-anchor="middle" font-weight="bold">1. จำแนกประเภทไฟล์</text>
   <text x="400" y="137" text-anchor="middle" font-size="12" fill="#444">classify_material</text>
-  <rect x="250" y="174" width="300" height="38" rx="12" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="250" y="174" width="300" height="38" rx="12" fill="#e3f3e5" stroke="#008a17" stroke-width="1.5"/>
   <text x="400" y="198" text-anchor="middle">ผู้เรียนตรวจและยืนยันประเภทไฟล์</text>
 
   <!-- stage A -->
   <rect x="30" y="236" width="740" height="294" fill="#f3f3f3" stroke="#666"/>
   <text x="60" y="522" font-size="12" fill="#444">ขั้นรายไฟล์ · ทำทีละไฟล์ · ไฟล์ที่อ่านไม่สำเร็จไม่หยุดไฟล์อื่น</text>
-  <rect x="60" y="268" width="280" height="50" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="60" y="268" width="280" height="50" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="200" y="289" text-anchor="middle" font-weight="bold">2. อ่าน text layer</text>
   <text x="200" y="309" text-anchor="middle" font-size="12" fill="#444">ไฟล์ที่มีสัดส่วนอักษรไทยถึงเกณฑ์</text>
-  <rect x="460" y="268" width="280" height="50" rx="8" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="460" y="268" width="280" height="50" rx="8" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="600" y="289" text-anchor="middle" font-weight="bold">2. อ่านจากภาพของหน้า</text>
   <text x="600" y="309" text-anchor="middle" font-size="12" fill="#444">ไฟล์สแกน · vision_extract_pages</text>
-  <rect x="220" y="340" width="360" height="34" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="220" y="340" width="360" height="34" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="400" y="362" text-anchor="middle">เก็บข้อความรายหน้า</text>
-  <rect x="60" y="398" width="280" height="40" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="60" y="398" width="280" height="40" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="200" y="423" text-anchor="middle" font-weight="bold">4. ตัดเป็นส่วนย่อย (chunk)</text>
-  <rect x="60" y="458" width="280" height="40" rx="8" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="60" y="458" width="280" height="40" rx="8" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="200" y="483" text-anchor="middle">สร้าง embedding และเก็บคู่กับข้อความ</text>
-  <rect x="460" y="398" width="280" height="50" rx="8" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="460" y="398" width="280" height="50" rx="8" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="600" y="419" text-anchor="middle" font-weight="bold">3. แยกข้อสอบเป็นรายข้อ</text>
   <text x="600" y="439" text-anchor="middle" font-size="12" fill="#444">split_past_exam</text>
 
   <!-- stage B -->
   <rect x="30" y="560" width="740" height="250" fill="#f3f3f3" stroke="#666"/>
   <text x="60" y="579" font-size="12" fill="#444">ขั้นรวม · เริ่มเมื่อทุกไฟล์อ่านเสร็จ · เขียนผลเมื่อ LLM ตอบครบทุกขั้น</text>
-  <rect x="60" y="592" width="280" height="50" rx="8" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="60" y="592" width="280" height="50" rx="8" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="200" y="613" text-anchor="middle" font-weight="bold">5. สกัดหัวข้อทีละไฟล์</text>
   <text x="200" y="633" text-anchor="middle" font-size="12" fill="#444">extract_topics_local</text>
-  <rect x="60" y="666" width="280" height="58" rx="8" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="60" y="666" width="280" height="58" rx="8" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="200" y="686" text-anchor="middle" font-weight="bold">6. รวมหัวข้อข้ามไฟล์</text>
   <text x="200" y="703" text-anchor="middle" font-size="12" fill="#444">ลำดับ · พื้นฐาน · ทักษะย่อย · หน้าที่มา</text>
   <text x="200" y="718" text-anchor="middle" font-size="12" fill="#444">merge_topics</text>
-  <rect x="460" y="666" width="280" height="58" rx="8" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="460" y="666" width="280" height="58" rx="8" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="600" y="690" text-anchor="middle" font-weight="bold">7. จับคู่ข้อสอบเก่ากับหัวข้อ</text>
   <text x="600" y="710" text-anchor="middle" font-size="12" fill="#444">map_questions</text>
-  <rect x="220" y="750" width="360" height="46" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="220" y="750" width="360" height="46" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="400" y="770" text-anchor="middle" font-weight="bold">บันทึกผล และคำนวณดาวความสำคัญ</text>
   <text x="400" y="788" text-anchor="middle" font-size="12" fill="#444">สูตรในหัวข้อ 3.5.2</text>
 
-  <rect x="230" y="834" width="340" height="38" rx="12" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="230" y="834" width="340" height="38" rx="12" fill="#e3f3e5" stroke="#008a17" stroke-width="1.5"/>
   <text x="400" y="858" text-anchor="middle">ผู้เรียนตรวจและยืนยันขอบเขต (หัวข้อ 3.4)</text>
 
   <!-- arrows -->
@@ -92,11 +92,11 @@
 
   <!-- legend -->
   <g font-size="13">
-    <rect x="60" y="895" width="34" height="20" rx="8" fill="#fff" stroke="#333"/>
+    <rect x="60" y="895" width="34" height="20" rx="8" fill="#e3f3e5" stroke="#008a17"/>
     <text x="102" y="910">ผู้เรียน</text>
-    <rect x="200" y="895" width="34" height="20" fill="#fff" stroke="#333"/>
+    <rect x="200" y="895" width="34" height="20" fill="#e4effc" stroke="#257de0"/>
     <text x="242" y="910">โปรแกรม (ผลเหมือนเดิมทุกครั้ง)</text>
-    <rect x="490" y="895" width="34" height="20" rx="8" fill="#fff" stroke="#333" stroke-dasharray="5 3"/>
+    <rect x="490" y="895" width="34" height="20" rx="8" fill="#fdeadf" stroke="#f47230" stroke-dasharray="5 3"/>
     <text x="532" y="910">LLM (ชื่อ prompt ใต้กล่อง)</text>
   </g>
 </svg>

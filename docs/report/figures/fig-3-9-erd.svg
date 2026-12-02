@@ -2,7 +2,7 @@
   <!-- รูปที่ 3.9 แผนภาพความสัมพันธ์ของข้อมูลส่วนหลัก (ER diagram) · ร่าง 1 (Claude, 30 พ.ย. 2569) · จาก supabase/migrations 0001–0009 -->
   <rect width="990" height="620" fill="#fff"/>
   <rect x="20" y="20" width="200" height="124" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="20" y="20" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="20" y="20" width="200" height="26" fill="#ddf6ef" stroke="#333" stroke-width="1.5"/>
   <text x="120.0" y="38" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">materials</text>
   <text x="30" y="60" font-size="11" fill="#444">PK</text>
   <text x="82" y="60" font-family="Consolas, monospace" font-size="12">id</text>
@@ -12,7 +12,7 @@
   <text x="82" y="114" font-family="Consolas, monospace" font-size="12">relevance_weight</text>
   <text x="82" y="132" font-family="Consolas, monospace" font-size="12">status</text>
   <rect x="20" y="230" width="200" height="142" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="20" y="230" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="20" y="230" width="200" height="26" fill="#ddf6ef" stroke="#333" stroke-width="1.5"/>
   <text x="120.0" y="248" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">past_exam_questions</text>
   <text x="30" y="270" font-size="11" fill="#444">PK</text>
   <text x="82" y="270" font-family="Consolas, monospace" font-size="12">id</text>
@@ -25,7 +25,7 @@
   <text x="82" y="342" font-family="Consolas, monospace" font-size="12">q_no</text>
   <text x="82" y="360" font-family="Consolas, monospace" font-size="12">text</text>
   <rect x="270" y="20" width="200" height="124" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="270" y="20" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="270" y="20" width="200" height="26" fill="#ddf6ef" stroke="#333" stroke-width="1.5"/>
   <text x="370.0" y="38" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">exam_preps</text>
   <text x="280" y="60" font-size="11" fill="#444">PK</text>
   <text x="332" y="60" font-family="Consolas, monospace" font-size="12">id</text>
@@ -35,7 +35,7 @@
   <text x="332" y="114" font-family="Consolas, monospace" font-size="12">daily_minutes</text>
   <text x="332" y="132" font-family="Consolas, monospace" font-size="12">title</text>
   <rect x="270" y="230" width="200" height="142" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="270" y="230" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="270" y="230" width="200" height="26" fill="#fdf0cc" stroke="#333" stroke-width="1.5"/>
   <text x="370.0" y="248" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">topics</text>
   <text x="280" y="270" font-size="11" fill="#444">PK</text>
   <text x="332" y="270" font-family="Consolas, monospace" font-size="12">id</text>
@@ -46,7 +46,7 @@
   <text x="332" y="342" font-family="Consolas, monospace" font-size="12">importance</text>
   <text x="332" y="360" font-family="Consolas, monospace" font-size="12">signal_r</text>
   <rect x="270" y="430" width="200" height="106" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="270" y="430" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="270" y="430" width="200" height="26" fill="#fdf0cc" stroke="#333" stroke-width="1.5"/>
   <text x="370.0" y="448" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">topic_skills</text>
   <text x="280" y="470" font-size="11" fill="#444">PK</text>
   <text x="332" y="470" font-family="Consolas, monospace" font-size="12">id</text>
@@ -55,7 +55,7 @@
   <text x="332" y="506" font-family="Consolas, monospace" font-size="12">name</text>
   <text x="332" y="524" font-family="Consolas, monospace" font-size="12">exam_freq</text>
   <rect x="520" y="20" width="200" height="124" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="520" y="20" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="520" y="20" width="200" height="26" fill="#e4effc" stroke="#333" stroke-width="1.5"/>
   <text x="620.0" y="38" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">tutor_sessions</text>
   <text x="530" y="60" font-size="11" fill="#444">PK</text>
   <text x="582" y="60" font-family="Consolas, monospace" font-size="12">id</text>
@@ -66,7 +66,7 @@
   <text x="582" y="114" font-family="Consolas, monospace" font-size="12">started_at</text>
   <text x="582" y="132" font-family="Consolas, monospace" font-size="12">ended_at</text>
   <rect x="520" y="230" width="200" height="142" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="520" y="230" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="520" y="230" width="200" height="26" fill="#e4effc" stroke="#333" stroke-width="1.5"/>
   <text x="620.0" y="248" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">problems</text>
   <text x="530" y="270" font-size="11" fill="#444">PK</text>
   <text x="582" y="270" font-family="Consolas, monospace" font-size="12">id</text>
@@ -78,7 +78,7 @@
   <text x="582" y="342" font-family="Consolas, monospace" font-size="12">answer_format</text>
   <text x="582" y="360" font-family="Consolas, monospace" font-size="12">difficulty</text>
   <rect x="520" y="430" width="200" height="142" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="520" y="430" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="520" y="430" width="200" height="26" fill="#e4effc" stroke="#333" stroke-width="1.5"/>
   <text x="620.0" y="448" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">topic_progress</text>
   <text x="530" y="470" font-size="11" fill="#444">PK, FK</text>
   <text x="582" y="470" font-family="Consolas, monospace" font-size="12">user_id</text>
@@ -89,7 +89,7 @@
   <text x="582" y="542" font-family="Consolas, monospace" font-size="12">d_max</text>
   <text x="582" y="560" font-family="Consolas, monospace" font-size="12">next_review_at</text>
   <rect x="770" y="20" width="200" height="106" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="770" y="20" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="770" y="20" width="200" height="26" fill="#e4effc" stroke="#333" stroke-width="1.5"/>
   <text x="870.0" y="38" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">messages</text>
   <text x="780" y="60" font-size="11" fill="#444">PK</text>
   <text x="832" y="60" font-family="Consolas, monospace" font-size="12">id</text>
@@ -98,7 +98,7 @@
   <text x="832" y="96" font-family="Consolas, monospace" font-size="12">role</text>
   <text x="832" y="114" font-family="Consolas, monospace" font-size="12">content</text>
   <rect x="770" y="230" width="200" height="142" fill="#fff" stroke="#333" stroke-width="1.5"/>
-  <rect x="770" y="230" width="200" height="26" fill="#e9e9e9" stroke="#333" stroke-width="1.5"/>
+  <rect x="770" y="230" width="200" height="26" fill="#e4effc" stroke="#333" stroke-width="1.5"/>
   <text x="870.0" y="248" text-anchor="middle" font-weight="bold" font-family="Consolas, monospace" font-size="13">attempts</text>
   <text x="780" y="270" font-size="11" fill="#444">PK</text>
   <text x="832" y="270" font-family="Consolas, monospace" font-size="12">id</text>
@@ -145,5 +145,11 @@
   <g font-size="12" fill="#333">
     <text x="20" y="590">ทุกตารางมีคอลัมน์ tenant_id ที่อ้างถึงตาราง tenants และเปิด Row-Level Security (ไม่ได้ลากเส้นเพื่อให้อ่านง่าย)</text>
     <text x="20" y="608">PK = primary key · FK = foreign key · 1 และ N = ความสัมพันธ์แบบหนึ่งต่อหลาย · แสดงเฉพาะคอลัมน์สำคัญ</text>
+  </g>
+  <g font-size="12" fill="#333">
+    <text x="20" y="430" font-weight="bold">กลุ่มของตาราง</text>
+    <rect x="20" y="444" width="26" height="14" fill="#ddf6ef" stroke="#333"/><text x="54" y="456">การเตรียมสอบและเอกสาร</text>
+    <rect x="20" y="468" width="26" height="14" fill="#fdf0cc" stroke="#333"/><text x="54" y="480">ขอบเขตการสอบ</text>
+    <rect x="20" y="492" width="26" height="14" fill="#e4effc" stroke="#333"/><text x="54" y="504">การติวและความก้าวหน้า</text>
   </g>
 </svg>

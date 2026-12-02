@@ -8,47 +8,47 @@
   <rect width="800" height="1240" fill="#fff"/>
 
   <!-- lanes -->
-  <rect x="10" y="10" width="260" height="1180" fill="#fafafa" stroke="#999"/>
-  <rect x="270" y="10" width="260" height="1180" fill="#f0f0f0" stroke="#999"/>
-  <rect x="530" y="10" width="260" height="1180" fill="#fafafa" stroke="#999"/>
+  <rect x="10" y="10" width="260" height="1180" fill="#f4faf5" stroke="#999"/>
+  <rect x="270" y="10" width="260" height="1180" fill="#f2f7fd" stroke="#999"/>
+  <rect x="530" y="10" width="260" height="1180" fill="#fef7f2" stroke="#999"/>
   <rect x="10" y="10" width="780" height="44" fill="#ddd" stroke="#999"/>
   <text x="140" y="38" text-anchor="middle" font-size="18" font-weight="bold">ผู้เรียน</text>
   <text x="400" y="38" text-anchor="middle" font-size="18" font-weight="bold">โปรแกรม</text>
   <text x="660" y="38" text-anchor="middle" font-size="18" font-weight="bold">LLM</text>
 
   <!-- 1 user -->
-  <rect x="30" y="70" width="220" height="56" rx="8" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="30" y="70" width="220" height="56" rx="8" fill="#e3f3e5" stroke="#008a17" stroke-width="1.5"/>
   <text x="140" y="103" text-anchor="middle">1  ส่งรูปคำตอบ</text>
 
   <!-- 2 program -->
-  <rect x="290" y="150" width="220" height="64" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="290" y="150" width="220" height="64" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="400" y="176" text-anchor="middle">2  ตรวจว่ารูปเป็นของห้องนี้</text>
   <text x="400" y="198" text-anchor="middle">และขนาดไม่เกินที่กำหนด</text>
 
   <!-- 3 LLM -->
-  <rect x="550" y="238" width="220" height="70" rx="14" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="550" y="238" width="220" height="70" rx="14" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="660" y="264" text-anchor="middle">3  อ่านคำตอบจากรูป</text>
   <text x="660" y="284" text-anchor="middle">ทีละบรรทัด</text>
   <text x="660" y="302" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#555">extract_answer</text>
 
   <!-- 4 user -->
-  <rect x="30" y="332" width="220" height="64" rx="8" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="30" y="332" width="220" height="64" rx="8" fill="#e3f3e5" stroke="#008a17" stroke-width="1.5"/>
   <text x="140" y="358" text-anchor="middle">4  ตรวจ แก้ และยืนยัน</text>
   <text x="140" y="380" text-anchor="middle">ข้อความที่ระบบอ่านได้</text>
 
   <!-- 5 program -->
-  <rect x="290" y="420" width="220" height="56" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="290" y="420" width="220" height="56" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="400" y="443" text-anchor="middle">5  ตรวจทีละบรรทัด</text>
   <text x="400" y="463" text-anchor="middle" font-size="11">ตามรูปแบบคำตอบ (คณิตศาสตร์: SymPy)</text>
 
   <!-- 6 LLM -->
-  <rect x="550" y="500" width="220" height="70" rx="14" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="550" y="500" width="220" height="70" rx="14" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="660" y="526" text-anchor="middle">6  จำแนกประเภทความผิด</text>
   <text x="660" y="546" text-anchor="middle">และบรรทัดแรกที่ผิด</text>
   <text x="660" y="564" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#555">check_answer</text>
 
   <!-- 7 program -->
-  <rect x="290" y="594" width="220" height="132" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="290" y="594" width="220" height="132" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="400" y="620" text-anchor="middle">7  รวมผลเป็นผลตรวจ</text>
   <text x="400" y="642" text-anchor="middle">บันทึกการตอบ</text>
   <text x="400" y="664" text-anchor="middle">และปรับความเข้าใจด้วย BKT</text>
@@ -56,28 +56,28 @@
   <text x="400" y="708" text-anchor="middle" font-size="13" fill="#555">(stage machine)</text>
 
   <!-- 8 LLM -->
-  <rect x="550" y="750" width="220" height="70" rx="14" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="550" y="750" width="220" height="70" rx="14" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="660" y="776" text-anchor="middle">8  อธิบายและแสดงวิธีทำ</text>
   <text x="660" y="796" text-anchor="middle">หรือชมเมื่อตอบถูก (streaming)</text>
   <text x="660" y="814" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#555">explain_check</text>
 
   <!-- 9 program -->
-  <rect x="290" y="846" width="220" height="96" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="290" y="846" width="220" height="96" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="400" y="872" text-anchor="middle">9  กำหนดโจทย์ถัดไป</text>
   <text x="400" y="896" text-anchor="middle">ผิด: ทักษะเดิม (Verify)</text>
   <text x="400" y="920" text-anchor="middle">ถูกเอง: ยากขึ้นหรือทักษะถัดไป</text>
 
   <!-- 9b LLM -->
-  <rect x="550" y="966" width="220" height="56" rx="14" fill="#fff" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="550" y="966" width="220" height="56" rx="14" fill="#fdeadf" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="660" y="992" text-anchor="middle">สร้างโจทย์และเฉลย</text>
   <text x="660" y="1012" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#555">generate_problem</text>
 
   <!-- 9c program -->
-  <rect x="290" y="1046" width="220" height="56" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="290" y="1046" width="220" height="56" fill="#e4effc" stroke="#257de0" stroke-width="1.5"/>
   <text x="400" y="1079" text-anchor="middle">ตรวจเฉลยก่อนส่งให้ผู้เรียน</text>
 
   <!-- end user -->
-  <rect x="30" y="1122" width="220" height="50" rx="8" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <rect x="30" y="1122" width="220" height="50" rx="8" fill="#e3f3e5" stroke="#008a17" stroke-width="1.5"/>
   <text x="140" y="1145" text-anchor="middle">ได้โจทย์ข้อถัดไป</text>
   <text x="140" y="1164" text-anchor="middle" font-size="13" fill="#555">(กลับไปขั้น 1 จนทำได้เอง)</text>
 
@@ -98,11 +98,11 @@
 
   <!-- legend -->
   <g font-size="13">
-    <rect x="30" y="1208" width="34" height="20" rx="5" fill="#fff" stroke="#333"/>
+    <rect x="30" y="1208" width="34" height="20" rx="5" fill="#e3f3e5" stroke="#008a17"/>
     <text x="72" y="1223">ผู้เรียน</text>
-    <rect x="200" y="1208" width="34" height="20" fill="#fff" stroke="#333"/>
+    <rect x="200" y="1208" width="34" height="20" fill="#e4effc" stroke="#257de0"/>
     <text x="242" y="1223">โปรแกรม (ผลเหมือนเดิมทุกครั้ง)</text>
-    <rect x="490" y="1208" width="34" height="20" rx="8" fill="#fff" stroke="#333" stroke-dasharray="5 3"/>
+    <rect x="490" y="1208" width="34" height="20" rx="8" fill="#fdeadf" stroke="#f47230" stroke-dasharray="5 3"/>
     <text x="532" y="1223">LLM (ชื่อ prompt ใต้กล่อง)</text>
   </g>
 </svg>

@@ -10,13 +10,13 @@
   <circle cx="40" cy="200" r="7" fill="#333"/>
 
   <g fill="#fff" stroke="#333" stroke-width="1.5">
-    <rect x="90" y="180" width="140" height="40" rx="12"/>
-    <rect x="340" y="180" width="140" height="40" rx="12"/>
-    <rect x="580" y="330" width="140" height="50" rx="12"/>
-    <rect x="580" y="60" width="140" height="40" rx="12" stroke-width="2.5"/>
-    <rect x="580" y="428" width="140" height="50" rx="12"/>
-    <rect x="90" y="60" width="140" height="40" rx="12" stroke-dasharray="6 4"/>
-    <rect x="340" y="330" width="140" height="50" rx="12" stroke-dasharray="6 4"/>
+    <rect x="90" y="180" width="140" height="40" rx="12" fill="#e4effc" stroke="#257de0"/>
+    <rect x="340" y="180" width="140" height="40" rx="12" fill="#e4effc" stroke="#257de0"/>
+    <rect x="580" y="330" width="140" height="50" rx="12" fill="#fdeadf" stroke="#f47230"/>
+    <rect x="580" y="60" width="140" height="40" rx="12" stroke-width="2.5" fill="#e3f3e5" stroke="#008a17"/>
+    <rect x="580" y="428" width="140" height="50" rx="12" fill="#eeeeee" stroke="#6b6b6b"/>
+    <rect x="90" y="60" width="140" height="40" rx="12" stroke-dasharray="6 4" fill="#fdeadf" stroke="#f47230"/>
+    <rect x="340" y="330" width="140" height="50" rx="12" stroke-dasharray="6 4" fill="#fdeadf" stroke="#f47230"/>
   </g>
   <text x="160" y="205" text-anchor="middle" font-weight="bold">Probe</text>
   <text x="410" y="205" text-anchor="middle" font-weight="bold">Practice</text>
