@@ -24,7 +24,12 @@ from app.ai.gateway import Gateway
 from app.auth import AuthContext
 from app.db.errors import DbUnavailableError
 from app.db.room import RoomRepository, SessionRecord
-from app.db.room_problems import ProblemRecord, ProblemRepository, ProgressFacts
+from app.db.room_problems import (
+    ProblemRecord,
+    ProblemRepository,
+    ProgressChangedError,
+    ProgressFacts,
+)
 from app.domain.bkt import record_attempt
 from app.domain.checker import CheckResult
 from app.domain.room import text_latex_of
@@ -180,13 +185,29 @@ class DbRoomState:
     async def _record_progress(
         self, pending: PendingProblem, is_correct: bool, independent: bool
     ) -> None:
+        """One BKT step from the row as read. A rating saved after the read makes the write fail
+        (0015 · self-rating-stars.md §2.2): read again and take the step from the new rating,
+        once; a second change gives up, like any other failed write (logged)."""
+        for _ in range(2):
+            try:
+                await self._progress_step(pending, is_correct, independent)
+                return
+            except ProgressChangedError:
+                continue
+        log.warning(
+            "room state: topic progress changed twice during a write (request_id=%s, "
+            "session_id=%s)",
+            get_request_id(),
+            self._session.id,
+        )
+
+    async def _progress_step(
+        self, pending: PendingProblem, is_correct: bool, independent: bool
+    ) -> None:
         cfg = get_settings().learning
         topic_id = UUID(str(pending.topic_id))
         prep_id = self._session.exam_prep_id
         failed = object()  # a read that failed: no write from a wrong start (§2.3 item 2)
-        # The time of the read, not of the write: a self-rating saved in between stays newer than
-        # last_seen_at, so it is still pending for the next attempt (self-rating-stars.md §2.2).
-        seen_at = datetime.now(UTC)
         # Two reads at once: they run before the tutor speaks (self-review PR #135).
         row, topics = await asyncio.gather(
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
@@ -212,7 +233,13 @@ class DbRoomState:
             "attempts_n": after.attempts,
             "correct_n": correct_n + is_correct,
             "d_max": after.d_max,
-            "last_seen_at": seen_at,
+            # the database sets it to its own now() (0015); sent for the fakes of the tests
+            "last_seen_at": datetime.now(UTC),
+            # what this step was computed from: a newer rating refuses the write (0015). The
+            # rating goes with its time: an upsert checks the row it would insert (0012's
+            # "rating and time together") before it finds the conflict.
+            "self_rating": facts.self_rating if facts else None,
+            "self_rated_at": facts.self_rated_at if facts else None,
         }
         await self._db(
             "save topic progress", lambda: self._problems.save_topic_progress(**fields), None
