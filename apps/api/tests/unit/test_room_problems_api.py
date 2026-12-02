@@ -234,7 +234,7 @@ def test_TM02_AM13_open_session_gets_the_focus_and_the_problem_without_its_answe
     parse_sse(signed_in.post(OPEN).text)
 
     [greeting] = requests(fake, "open_session")
-    assert block(greeting, "focus") == "ลิมิต · 3 ดาว · ยังไม่เริ่ม"
+    assert block(greeting, "focus") == "ลิมิต · ความสำคัญ 3/3 · ยังไม่เริ่ม"
     assert r"\lim" in block(greeting, "problem")
     assert "= x+2" not in greeting.prompt  # no solution step
     assert "= 4" not in greeting.prompt  # no answer

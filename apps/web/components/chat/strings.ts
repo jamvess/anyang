@@ -45,6 +45,8 @@ export const roomStrings = {
   progressPassedLabel: "ผ่านแล้ว",
   progressReadinessLabel: "ความพร้อม",
   progressExplain: "ความพร้อม = สัดส่วนของเนื้อหาข้อสอบที่คาดว่าทำได้ ไม่ใช่คะแนนสอบ",
+  progressSelfReadinessLabel: "ความพร้อมที่คุณประเมิน",
+  progressSelfExplain: "ความพร้อมที่คุณประเมินมาจากดาวที่คุณให้เอง ส่วนความพร้อมมาจากการทำโจทย์",
   progressMore: (n: number) => `อีก ${n} หัวข้อ`,
   levels: { not_started: "ยังไม่เริ่ม", weak: "อ่อน", developing: "กำลังดี", passed: "ผ่าน" } as Record<string, string>,
   levelUnknown: "—",
