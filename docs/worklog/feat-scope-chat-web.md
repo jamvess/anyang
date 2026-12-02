@@ -5,7 +5,7 @@
 | Owner | May |
 | Branch | `feat/scope-chat-web` |
 | Checklist item | หน้า scope: แก้ผ่านแชทแล้วรายการอัปเดตทันที + change log (SM-06, SM-07, SM-08) |
-| Status | in progress · 2026-12-02 |
+| Status | paused · 2026-12-02 |
 
 ## Plan
 
@@ -33,7 +33,16 @@
 
 ## Next step
 
-รอ #188 merge + Junior `db push` → ลองของจริง (ขั้น 6 ที่เหลือ) → `/work-done` · PR นี้ merge หลัง #185
+เช็คว่า #188 merge แล้วและ Junior `db push` migration ของ #188 (0013, 0017) แล้ว → `git merge origin/main` → `cd apps/web; pnpm gen:api` (API ของ main) → ลองของจริงในเบราว์เซอร์ (หน้า scope → ขอแก้ก่อน → พิมพ์ "การจัดกลุ่มอาจารย์เน้นมาก" → ป้ายเปลี่ยนทันที → แก้เสร็จแล้ว → S14 มีค่าก่อน → หลัง) → ติ๊กขั้น 6 → `/work-done` (self-review ทำแล้ว ดูหัวข้อ Self-review) · merge หลัง #185
+
+## Done today (2026-12-02)
+
+- merge #185 (+ #187) เข้า branch นี้ (May เลือก) · PR นี้ merge หลัง #185
+- spec `specs/features/scope/scope-chat-web.md` (May ตัดสิน §10 ข้อ 1–3) + `scope-review.md` ชี้มาที่ spec ใหม่
+- tests 53 ตัว (ScopeEditChat, ScopePatch, ScopeChanges) · May review · แก้ test ที่ review แล้ว 2 จุด (May ok)
+- S13 (`ScopeChat.tsx`, โหมดแก้ใน `ScopeReview.tsx`) · S14 (`ScopeChanges.tsx`, route `/preps/[id]/scope/changes`)
+- ลองกับ stub ในเบราว์เซอร์ผ่าน (May) · self-review แก้ 8 ข้อ (`ScopeChatReviewFixes.test.tsx`)
+- web: lint 0 error · typecheck · test 619 · build ผ่าน
 
 ## Self-review (ทำก่อน /work-done · 2 ธ.ค.)
 
@@ -41,9 +50,13 @@
 
 ## Waiting on
 
-- Junior: #188 (`POST /scope/chat`, `GET /scope/changes` ของจริง) merge เข้า main ก่อนลองของจริงในขั้น 6
+- Junior: merge #188 + `db push` migration ของ #188 · merge #185 เข้า main (PR นี้ต้อง merge ทีหลัง)
+- Junior: แจ้งว่า May ok ถ้อยคำข้อความถามใหม่ #188 §2.2a
 
 ## Notes for next time
+
+- stub บน main ส่ง patch ของ topic_id ที่ไม่มีใน prep จริง และ `before`/`after` key `stars` → กับ stub ป้ายไม่เปลี่ยน, S14 ขึ้น "เปลี่ยนแล้ว" (ปกติ)
+- ใน test: อย่าเรียก `findByRole` ข้างใน `act(...)` (ค้างจน timeout) · request ออกหลังอ่าน token จึงต้อง `settle()` ก่อนปล่อยคำตอบที่ค้างไว้
 
 - `scope_patch.changes.stars` บน wire ยังหมายถึง importance (แสดงเป็นป้าย ImportanceTag ไม่ใช่ดาว)
 - ไม่มี endpoint อ่านประวัติแชท: รีเฟรชแล้วแชทว่าง
