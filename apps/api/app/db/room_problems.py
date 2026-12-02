@@ -14,6 +14,7 @@ from typing import Annotated, Any, Protocol
 from uuid import UUID
 
 from fastapi import Depends
+from postgrest.exceptions import APIError
 from postgrest.types import CountMethod
 from supabase import Client
 
@@ -33,6 +34,14 @@ __all__ = [
 ]
 
 
+_RATED_AFTER_READ = "PT409"  # 0016 (0015 used 40001, which PostgREST retries): rated after the read
+
+
+class ProgressChangedError(Exception):
+    """A practice write was refused because the learner rated the topic after the room read
+    `topic_progress` (0015 · self-rating-stars.md §2.2): read again, take the step again."""
+
+
 @dataclass(frozen=True)
 class ProgressFacts:
     """The user's `topic_progress` row of a topic (`d_max` since migration 0007 ·
@@ -44,6 +53,11 @@ class ProgressFacts:
     level: str
     d_max: int = 0
     correct_n: int = 0
+    # self-rating-stars.md §5 (migration 0012) · last_seen_at = the last counted attempt
+    self_rating: int | None = None
+    self_rated_at: datetime | None = None
+    self_checked_at: datetime | None = None
+    last_seen_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -86,7 +100,9 @@ class ProblemRepository(Protocol):
         ...
 
     def save_topic_progress(self, **fields: Any) -> None:
-        """Upsert the user's row by (user_id, topic_id) with these columns (§2.3 item 1)."""
+        """Upsert the user's row by (user_id, topic_id) with these columns (§2.3 item 1).
+        ``self_rated_at`` is the value the caller read: if it changed since, the write raises
+        `ProgressChangedError` (0015)."""
         ...
 
     def attempts_since(self, since: datetime) -> list[AttemptFacts]:
@@ -163,7 +179,14 @@ def _problem(row: dict[str, Any]) -> ProblemRecord:
     )
 
 
-_PROGRESS_COLUMNS = "topic_id,mastery,attempts_n,correct_n,level,d_max"
+_PROGRESS_COLUMNS = (
+    "topic_id,mastery,attempts_n,correct_n,level,d_max,"
+    "self_rating,self_rated_at,self_checked_at,last_seen_at"  # 0012 · self-rating-stars.md §2.2
+)
+
+
+def _time(value: Any) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
 
 
 def _progress(row: dict[str, Any]) -> ProgressFacts:
@@ -174,6 +197,10 @@ def _progress(row: dict[str, Any]) -> ProgressFacts:
         level=row["level"],
         d_max=int(row.get("d_max") or 0),
         correct_n=int(row.get("correct_n") or 0),
+        self_rating=row.get("self_rating"),
+        self_rated_at=_time(row.get("self_rated_at")),
+        self_checked_at=_time(row.get("self_checked_at")),
+        last_seen_at=_time(row.get("last_seen_at")),
     )
 
 
@@ -259,15 +286,15 @@ class SupabaseProblemRepository:
         return self._run("topic progress row", lambda: _progress(rows[0]) if rows else None)
 
     def save_topic_progress(self, **fields: Any) -> None:
-        self._run(
-            "save topic progress",
-            lambda: (
-                self._db()
-                .table("topic_progress")
-                .upsert({k: _json(v) for k, v in fields.items()}, on_conflict="user_id,topic_id")
-                .execute()
-            ),
-        )
+        row = {k: _json(v) for k, v in fields.items()}
+        try:
+            self._db().table("topic_progress").upsert(row, on_conflict="user_id,topic_id").execute()
+        except APIError as error:
+            if error.code == _RATED_AFTER_READ:
+                raise ProgressChangedError from error
+            raise unavailable("save topic progress", error) from error
+        except Exception as error:
+            raise unavailable("save topic progress", error) from error
 
     def list_skills(self, topic_id: UUID) -> list[SkillFacts]:
         rows = self._run(

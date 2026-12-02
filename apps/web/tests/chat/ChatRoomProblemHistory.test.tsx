@@ -20,7 +20,7 @@ const PROGRESS_CARD = {
   passed: 0,
   total: 1,
   readiness: 0,
-  topics: [{ id: "t1", name: "ผลต่างกำลังสอง", stars: 3, level: "not_started", review_due: false, origin: "doc" }],
+  topics: [{ id: "t1", name: "ผลต่างกำลังสอง", mastery_stars: 1, importance: 3, level: "not_started", review_due: false, origin: "doc" }],
 };
 const OCR: SSEEvent = { event: "ocr_preview", data: { lines: [{ latex: "x^2-49", confidence: 0.9 }] } };
 

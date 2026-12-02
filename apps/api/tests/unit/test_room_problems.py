@@ -73,10 +73,10 @@ def test_TM01_no_topic_with_a_star_chooses_none():
     assert choose_topic([], {}, {}, P_INIT) is None
 
 
-def test_TM02_the_reason_is_name_stars_and_level():
+def test_TM02_the_reason_is_name_importance_and_level():
     # AC-3
-    assert focus_text(topic("ลิมิต", 3, 1), "not_started") == "ลิมิต · 3 ดาว · ยังไม่เริ่ม"
-    assert focus_text(topic("อนุพันธ์", 2, 2), "weak") == "อนุพันธ์ · 2 ดาว · อ่อน"
+    assert focus_text(topic("ลิมิต", 3, 1), "not_started") == "ลิมิต · ความสำคัญ 3/3 · ยังไม่เริ่ม"
+    assert focus_text(topic("อนุพันธ์", 2, 2), "weak") == "อนุพันธ์ · ความสำคัญ 2/3 · อ่อน"
 
 
 @pytest.mark.parametrize(
