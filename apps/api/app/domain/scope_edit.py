@@ -37,6 +37,7 @@ RefusalReason = Literal[
     "name_too_long",
     "empty_name",
     "invalid",
+    "scope_changed",
 ]
 
 # §2.2a · user-facing text (Thai); the wording is May's to decide. {name} comes from the DB.
@@ -49,6 +50,8 @@ _RETRY_BY_REASON: dict[str, str] = {
     ),
     "duplicate_name": 'มีหัวข้อชื่อ "{name}" อยู่แล้ว ใช้ชื่ออื่นได้ไหม',
     "name_too_long": "ชื่อหัวข้อยาวไป ขอสั้นลงหน่อยได้ไหม",
+    # §2.5a: the scope changed in the database while A8 was thinking
+    "scope_changed": "ขอบเขตเพิ่งเปลี่ยนระหว่างที่คิดอยู่ ช่วยพิมพ์อีกครั้งได้ไหม",
 }
 _USER_REASON = "คุณบอกว่า{reason}"  # §10 item 9
 _USER_NO_REASON = "คุณปรับเอง"
@@ -112,6 +115,9 @@ class EditPlan:
     skills: tuple[EditSkill, ...]
     changes: tuple[Change, ...]
     recompute: bool  # importance of the whole prep must be computed again (§2.3 item 8)
+    # §2.5a: the state the plan was made from; apply_scope_edit refuses if the DB moved since
+    read_topics: tuple[EditTopic, ...] = ()
+    read_skills: tuple[EditSkill, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -159,6 +165,8 @@ class _Editor:
         new_id: Callable[[], UUID],
     ) -> None:
         self.order = [t.id for t in sorted(topics, key=lambda t: t.order)]
+        self.read_topics = tuple(topics)
+        self.read_skills = tuple(skills)
         self.topics = {t.id: t for t in topics}
         self.skills = {s.id: s for s in skills}
         self.keys = keys
@@ -350,7 +358,14 @@ class _Editor:
             replace(self.topics[topic_id], order=n)
             for n, topic_id in enumerate(self.order, start=1)
         )
-        return EditPlan(topics, tuple(self.skills.values()), tuple(self.changes), self.recompute)
+        return EditPlan(
+            topics,
+            tuple(self.skills.values()),
+            tuple(self.changes),
+            self.recompute,
+            self.read_topics,
+            self.read_skills,
+        )
 
 
 def plan_edit(
@@ -395,8 +410,9 @@ def with_importance(
     plan: EditPlan, results: Sequence[TopicImportance], before: Sequence[EditTopic]
 ) -> EditPlan:
     """Write the computed importance into ``plan``. A topic keeps its reason while its importance
-    stays (so its card does not change for nothing); a topic the user did not edit whose
-    importance moved gets a `system` row (§10 item 11)."""
+    stays where it was before the message (so its card does not change for nothing; §2.3 item 8:
+    an excluded topic was already set to 0 by the edit, yet it gets the excluded reason); a topic
+    the user did not edit whose importance moved gets a `system` row (§10 item 11)."""
     by_id = {UUID(r.topic_id): r for r in results}
     old = {t.id: t.importance for t in before}
     edited = {c.topic_id for c in plan.changes if c.op != "rename" and c.op not in SKILL_OPS}
@@ -405,8 +421,9 @@ def with_importance(
     system: list[Change] = []
     for topic in plan.topics:
         result = by_id[topic.id]
-        moved = result.importance != topic.importance
-        reason = result.reason if moved or topic.importance is None else topic.importance_reason
+        was = old.get(topic.id)
+        moved = result.importance != was
+        reason = result.reason if moved or was is None else topic.importance_reason
         topics.append(
             replace(
                 topic,
@@ -415,7 +432,6 @@ def with_importance(
                 signal_r=result.signal_r,
             )
         )
-        was = old.get(topic.id)
         if topic.id not in edited and was is not None and result.importance != was:
             system.append(
                 Change(

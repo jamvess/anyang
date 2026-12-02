@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from app.ai.gateway import Gateway
 from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError
-from app.db.scope_edit import ChangeRow, EditFacts, ScopeEditRepository
+from app.db.scope_edit import ChangeRow, EditFacts, ScopeConflictError, ScopeEditRepository
 from app.domain.scope_edit import (
     Action,
     EditPlan,
@@ -114,6 +114,7 @@ async def chat_events(
     if isinstance(plan, Refusal):
         said = retry_message(plan)  # never the model's reply (AC-12b)
     else:
+        said = result.reply
         if plan.changes:
             try:
                 await run_in_threadpool(repo.apply, prep_id, plan)
@@ -121,12 +122,15 @@ async def chat_events(
                 yield "error", DB_UNAVAILABLE
                 yield "done", DoneEvent()
                 return
-            for topic_id, changes in patches(facts.topics, plan.topics):
-                yield (
-                    "scope_patch",
-                    ScopePatchEvent(topic_id=topic_id, changes=ScopePatchChanges(**changes)),
-                )
-        said = result.reply
+            except ScopeConflictError:
+                # §2.5a item 4: the scope moved while A8 thought · nothing written, no AI reply
+                said = retry_message(Refusal("scope_changed"))
+            else:
+                for topic_id, changes in patches(facts.topics, plan.topics):
+                    yield (
+                        "scope_patch",
+                        ScopePatchEvent(topic_id=topic_id, changes=ScopePatchChanges(**changes)),
+                    )
 
     yield "token", TokenEvent(speaker="tutor", text=said)
     try:

@@ -3,22 +3,34 @@
 
 The routers depend on the `ScopeEditRepository` protocol through `get_scope_edit_repository`, so
 unit tests swap in a fake. An edit is written all at once by `public.apply_scope_edit`
-(security invoker). Any failure to reach or use the database becomes `DbUnavailableError`.
+(security invoker). It refuses with PT409 when the scope moved since it was read (§2.5a ·
+0017), which becomes `ScopeConflictError`. Any other failure to reach or use the database becomes
+`DbUnavailableError`.
 """
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from typing import Annotated, Any, Protocol
 from uuid import UUID
 
 from fastapi import Depends
+from postgrest.exceptions import APIError
 from supabase import Client
 
 from app.auth import AuthContext, get_auth, get_user_db
 from app.db.errors import unavailable
 from app.domain.scope_edit import EditPlan, EditSkill, EditTopic
 from app.domain.stars import ExamIn
+
+# apply_scope_edit (0017) refuses a write planned from an old state with this code
+CONFLICT_CODE = "PT409"
+
+
+class ScopeConflictError(Exception):
+    """The scope changed since it was read (§2.5a): nothing was written. Not an outage, so the
+    room answers with a retry message instead of an error event."""
+
 
 _TOPIC_COLUMNS = (
     "id,name,order_index,importance,importance_source,importance_reason,status,origin,"
@@ -88,8 +100,31 @@ def _topic(row: dict[str, Any]) -> EditTopic:
     )
 
 
+def _read_state(plan: EditPlan) -> dict[str, Any] | None:
+    """§2.5a item 1: what the plan was made from, or None for a plan built without a read."""
+    if not plan.read_topics:
+        return None
+    return {
+        "topics": [
+            {
+                "id": str(t.id),
+                "name": t.name,
+                "order_index": t.order,
+                "importance": t.importance,
+                "importance_reason": t.importance_reason,
+                "importance_source": t.importance_source,
+                "status": t.status,
+                "prereq_ids": [str(p) for p in t.prereq_ids],
+            }
+            for t in plan.read_topics
+        ],
+        "skills": [{"id": str(s.id), "excluded": s.excluded} for s in plan.read_skills],
+    }
+
+
 def plan_rows(plan: EditPlan) -> dict[str, Any]:
-    """The arguments of apply_scope_edit (0013), besides the prep."""
+    """The arguments of apply_scope_edit (0017), besides the prep."""
+    new = {c.topic_id for c in plan.changes if c.op == "add_topic"}
     return {
         "p_topics": [
             {
@@ -103,6 +138,7 @@ def plan_rows(plan: EditPlan) -> dict[str, Any]:
                 "status": t.status,
                 "origin": t.origin,
                 "prereq_ids": [str(p) for p in t.prereq_ids],
+                "is_new": t.id in new,  # only add_topic inserts (§2.5a item 3)
             }
             for t in plan.topics
         ],
@@ -118,6 +154,7 @@ def plan_rows(plan: EditPlan) -> dict[str, Any]:
             }
             for c in plan.changes
         ],
+        "p_expected": _read_state(plan),
     }
 
 
@@ -243,6 +280,7 @@ class SupabaseScopeEditRepository:
                 .select("role,content")
                 .eq("exam_prep_id", str(prep_id))
                 .order("created_at", desc=True)
+                .order("seq", desc=True)
                 .limit(2 * turns)
                 .execute()
                 .data
@@ -253,11 +291,18 @@ class SupabaseScopeEditRepository:
 
     def apply(self, prep_id: UUID, plan: EditPlan) -> None:
         args = {"p_exam_prep_id": str(prep_id), **plan_rows(plan)}
-        self._run("apply", lambda: self._db().rpc("apply_scope_edit", args).execute())
+
+        try:
+            self._db().rpc("apply_scope_edit", args).execute()
+        except APIError as error:
+            if error.code == CONFLICT_CODE:
+                raise ScopeConflictError(str(error.message)) from error
+            raise unavailable("scope edit apply", error) from error
+        except Exception as error:  # network, client that cannot be built
+            raise unavailable("scope edit apply", error) from error
 
     def add_messages(self, prep_id: UUID, messages: list[tuple[str, str]]) -> None:
-        # One insert gives every row the same now(): explicit, increasing times keep the order.
-        start = datetime.now(UTC)
+        # The database sets created_at (0017 · §2.4); seq keeps the order inside one insert.
         rows = [
             {
                 "tenant_id": str(self._auth.tenant_id),
@@ -265,9 +310,8 @@ class SupabaseScopeEditRepository:
                 "exam_prep_id": str(prep_id),
                 "role": role,
                 "content": content,
-                "created_at": (start + timedelta(microseconds=n)).isoformat(),
             }
-            for n, (role, content) in enumerate(messages)
+            for role, content in messages
         ]
         self._run(
             "save messages", lambda: self._db().table("scope_messages").insert(rows).execute()

@@ -11,7 +11,7 @@ config/learning.yaml.
 import re
 from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StrictBool, model_validator
 
 from app.ai.latex import LatexStr, MathTextStr
 
@@ -258,7 +258,9 @@ class ScopeAction(BaseModel):
 
     op: str
     topic: str | None = None
-    value: int | str | dict[str, int | str | None] | None = None
+    # StrictBool first: JSON `true` stays True (and is refused by code) instead of becoming 1
+    # (§2.2 · review of #188 (d))
+    value: StrictBool | int | str | dict[str, StrictBool | int | str | None] | None = None
     reason: str | None = None
 
 
