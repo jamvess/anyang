@@ -315,6 +315,7 @@
 - [ ] หน้า onboarding: Google login, เลือก tutor + buddy (preset และ custom), ชื่อเล่น/ระดับ, แก้ทีหลัง (UM-02, UM-03, UM-04, UM-05, UM-08, UM-09)
   - 1 ธ.ค. (PR #186 · `specs/features/platform/onboarding-crew.md`): หน้าเว็บเลือก tutor + buddy จาก preset หรือ "ไม่เอาเพื่อน" (S04 `/setup/crew`) และปรับเองด้วยคำพูดพร้อมตัวอย่างประโยค (S05 `/setup/crew/custom` · `/personas/extract` จริง) · เหลือ: S06 ชื่อเล่น/ระดับ/ภาษา (รอ `PATCH` ของ Junior) · Google login · สมัครแล้วพามาหน้านี้ + กลับหน้าที่ค้าง (รอ Junior ต่อ DB ของ presets, tutor-profile, buddy-profile ซึ่งยังเป็น stub) · หน้าตั้งค่าชื่อ (#182)
 - [ ] หน้าไฟล์: ยืนยัน/แก้ประเภทที่ AI เดาพร้อม confidence, note รายไฟล์, เพิ่มไฟล์ทีหลัง, ลบไฟล์ (CM-06, CM-04, CM-05, CM-10)
+  - 2 ธ.ค. (PR #189 · `specs/features/exam-prep/material-note.md`): note รายไฟล์ตอนอัปโหลด (CM-04) · ส่งไปกับไฟล์ใน `POST /materials/{id}/uploaded` · มีอยู่แล้ว: ประเภทที่ AI เดาพร้อม % ความมั่นใจ (CM-06) · เหลือ: แก้ประเภท, เพิ่มไฟล์ทีหลัง (CM-05), ลบไฟล์ (CM-10 · รอ `DELETE` จริงของ Junior)
 - [ ] หน้า home: readiness + หัวข้อที่ยังไม่แม่นของแต่ละการเตรียมสอบ (PM-04)
 - [ ] หน้า scope: แก้ผ่านแชทแล้วรายการอัปเดตทันที + change log (SM-06, SM-07, SM-08)
 - [ ] ห้องติว: ขอดู progress กลางทาง, ข้อเสนอจบ session (TM-11, TM-12)
