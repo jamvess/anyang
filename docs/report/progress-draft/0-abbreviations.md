@@ -31,7 +31,6 @@
 | SRS | Software Requirements Specification | เอกสารรวม requirement ของระบบ |
 | SSE | Server-Sent Events | การที่เซิร์ฟเวอร์ทยอยส่งข้อความไปยังเบราว์เซอร์ทีละส่วน |
 | STT | Speech-to-Text | การแปลงเสียงพูดเป็นข้อความ |
-| SUS | System Usability Scale | แบบสอบถามมาตรฐานวัดความง่ายในการใช้งาน |
 | TTFT | Time to First Token | เวลาตั้งแต่ส่งข้อความจนเห็นตัวอักษรแรกของคำตอบ |
 | TTS | Text-to-Speech | การแปลงข้อความเป็นเสียงพูด |
 | UI | User Interface | ส่วนติดต่อผู้ใช้ |
