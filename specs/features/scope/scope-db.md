@@ -38,7 +38,7 @@
 1. ตรวจตามลำดับ (ก่อนเขียนอะไร): ยังไม่พร้อมตาม §2.1 ข้อ 1 → `409 scope_not_ready` · `status` ตาม §2.1 ข้อ 3 เป็น `"confirmed"` → `409 scope_already_confirmed` · ไม่มีหัวข้อที่เหลือ (ทุกหัวข้อ `status = 'excluded'` หรือ `importance = 0`) → `409 scope_empty`
 2. **version** = version สูงสุดของ prep + 1 (ยังไม่มี → 1)
 3. เขียนตามลำดับ (ai-orchestration §2.3.2 ขั้น 7):
-   1. insert `scope_versions`: `tenant_id` จาก token · `exam_prep_id` · `version` · `status = 'confirmed'` · `confirmed_at = now` · `snapshot` = รายการหัวข้อ `{topic_id, name, order, stars, status, origin}` หลังยืนยัน (หัวข้อ `draft` เป็น `confirmed`) เรียง `order_index`
+   1. insert `scope_versions`: `tenant_id` จาก token · `exam_prep_id` · `version` · `status = 'confirmed'` · `confirmed_at = now` (ค่าที่เก็บจริงเป็น `now()` ของ DB ตั้งแต่ `0014` · เทียบกับ `scope_changes.created_at` ด้วยนาฬิกาเดียวกัน · `scope-edit-chat.md` §5) · `snapshot` = รายการหัวข้อ `{topic_id, name, order, stars, status, origin}` หลังยืนยัน (หัวข้อ `draft` เป็น `confirmed`) เรียง `order_index`
    2. ตั้ง `exam_preps.active_scope_version_id` = แถวใหม่
    3. หัวข้อ `status = 'draft'` ของ prep → `'confirmed'` (หัวข้อ `excluded` คงเดิม)
 4. **ยืนยันพร้อมกัน:** insert ข้อ 3.1 ชน `unique (exam_prep_id, version)` → `409 scope_already_confirmed` (อีก request ยืนยันไปก่อนแล้ว · ไม่เขียนข้อ 3.2–3.3)
@@ -98,7 +98,7 @@ fake repository (แถวที่ JWT ของผู้ใช้เห็น)
 
 ## 9. Out of scope
 
-- แก้ scope ผ่านแชท (`scope/chat`), change log (`scope/changes`), การเขียน `scope_changes` (SM-06–08 · S5) · endpoint เหล่านี้ยังเป็น stub
+- ~~แก้ scope ผ่านแชท (`scope/chat`), change log (`scope/changes`), การเขียน `scope_changes` (SM-06–08 · S5)~~ → `specs/features/scope/scope-edit-chat.md` (2026-12-01 · ทำงานบน DB แล้ว)
 - ชื่อย่อของไฟล์ (เช่น "ch3" ใน fixture ของ May · ยังไม่มีที่เก็บ · api.md รอตัดสินข้อ 2) · ใช้ชื่อไฟล์ไม่มีนามสกุลไปก่อน
 - ตัดข้อความต้นฉบับเฉพาะส่วนที่เกี่ยวข้อง (ส่งทั้งหน้า · api.md รอตัดสินข้อ 3)
 - หน้าเว็บ S12 ต่อ API จริง (May · demo ขั้น 5 ฝั่งเว็บ)

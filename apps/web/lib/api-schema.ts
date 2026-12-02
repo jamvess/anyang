@@ -395,9 +395,11 @@ export interface paths {
         put?: never;
         /**
          * Scope Chat
-         * @description Edit the draft scope by chat (SM-06, SM-07). Actions are checked before the reply.
+         * @description Edit the draft scope by chat (SM-06, SM-07, SM-12). Actions are checked before the reply;
+         *     a refused message gets a retry message of code, never the model's reply.
          *
-         *     stub — always the same reply and patch; nothing is saved, so GET /scope does not change
+         *     With a token: specs/features/scope/scope-edit-chat.md §2.1 · another user's prep → 404.
+         *     Without one: the stub — always the same reply and patch; nothing is saved.
          */
         post: operations["scope_chat_exam_preps__id__scope_chat_post"];
         delete?: never;
@@ -417,7 +419,8 @@ export interface paths {
          * List Scope Changes
          * @description What changed since the last confirmed version, oldest first, with reasons (SM-08).
          *
-         *     stub — the same two changes, whatever was sent to scope/chat
+         *     With a token: scope-edit-chat.md §2.8. Without one: the stub — the same two changes,
+         *     whatever was sent to scope/chat.
          */
         get: operations["list_scope_changes_exam_preps__id__scope_changes_get"];
         put?: never;
@@ -2854,7 +2857,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;

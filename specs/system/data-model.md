@@ -14,6 +14,11 @@ SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจ�
 | `0010_planner_decisions_owner.sql` | `planner_decisions.user_id` + `exam_prep_id` (ไม่ null · ตารางว่าง) · policy `tenant_rows` (select) → `owner_read` + `owner_insert` (tenant + `auth.uid()` · ไม่มี update/delete) · trigger `planner_decisions_guard` (`authenticated`: session ต้องเป็นของ tenant, user และ prep เดียวกัน · #148) · trigger `tutor_sessions_topic_guard` (`authenticated`: `current_topic_id` ใหม่ต้องเป็นหัวข้อของ prep ของ session) · index `planner_decisions (exam_prep_id, user_id, created_at desc)`, `(session_id)`, `problems (topic_id, created_at)` (`specs/features/planner/planner-db.md` · Junior 2026-11-30) |
 | `0011_planner_guards_insert.sql` | trigger `tutor_sessions_topic_guard` ตรวจตอน insert และ update ของ `current_topic_id` หรือ `exam_prep_id` (เดิมตรวจแค่ update ของ `current_topic_id` · insert ตรงผ่าน PostgREST ข้ามได้) · `planner_decisions.mode` check ค่าของ `Mode` (self-review #183 · Junior 2026-11-30) |
 | `0012_topic_progress_self_rating.sql` | `topic_progress.self_rating` (smallint 1–5 · check ใน SQL ตรงกับ `self_rating.max_stars`) + `self_rated_at` (check: ทั้งคู่ null หรือไม่ null ทั้งคู่) + `self_checked_at` (ตอบโจทย์เช็คของดาวสูงถูกครบ · ให้ดาวใหม่ล้าง) · ไม่แตะ `mastery`, `level`, `d_max` · RLS `owner_rows` เดิม (`specs/features/planner/self-rating-stars.md` §5 · Junior 2026-12-01) |
+| `0013_scope_edit_chat.sql` | ตาราง `scope_messages` (ประวัติแชทของ S13 · `user_id` · RLS เจ้าของเท่านั้น `owner_read` + `owner_insert` ไม่มี update/delete · guard `exam_prep_id` ต้องเป็น prep ของผู้เรียก · #148) + ฟังก์ชัน `apply_scope_edit` (`security invoker` · เขียน `topics`, `topic_skills`, `scope_changes` ใน transaction เดียว · ตรวจว่า prep เป็นของผู้เรียกและทุกแถวอยู่ใน prep นั้น เพราะ 3 ตารางนี้เป็น `tenant_rows`) · `scope-edit-chat.md` · `0012` อยู่ใน #185 |
+| `0014_scope_versions_db_clock.sql` | trigger `scope_versions_confirmed_at`: `confirmed_at` = `now()` ของ DB ตอน version เป็น `confirmed` (ไม่ใช้นาฬิกาของ API) และห้ามแก้ภายหลัง · เทียบกับ `scope_changes.created_at` ด้วยนาฬิกาเดียวกัน |
+| `0015_topic_progress_db_clock.sql` | trigger `topic_progress_db_clock` (เฉพาะ role `authenticated`): `self_rated_at`, `self_checked_at`, `last_seen_at` = `now()` ของ DB (`last_seen_at` ขยับเฉพาะเมื่อ `attempts_n` เปลี่ยน) · การเขียนของ practice ส่ง `self_rated_at` ที่อ่านมา ถ้ามีการให้ดาวหลังอ่าน → ปฏิเสธ ห้องอ่านใหม่แล้วคิด BKT จากดาวใหม่ (`self-rating-stars.md` §2.2 · PM-08 · Junior 2026-12-01 · ขึ้น anyang-dev แล้ว) |
+| `0016_topic_progress_conflict_code.sql` | การปฏิเสธของ `0015` ใช้ `PT409` (HTTP 409 · PostgREST ไม่ retry) แทน `40001` ที่ PostgREST retry วนจน client timeout · ฟังก์ชันเหมือน `0015` ยกเว้น error code (`self-rating-stars.md` §2.2 · ขึ้น anyang-dev แล้ว 2026-12-02) |
+| `0017_scope_edit_conflict.sql` | `apply_scope_edit` signature ใหม่ (+ `p_expected jsonb default null`) · lock `exam_preps` `for update` · สถานะหัวข้อ/skill ไม่ตรงกับที่อ่านมา → `PT409` ไม่เขียนอะไร · insert เฉพาะหัวข้อ `is_new` (add_topic) เสมอ · `scope_messages.seq` (identity) + trigger `scope_messages_db_clock` (`created_at` = `now()` ของ DB เมื่อผู้เรียกเป็น `authenticated`) · `scope-edit-chat.md` §2.4, §2.5a (review ของ #188) |
 | `0004_tutor_sessions_scope_nullable.sql` | `tutor_sessions.scope_version_id` เป็น null ได้: session ที่เริ่มก่อนยืนยัน scope (`room-sessions-db.md` · Junior 2026-11-11 · ขึ้น anyang-dev และ anyang-staging แล้ว) · FK เดิมยังอยู่ |
 
 ## กฎทั่วไป
@@ -108,6 +113,7 @@ erDiagram
   exam_preps ||--o{ topics : "exam_prep_id"
   exam_preps ||--o{ scope_versions : "exam_prep_id"
   exam_preps ||--o{ scope_changes : "exam_prep_id"
+  exam_preps ||--o{ scope_messages : "exam_prep_id"
   scope_versions |o--o{ exam_preps : "active_scope_version_id"
   materials ||--o{ material_pages : "material_id"
   materials ||--o{ chunks : "material_id"
@@ -221,6 +227,13 @@ erDiagram
     int version
     text status "draft | confirmed"
     jsonb snapshot
+  }
+  scope_messages {
+    uuid id PK
+    uuid exam_prep_id FK
+    uuid user_id FK "owner only (0013)"
+    text role "user | tutor"
+    text content
   }
 ```
 
@@ -381,7 +394,7 @@ FK ส่วนใหญ่เป็น `on delete cascade` (ลบแม่แ�
 | Tenancy | `tenants`, `org_units`, `memberships` | แยกข้อมูลและโควตา v1 ใช้ personal tenant ส่วน `org_units` เตรียมไว้สำหรับสถาบัน | 3.4 |
 | User | `profiles`, `tutor_profiles`, `buddy_profiles` | ข้อมูลผู้ใช้และ persona (`description_raw` ไม่เข้า prompt · ai-orchestration §2.7 ข้อ 5) | 2.7 |
 | Content | `exam_preps`, `materials`, `material_pages`, `chunks`, `ingestion_jobs` | ไฟล์ ข้อความรายหน้า chunk + vector และความคืบหน้า | 2.3 |
-| Scope | `topics`, `topic_skills`, `past_exam_questions`, `topic_chunks`, `scope_changes`, `scope_versions` | หัวข้อ ดาว skills ข้อสอบเก่ารายข้อ ประวัติการแก้ และ snapshot ที่ยืนยันแล้ว | 2.3 |
+| Scope | `topics`, `topic_skills`, `past_exam_questions`, `topic_chunks`, `scope_changes`, `scope_versions`, `scope_messages` | หัวข้อ ดาว skills ข้อสอบเก่ารายข้อ ประวัติการแก้ และ snapshot ที่ยืนยันแล้ว | 2.3 |
 | Tutoring | `tutor_sessions`, `messages`, `problems`, `attempts` | บทสนทนา โจทย์พร้อมเฉลย และผลตรวจแต่ละครั้ง | 2.2, 2.4 |
 | Progress | `topic_progress`, `user_stats` | mastery, skill coverage, รอบทวน, เวลาเฉลี่ยต่อข้อ | 2.2, 2.5 |
 | Logs | `planner_decisions`, `buddy_events`, `checker_disagreements`, `ai_calls` | อธิบายการตัดสินใจย้อนหลัง, quota buddy, ปรับ prompt, ต้นทุน | 2.5, 2.1, 2.4, 2.11 |

@@ -3,7 +3,7 @@
 # "vertex:" runs on Vertex AI when GOOGLE_CLOUD_PROJECT is set (specs/features/ai/gemini-vertex.md;
 # AI-07: no free tier for real users). AI_MODEL_OVERRIDE=gemini:<model> still uses the Gemini API key.
 
-version: "1.28"                        # a string: unquoted, YAML reads 1.10 as the float 1.1
+version: "1.29"                        # a string: unquoted, YAML reads 1.10 as the float 1.1
 
 tiers:
   small:  {primary: "vertex:gemini-3.5-flash",   fallback: "anthropic:TODO-claude-haiku"}  # P3a on Vertex (31 Oct): A4 43/43, A7 34/43 and 30/43 · flash-lite broke JSON with LaTeX (unescaped \\sqrt) on 1 of 2 exams (P3.md §7)
@@ -34,7 +34,7 @@ purposes:
   extract_topics_local:   {tier: mid,    temperature: 0.2, max_tokens: 8000, timeout_s: 120, prompt: v2, thinking: low}  # v1.26 · ai_calls 17-20 Nov (n 31): tokens_out max 2646 (33%, kept) · one call took 186 s = 50 s of 429 waits + a stuck try cut at 120 s + a ~15 s retry: the try was stuck, not slow, so the timeout is kept (self-review #173) · P3a on Vertex: with merge_topics v2, ★★★ 10/12 (v1: 8/12)
   merge_topics:           {tier: main,   temperature: 0.2, max_tokens: 40000, timeout_s: 240, prompt: v2, thinking: medium}  # v1.26 · ai_calls 17-20 Nov (n 13): tokens_out max 23343 (73% of 32000) in 121 s (~193 tok/s) · [C] 40000 ≈ 207 s at that rate, so it ends as a truncation (not retried) before the 240 s timeout (self-review #173) · P3a on Vertex (2026-10-31): v1 merged 51 topics into 17 and 3 of 4 answers hit 16000 (thinking counts inside) · v2 used 19,390-20,018 · [C] 32000, re-check on a bigger course
   map_questions:          {tier: small,  temperature: 0.0, max_tokens: 8000, timeout_s: 120, prompt: v1, thinking: low}
-  scope_edit:             {tier: mid,    temperature: 0.3, max_tokens: 800,  timeout_s: 30, prompt: v1}
+  scope_edit:             {tier: mid,    temperature: 0.3, max_tokens: 800,  timeout_s: 30, prompt: v1, thinking: low}  # v1.29 · [C] low like the other JSON purposes of Gemini 3: thinking counts inside max_tokens, and with no level v1.22 measured 291 thinking + 5 answer tokens → MAX_TOKENS, invalid JSON · no ai_calls row yet to size max_tokens (the call was not logged until self-review #188) · Junior 2026-12-02, Jam to confirm
   # flow 2.2 / 2.4
   route_intent:           {tier: small,  temperature: 0.0, max_tokens: 100,  timeout_s: 8,  prompt: v1}
   extract_answer:         {tier: vision, temperature: 0.0, max_tokens: 1500, timeout_s: 20, prompt: v1}
@@ -91,6 +91,8 @@ guards:
   max_persona_text_chars: 20           # [C] name, self_pronoun, call_user reach the prompt · a guess that fits a nickname or a pronoun, no data yet (api.md v1.12)
   max_attachment_name_chars: 255       # [B] display cap for user-visible file names · counted in grapheme clusters, extension kept · never used in Storage paths
   max_exam_prep_title_chars: 100       # [C] exam prep title (POST /exam-preps) · counted in grapheme clusters, so Thai vowels and tone marks do not count · a guess that fits a course name plus "กลางภาค", no data yet · revisit after the first real users (api.md v1.14)
+  max_topic_name_chars: 100            # [C] topic name from scope chat (rename, add_topic · scope-edit-chat.md §2.2) · grapheme clusters · same as max_exam_prep_title_chars, no data yet · revisit after the first real users
+  max_scope_reason_chars: 200          # [C] reason of a scope chat action (scope_changes.reason, "คุณบอกว่า…") · grapheme clusters · one short sentence, no data yet
   answer_leak_check: true
 
 targets:                               # checked in PoC P4-lite and monitored in production

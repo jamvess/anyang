@@ -246,6 +246,8 @@ class GuardsConfig(_Strict):
     max_attachment_name_chars: int = Field(ge=1)  # grapheme clusters, data-model.md
     max_exam_prep_title_chars: int = Field(ge=1)  # grapheme clusters, api.md v1.14
     max_persona_text_chars: int = Field(ge=1)  # persona params that reach the prompt
+    max_topic_name_chars: int = Field(ge=1)  # grapheme clusters, scope-edit-chat.md §2.2
+    max_scope_reason_chars: int = Field(ge=1)  # grapheme clusters, scope-edit-chat.md §2.2
     answer_leak_check: bool
 
 
