@@ -10,6 +10,7 @@ Supabase client blocks.
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
+from dataclasses import replace
 from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
@@ -35,6 +36,14 @@ from app.domain.room import (
     poses_a_problem,
     same_problem,
     text_latex_of,
+)
+from app.domain.self_rating import (
+    SelfReadinessTopic,
+    is_pending,
+    is_shown,
+    mastery_stars,
+    self_readiness,
+    start_mastery,
 )
 from app.math.sympy_service import check_lines
 from app.models.room import (
@@ -68,11 +77,21 @@ def usable_topics(topics: Sequence[TopicFacts]) -> list[TopicFacts]:
     return usable if any((t.importance or 0) >= 1 for t in usable) else []
 
 
-def progress_state(row: ProgressFacts | None, cfg: LearningConfig) -> TopicProgress:
-    """A `topic_progress` row as BKT reads it; no row = not started at `bkt.p_init`."""
+def stored_progress(row: ProgressFacts | None, cfg: LearningConfig) -> TopicProgress:
+    """A `topic_progress` row as practice wrote it; no row = not started at `bkt.p_init`. The
+    card, its level and readiness read this, never a self-rating (self-rating-stars.md §2.2)."""
     if row is None:
         return TopicProgress(cfg.bkt.p_init, 0, 0)
     return TopicProgress(row.mastery, row.attempts_n, row.d_max)
+
+
+def progress_state(row: ProgressFacts | None, cfg: LearningConfig) -> TopicProgress:
+    """Where BKT starts for the next counted attempt: the stored row, except that a pending
+    self-rating replaces its mastery (self-rating-stars.md §2.2)."""
+    state = stored_progress(row, cfg)
+    if row is None or not is_pending(row.self_rated_at, row.last_seen_at):
+        return state
+    return replace(state, mastery=start_mastery(row.mastery, row.self_rating, True, cfg))
 
 
 def topic_level(state: TopicProgress, stars: int, cfg: LearningConfig) -> str:
@@ -88,33 +107,40 @@ def _card(
     for choosing the topic."""
     cfg = get_settings().learning
     rows = {p.topic_id: p for p in progress}
-    card_topics, weights, levels, mastery = [], [], {}, {}
+    card_topics, weights, self_weights, levels, mastery = [], [], [], {}, {}
     for topic in topics:
         stars = topic.importance or 0
         row = rows.get(topic.id)
-        state = progress_state(row, cfg)
+        state = stored_progress(row, cfg)
         d_target = target_difficulty(stars, MODE, cfg)
         this_level = topic_level(state, stars, cfg) if row else "not_started"
         levels[topic.id] = this_level
         if row:
             mastery[topic.id] = row.mastery
+        eff = mastery_eff(state.mastery, state.d_max, d_target, cfg)
+        rating = row.self_rating if row else None
+        shown = row is not None and is_shown(
+            row.self_rated_at, row.self_checked_at, row.last_seen_at
+        )
         card_topics.append(
             ProgressTopic(
                 id=str(topic.id),
                 name=topic.name,
-                stars=stars,
+                mastery_stars=mastery_stars(state.attempts, eff, this_level, rating, shown, cfg),
+                importance=stars,
                 level=this_level,
                 review_due=False,
                 origin=topic.origin,
             )
         )
-        eff = mastery_eff(state.mastery, state.d_max, d_target, cfg)
         weights.append(ReadinessTopic(stars, topic.signal_r, eff, state.attempts))
+        self_weights.append(SelfReadinessTopic(stars, topic.signal_r, rating))
     card = ProgressCardEvent(
         days_left=days,
         passed=sum(1 for lv in levels.values() if lv == "passed"),
         total=len(topics),
         readiness=readiness(weights, cfg),
+        self_readiness=self_readiness(self_weights, cfg),
         topics=card_topics,
     )
     return card, levels, mastery

@@ -15,11 +15,13 @@
         "passed": 1,
         "total": 4,
         "readiness": 0.25,
+        "self_readiness": null,
         "topics": [
           {
             "id": "t1",
             "name": "ตัวประกอบร่วม",
-            "stars": 1,
+            "mastery_stars": 5,
+            "importance": 1,
             "level": "passed",
             "review_due": false,
             "origin": "doc"
@@ -27,7 +29,8 @@
           {
             "id": "t2",
             "name": "ผลต่างกำลังสอง",
-            "stars": 3,
+            "mastery_stars": 3,
+            "importance": 3,
             "level": "developing",
             "review_due": false,
             "origin": "doc"
@@ -35,7 +38,8 @@
           {
             "id": "t3",
             "name": "กำลังสองสมบูรณ์",
-            "stars": 2,
+            "mastery_stars": 1,
+            "importance": 2,
             "level": "not_started",
             "review_due": false,
             "origin": "doc"
@@ -43,7 +47,8 @@
           {
             "id": "t4",
             "name": "แยกตัวประกอบพหุนามดีกรีสอง",
-            "stars": 3,
+            "mastery_stars": 2,
+            "importance": 3,
             "level": "weak",
             "review_due": true,
             "origin": "doc"

@@ -9,7 +9,7 @@
 #
 # Changing a value = PR that also updates learning-model.md §"ที่มาของตัวเลข".
 
-version: 1.8
+version: 1.9
 
 bkt:                                   # Bayesian Knowledge Tracing, per topic (learning-model.md §1)
   p_init: 0.3                          # [C] prior P(L0). Fit per skill with pyBKT (EM) after Alpha.
@@ -75,6 +75,18 @@ planner:                               # TM-18 (learning-model.md §5)
   triage_days_left: 3                  # [C] after Alpha: do users who enter triage at <= 3 days still finish their ★★★ topics? move the cut-off
   final_mode_days_left: 1              # [calc] the day before the exam (definition of Final mode)
   interleave_every_n_practice: 4       # [C] Rohrer & Taylor 2007 support interleaving; ratio not standardised (Could)
+  self_rating_check_from_stars: 4      # [C] a pending self-rating >= this gets a short check before teaching (self-rating-stars.md §2.6) · after Alpha: % of high self-ratings that fail the check
+  self_rating_check_problems: 1        # [C] problems in that check · after Alpha: does a 2nd problem catch more over-confident ratings
+
+self_rating:                           # mastery stars 1-5 shown to the learner + self-rating (PM-08 · learning-model.md v1.9 §1, §4, §5)
+  max_stars: 5                         # policy: advisor "1-5, 1 weak, 5 strong" · same range as the SQL check of topic_progress.self_rating (0012)
+  mastery_by_star:                     # [C] start of BKT for a pending self-rating: evenly spaced from bkt.p_init (★) to bkt.mastery_threshold (★★★★★) · after Alpha: compare each star with the first attempts after it
+    1: 0.3
+    2: 0.4625
+    3: 0.625
+    4: 0.7875
+    5: 0.95
+  star_band_edges: [0.38125, 0.54375, 0.70625, 0.86875]   # [C] mastery_eff at or above edge k → star k+1 · midpoints of mastery_by_star, so a rating starts in its own band · ★★★★★ also needs level passed · tune with mastery_by_star
 
 ocr:
   always_confirm: true                 # PoC P1 (specs/poc/reports/P1.md): self-reported confidence cannot find misread lines (all 6 at 0.85–0.98, no threshold catches ≥ 95%) · term 2: try a better signal (2 reads, extract_answer/v2) · P2 used labelled lines, not OCR
