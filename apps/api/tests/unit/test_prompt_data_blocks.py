@@ -251,6 +251,7 @@ OUTSIDE_BY_PROMPT = {
     "map_questions/v1": set(),
     "open_session/v1": set(),
     "open_session/v2": set(),
+    "open_session/v3": set(),
     "persona_extract/v1": set(),
     "persona_preview/v1": set(),
     "scope_edit/v1": set(),

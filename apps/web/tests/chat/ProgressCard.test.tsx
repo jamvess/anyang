@@ -5,16 +5,18 @@ import { PROGRESS_CARD_VISIBLE_TOPICS, ProgressCard, type ProgressCardData } fro
 import type { ChatMessage } from "@/components/chat/types";
 
 // Spec: specs/features/tutor/progress-card.md · card data from apps/api/app/stubs/room.json (m0)
+// Changed 2 Dec (self-rating-web.md §10 item 4 · May ok): `stars` became `mastery_stars` + `importance` (#185).
 const STUB_CARD: ProgressCardData = {
   days_left: 5,
   passed: 1,
   total: 4,
   readiness: 0.25,
+  self_readiness: null,
   topics: [
-    { id: "t1", name: "ตัวประกอบร่วม", stars: 1, level: "passed", review_due: false, origin: "doc" },
-    { id: "t2", name: "ผลต่างกำลังสอง", stars: 3, level: "developing", review_due: false, origin: "doc" },
-    { id: "t3", name: "กำลังสองสมบูรณ์", stars: 2, level: "not_started", review_due: false, origin: "doc" },
-    { id: "t4", name: "แยกตัวประกอบพหุนามดีกรีสอง", stars: 3, level: "weak", review_due: true, origin: "doc" },
+    { id: "t1", name: "ตัวประกอบร่วม", mastery_stars: 5, importance: 1, level: "passed", review_due: false, origin: "doc" },
+    { id: "t2", name: "ผลต่างกำลังสอง", mastery_stars: 3, importance: 3, level: "developing", review_due: false, origin: "doc" },
+    { id: "t3", name: "กำลังสองสมบูรณ์", mastery_stars: 1, importance: 2, level: "not_started", review_due: false, origin: "doc" },
+    { id: "t4", name: "แยกตัวประกอบพหุนามดีกรีสอง", mastery_stars: 2, importance: 3, level: "weak", review_due: true, origin: "doc" },
   ],
 };
 const EXPLAIN = "ความพร้อม = สัดส่วนของเนื้อหาข้อสอบที่คาดว่าทำได้ ไม่ใช่คะแนนสอบ";
@@ -23,7 +25,8 @@ const topics = (n: number): ProgressCardData["topics"] =>
   Array.from({ length: n }, (_, i) => ({
     id: `t${i + 1}`,
     name: `หัวข้อ ${i + 1}`,
-    stars: 2,
+    mastery_stars: 1,
+    importance: 2,
     level: "not_started",
     review_due: false,
     origin: "doc",
@@ -64,14 +67,14 @@ describe("ProgressCard", () => {
     expect(container.querySelectorAll("[data-role]")).toHaveLength(0);
   });
 
-  it("TM15 topics keep the API order with their level label and filled stars", () => {
+  it("TM15 topics keep the API order with their level label and filled mastery stars", () => {
     const { getByRole } = render(<ProgressCard card={STUB_CARD} />);
 
     expect(rows(getByRole("group"))).toEqual([
-      expect.objectContaining({ name: "ตัวประกอบร่วม", level: "ผ่าน", stars: 1 }),
+      expect.objectContaining({ name: "ตัวประกอบร่วม", level: "ผ่าน", stars: 5 }),
       expect.objectContaining({ name: "ผลต่างกำลังสอง", level: "กำลังดี", stars: 3 }),
-      expect.objectContaining({ name: "กำลังสองสมบูรณ์", level: "ยังไม่เริ่ม", stars: 2 }),
-      expect.objectContaining({ name: "แยกตัวประกอบพหุนามดีกรีสอง", level: "อ่อน", stars: 3 }),
+      expect.objectContaining({ name: "กำลังสองสมบูรณ์", level: "ยังไม่เริ่ม", stars: 1 }),
+      expect.objectContaining({ name: "แยกตัวประกอบพหุนามดีกรีสอง", level: "อ่อน", stars: 2 }),
     ]);
   });
 

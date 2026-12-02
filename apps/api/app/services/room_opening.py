@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
-from app.domain.room import LEVEL_NAMES
+from app.domain.room import LEVEL_NAMES, importance_text
 from app.models.room import EVENT_MODELS, ProgressCardEvent, TokenEvent
 from app.services.photo_check import problem_event, problem_line
 from app.services.room_state import TUTOR, PendingProblem, RoomState
@@ -23,8 +23,11 @@ log = logging.getLogger(__name__)
 
 
 def topic_lines(card: ProgressCardEvent) -> str:
-    """The card's topics for open_session, one per line (levels as in ai-orchestration §2.2.2)."""
-    return "\n".join(f"{t.name} · {t.stars} ดาว · {LEVEL_NAMES[t.level]}" for t in card.topics)
+    """The card's topics for open_session v3, one per line: name · importance · level (levels as
+    in ai-orchestration §2.2.2 · self-rating-stars.md §7)."""
+    return "\n".join(
+        f"{t.name} · {importance_text(t.importance)} · {LEVEL_NAMES[t.level]}" for t in card.topics
+    )
 
 
 def opening_facts(card: ProgressCardEvent, pending: PendingProblem | None) -> dict[str, str]:

@@ -5,7 +5,7 @@
 | Owner | Junior |
 | Branch | `feat/scope-edit-chat` |
 | Checklist item | ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12) |
-| Status | paused · 2026-12-02 |
+| Status | in progress · 2026-12-02 |
 
 ## Plan
 

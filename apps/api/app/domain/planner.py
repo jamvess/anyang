@@ -26,6 +26,7 @@ ReasonCode = Literal[
     "final_review",
     "all_passed",
     "no_topic",
+    "self_rating_check",
 ]
 
 # Constants of the simulation (spec §10 item 1 (a)), not thresholds of the learning model:
@@ -48,6 +49,15 @@ class PlanTopic:
     skills_covered: int
     level: Level
     mastery_eff: float
+    # planner.md §2.3a (self-rating-stars.md §2.6): the learner's rating 1-5 while no counted
+    # attempt came after it, and a passed check of a high rating (goes to the end of the queue)
+    self_rating_pending: int | None = None
+    self_checked: bool = False
+
+
+def _done(t: PlanTopic) -> bool:
+    """Passed, or a high self-rating whose check was answered right (§2.3a item 3)."""
+    return t.level == "passed" or t.self_checked
 
 
 @dataclass(frozen=True)
@@ -157,7 +167,7 @@ def _prerequisite(chosen: PlanTopic, topics: Sequence[PlanTopic]) -> PlanTopic:
         open_prereqs = [
             by_id[i]
             for i in current.prereq_ids
-            if i in by_id and i not in seen and by_id[i].stars >= 1 and by_id[i].level != "passed"
+            if i in by_id and i not in seen and by_id[i].stars >= 1 and not _done(by_id[i])
         ]
         if not open_prereqs:
             return current
@@ -165,28 +175,41 @@ def _prerequisite(chosen: PlanTopic, topics: Sequence[PlanTopic]) -> PlanTopic:
         seen.add(current.id)
 
 
-def next_topic(topics: Sequence[PlanTopic], mode: Mode, current_topic_id: UUID | None) -> Choice:
+def next_topic(
+    topics: Sequence[PlanTopic],
+    mode: Mode,
+    current_topic_id: UUID | None,
+    cfg: LearningConfig | None = None,
+) -> Choice:
+    """``cfg`` gives the check of a high self-rating (§2.3a item 2); without it no check."""
     starred = [t for t in topics if t.stars >= 1]
     if not starred:
         return Choice(None, "no_topic")
 
     candidates = _candidates(topics, mode)
     if not candidates:  # the mode cuts every topic: normal's queue (spec §2.3 item 1)
-        return next_topic(topics, "normal", current_topic_id)
+        return next_topic(topics, "normal", current_topic_id, cfg)
+    # §2.3a item 1: low self-ratings first; unrated or practised counts as ★ (stable sort).
+    # Tight mode keeps its ★-importance-last groups and sorts inside each one.
+    candidates.sort(key=lambda t: (mode == "tight" and t.stars < 2, t.self_rating_pending or 1))
 
     for t in candidates:
-        if t.id == current_topic_id and t.level != "passed":
+        if t.id == current_topic_id and not _done(t):
             return Choice(t.id, "continue_topic")
 
     if mode == "final":
         weakest = min(candidates, key=lambda t: (t.mastery_eff, t.order_index))
         return Choice(weakest.id, "final_review")
 
-    first_open = next((t for t in candidates if t.level != "passed"), None)
+    first_open = next((t for t in candidates if not _done(t)), None)
     if first_open is not None:
         start = _prerequisite(first_open, topics)
         if start.id != first_open.id:
             return Choice(start.id, "prerequisite_first", first_open.id)
+        rating = first_open.self_rating_pending
+        check_from = None if cfg is None else cfg.planner.self_rating_check_from_stars
+        if rating is not None and check_from is not None and rating >= check_from:
+            return Choice(first_open.id, "self_rating_check")
         return Choice(first_open.id, "triage_focus" if mode == "triage" else "next_in_order")
 
     weakest = min(candidates, key=lambda t: (t.mastery_eff, t.order_index))
@@ -216,7 +239,7 @@ def plan(
     # No time at all: work left is over every ratio, no work is under all (spec §2.2 item 4).
     mode_ratio = ratio if ratio is not None else (math.inf if need > 0 else 0.0)
     mode = choose_mode(mode_ratio, facts.days_left, cfg)
-    choice = next_topic(topics, mode, facts.current_topic_id)
+    choice = next_topic(topics, mode, facts.current_topic_id, cfg)
 
     return PlannerDecision(
         mode=mode,

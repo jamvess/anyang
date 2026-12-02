@@ -753,6 +753,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exam-preps/{prep_id}/topics/{topic_id}/self-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Self Rating
+         * @description Rate how ready you feel for a topic, 1 (weak) to 5 (strong); the latest rating wins.
+         *     The card shows it until the next counted attempt; readiness % does not move (PM-08).
+         */
+        put: operations["put_self_rating_exam_preps__prep_id__topics__topic_id__self_rating_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1181,22 +1202,31 @@ export interface components {
             total: number;
             /** Readiness */
             readiness: number;
+            /**
+             * Self Readiness
+             * @default null
+             */
+            self_readiness: number | null;
             /** Topics */
             topics: components["schemas"]["ProgressTopic"][];
         };
         /**
          * ProgressTopic
-         * @description One row of progress_card.topics (api.md v1.4).
+         * @description One row of progress_card.topics (api.md · self-rating-stars.md §2.5).
          *
-         *     `stars` is never null: topics whose importance is not computed yet are left out.
+         *     `mastery_stars` is how well the learner knows the topic (1..max_stars); `importance` is
+         *     topics.importance 0-3 (shown as a colour), never null: topics whose importance is not
+         *     computed yet are left out. There is no `stars`, so an old client fails loudly.
          */
         ProgressTopic: {
             /** Id */
             id: string;
             /** Name */
             name: string;
-            /** Stars */
-            stars: number;
+            /** Mastery Stars */
+            mastery_stars: number;
+            /** Importance */
+            importance: number;
             /**
              * Level
              * @enum {string}
@@ -1340,6 +1370,11 @@ export interface components {
              * @enum {string}
              */
             origin: "doc" | "user";
+        };
+        /** SelfRatingRequest */
+        SelfRatingRequest: {
+            /** Stars */
+            stars: number;
         };
         /**
          * SendMessageRequest
@@ -3841,6 +3876,78 @@ export interface operations {
                 };
             };
             /** @description Supabase Auth could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_self_rating_exam_preps__prep_id__topics__topic_id__self_rating_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prep_id: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfRatingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressTopic"];
+                };
+            };
+            /** @description Missing or invalid Supabase token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description topic_excluded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid path or body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -61,6 +61,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `setup_step` | `"crew"` \| `"profile"` \| `"done"` | คำนวณที่ backend ตามลำดับ: `crew` เมื่อยังไม่มี tutor หรือ buddy profile · `profile` เมื่อ `education_level` เป็น null · ไม่งั้น `done` · หน้าเว็บใช้พากลับหน้าที่ค้าง (UC-01 E6) |
 
 - **`PUT /me/profile`** · body ทุก field ยกเว้น `setup_step` · `nickname` ใช้กฎเดียวกับ `name` ของ persona เพราะเข้า prompt ทุก turn (§2.2) · `education_level` ไม่เป็น null · error `422 validation_error`
+- **v1.26 · ดาวเป็นความแม่น 1–5 + ให้ดาวตัวเอง** (Junior 2026-12-01 · `specs/features/planner/self-rating-stars.md` · PR #185 · **breaking: deploy คู่กับหน้าเว็บของ May**): `PUT /exam-preps/{prep_id}/topics/{topic_id}/self-rating` body `{stars}` (จำนวนเต็ม 1–5 · strict: `"3"`, `2.5` → `422 validation_error`) → `200 ProgressTopic` · เขียนแค่ `topic_progress.self_rating`, `self_rated_at` และล้าง `self_checked_at` (ไม่มีแถว → สร้างแถวเริ่มต้น) · prep ไม่ใช่ของผู้ใช้หรือหัวข้อไม่อยู่ใน prep → `404 not_found` · หัวข้อที่ตัดออก → `409 topic_excluded` · DB ล่ม → `503 db_unavailable` · `progress_card` และ `GET /exam-preps/{id}/progress`: `topics[].stars` → `mastery_stars` + `importance` · เพิ่ม `self_readiness`
 - **v1.25 · `GET /me/profile` ที่มี token อ่าน DB จริง** (Junior 2026-11-28 · `specs/features/platform/display-name.md`): `nickname` คืนตามที่เก็บ ไม่กรอง · `auto_read` เป็น `false` จนกว่าจะมีคอลัมน์ (ข้อ 1) · ไม่มีแถว `profiles` → `404 not_found` (ไม่สร้างแถวเอง) · DB ล่ม → `503 db_unavailable` · ไม่มี token → stub เดิม (`X-Stub`) · `PUT` ยังเป็น stub
 - **v1.25 · `PATCH /me/profile`** · body มีเฉพาะ field ที่จะแก้ · ตอนนี้รับแค่ `{nickname: string | null}` (ภาษาเพิ่มเป็น field ของ `PATCH` นี้ทีหลัง) · `nickname` ตัดช่องว่างหัวท้าย · ว่างหรือ `null` → เก็บ `null` (ลบชื่อ ห้องติวกลับไปเรียก "คุณ") · ไม่ว่าง → กฎเดียวกับ `PUT` · ผิดกฎ → `422 validation_error` ที่ `message` เป็นข้อความไทยให้หน้าเว็บแสดงได้เลย "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)" (`{max}` = `guards.max_persona_text_chars`) · field อื่น, `{}` หรือผิดชนิด → `422 validation_error` · response `Profile` ของแถวหลังแก้ · ไม่มีแถว → `404 not_found` · `503 db_unavailable` · ไม่มี token → stub ที่คืน fixture ทับด้วย field ที่ส่ง (`X-Stub`)
 
@@ -292,6 +293,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | POST | `/sessions/{id}/end` | จบ session → `session_end` |
 | GET | `/sessions/{id}/messages` | รายการ `Message[]` อย่างเดียว เรียงตาม `created_at` เก่าไปใหม่ (แบ่งหน้าได้ภายหลัง) |
 | GET | `/exam-preps/{id}/progress` | ข้อมูล progress card |
+| PUT | `/exam-preps/{prep_id}/topics/{topic_id}/self-rating` | ผู้เรียนให้ดาวความแม่นของตัวเอง `{stars: 1–5}` → `ProgressTopic` ของหัวข้อนั้น (v1.26 · PM-08) |
 | GET | `/messages/{id}/tts` | URL ไฟล์เสียง (cache ตาม text + voice) |
 
 **`Room`** (response ของ `GET /sessions/{id}`)
@@ -420,7 +422,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `session` | `{session_id}` · event แรกของ `POST /exam-preps/{id}/sessions` | 2.2 |
 | `token` | `{speaker: "tutor" \| "buddy", text}` | 2.2, 2.3 |
 | `scope_patch` | `{topic_id, changes}` · `changes` มีเฉพาะ field ของ `ScopeTopic` ที่เปลี่ยน (ดู v1.11) | 2.3 |
-| `progress_card` | `{days_left, passed, total, readiness, topics: [{id, name, stars, level, review_due, origin}]}` · type ของ `topics[]` ดูด้านล่าง | 2.2 |
+| `progress_card` | `{days_left, passed, total, readiness, self_readiness, topics: [{id, name, mastery_stars, importance, level, review_due, origin}]}` (v1.26) · type ของ `topics[]` ดูด้านล่าง | 2.2 |
 | `problem` | `{problem_id, text_latex, difficulty, purpose}` (ไม่มีเฉลย) | 2.2 |
 | `ocr_preview` | `{lines: [{latex, confidence}]}` · `latex` เป็น LaTeX ล้วนไม่มี `$` · `confidence` 0–1 (หน้าเว็บไม่แสดง · ยืนยันทุกครั้ง AM-02) · `lines` ไม่ว่าง (รูปที่อ่านไม่ได้ส่งเป็น `token` แทน) · v1.7 | 2.2 |
 | `verdict` | `{verdict, first_wrong_line, error_type}` · `verdict`: `correct` \| `correct_with_flaw` \| `incomplete` \| `incorrect` · `first_wrong_line`: integer ≥ 1 หรือ null · `error_type`: `calculation` \| `sign` \| `wrong_method` \| `concept` \| `prerequisite` \| `no_answer` หรือ null · ชุดค่าตาม `merge-rules.md` §2: `correct` → ทั้งสองเป็น null · `incomplete` → `concept` + line null · `no_answer` → `incorrect` + line null · นอกนั้นมีทั้ง line และ error_type · v1.7 | 2.4 |
@@ -429,15 +431,16 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `done` | `{}` · ห้องติว: `{message_ids: [...]}` id ของข้อความ tutor และ buddy ที่ stream นี้บันทึกลง `messages` เรียงตามลำดับที่ stream (ใช้แทน id ในเครื่องของ UI เช่น เรียก `GET /messages/{id}/tts`) · v1.3 | ทั้งหมด |
 | `error` | `{code, message}` · ใช้เมื่อไม่มีข้อความให้แสดง (degrade ที่มีข้อความ template ส่งเป็น `token`) · รายการ code ยังเปิดอยู่ | ทั้งหมด |
 
-**`progress_card.topics[]`** (v1.4 · #40)
+**`progress_card.topics[]`** (v1.4 · #40 · v1.26 ดาวเป็นความแม่น)
 
 | Field | Type |
 |---|---|
 | `id` | string |
 | `name` | string |
-| `stars` | integer 1–3 หรือ 0–3 (รอตัดสินข้อ 4) · **ไม่เป็น null** |
+| `mastery_stars` | integer 1–5 (`config/learning.yaml` → `self_rating.max_stars`) · ความแม่นของผู้เรียน: ดาวที่ให้เองที่ยังแสดง หรือช่วงของ `mastery_eff` · ★★★★★ จากการฝึกต้อง `passed` (`specs/features/planner/self-rating-stars.md` §2.3) · **ไม่เป็น null** |
+| `importance` | integer 0–3 · `topics.importance` (ความสำคัญจากข้อสอบเก่า · หน้าเว็บแสดงเป็นสี ไม่ใช่ดาว) · **ไม่เป็น null** |
 | `level` | `"not_started"` \| `"weak"` \| `"developing"` \| `"passed"` · ตรงกับ `config/learning.yaml` → `levels.show` และ check ของ `topic_progress.level` |
 | `review_due` | boolean |
 | `origin` | `"doc"` \| `"user"` · ตรงกับ check ของ `topics.origin` |
 
-`stars` มาจาก `topics.importance` ซึ่งใน DB เป็น null ได้ · backend **ไม่ส่งหัวข้อที่ `importance` ยังไม่ได้คำนวณ** เพราะดาวคำนวณในขั้น 5d (ai-orchestration §2.3.4) ก่อนยืนยัน scope และการ์ดแสดงหลังยืนยัน · type ที่ generate จึงเป็น `number` ไม่ใช่ `number | null` · ทุก field ต้องมี และไม่มี field อื่น
+**v1.26:** ไม่มี `stars` แล้ว (ตั้งใจ: client เก่าล้มชัดๆ แทนที่จะแสดงความสำคัญเป็นความแม่น · ปิดรอตัดสินข้อ 4) · ระดับการ์ดมี `self_readiness` number 0–1 หรือ null (ยังไม่ได้ให้ดาวสักหัวข้อ · self-rating-stars.md §2.4) · `importance` (เดิม `stars`) มาจาก `topics.importance` ซึ่งใน DB เป็น null ได้ · backend **ไม่ส่งหัวข้อที่ `importance` ยังไม่ได้คำนวณ** เพราะดาวคำนวณในขั้น 5d (ai-orchestration §2.3.4) ก่อนยืนยัน scope และการ์ดแสดงหลังยืนยัน · type ที่ generate จึงเป็น `number` ไม่ใช่ `number | null` · ทุก field ต้องมี และไม่มี field อื่น

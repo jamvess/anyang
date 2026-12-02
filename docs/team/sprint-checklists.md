@@ -219,6 +219,8 @@
   - PR #188 · `specs/features/scope/scope-edit-chat.md` · `0013` (`scope_messages` เจ้าของเท่านั้น · `apply_scope_edit` security invoker) + `0014` (`confirmed_at` ใช้นาฬิกา DB) + `0017` (2 ธ.ค. · review: แก้ชนกันได้ `PT409` → ข้อความ `scope_changed` · insert เฉพาะ `is_new` · เวลา `scope_messages` จาก DB) ขึ้น `anyang-dev` แล้ว · api.md v1.28 (v1.27 เป็นของ #169) · รอ merge หลัง #185 → #187 · แก้ผ่านแชท 8 op ทั้งหมดหรือไม่เลย · change log บน DB · SM-06 ส่วนเสียงยังไม่มี · 🔶 Jam: prompt `scope_edit` v1 + eval · May: ต่อ S13/S14 กับ API จริง
 - [x] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
   - PR #183 · `app/db/planner.py` + `0010` (owner RLS · guard FK ข้าม tenant) · ต่อเข้าห้องติวเป็นของ Jam
+- [x] ดาวเป็นความแม่น 1–5 + ผู้เรียนให้ดาวตัวเอง (advisor goals 4–5 · PM-08 · เพิ่ม 1 ธ.ค.)
+  - PR #185 · `specs/features/planner/self-rating-stars.md` · `0012` (`self_rating`, `self_rated_at`, `self_checked_at` · ขึ้น `anyang-dev` แล้ว) · `PUT …/topics/{id}/self-rating` · การ์ด `mastery_stars` + `importance` + `self_readiness` · planner เรียงดาวที่ให้ + `self_rating_check` · **merge คู่กับ PR เว็บของ May** (ลบ `stars`) · ห้องติวให้โจทย์เช็คต่อพร้อม planner เข้าห้อง (Jam)
 
 ### S6 · 14–25 ธ.ค.
 
@@ -320,6 +322,8 @@
 - [ ] หน้า home: readiness + หัวข้อที่ยังไม่แม่นของแต่ละการเตรียมสอบ (PM-04)
 - [ ] หน้า scope: แก้ผ่านแชทแล้วรายการอัปเดตทันที + change log (SM-06, SM-07, SM-08)
 - [ ] ห้องติว: ขอดู progress กลางทาง, ข้อเสนอจบ session (TM-11, TM-12)
+- [x] หน้าเว็บดาวความแม่น 1–5 + สีความสำคัญ + ให้ดาวตัวเอง + ความพร้อมที่ประเมินเอง (advisor goals 4–6 · คู่กับ #185 · PM-08, TM-15, SM-03)
+  - 2 ธ.ค. (PR #187 · `specs/features/planner/self-rating-web.md`): การ์ดความคืบหน้า ป้าย + ดาว + ความพร้อมที่ประเมินเอง · หน้า scope ป้าย + ให้ดาว · เหลือ: หน้า scope อ่านดาวที่เคยให้กลับมา (รอ Junior เพิ่ม `self_rating` ใน `GET /scope`) · กล่อง "ควรเน้นต่อ" (รอ API)
 
 ### S6 · 14–25 ธ.ค.
 
