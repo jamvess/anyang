@@ -15,7 +15,7 @@ from app.auth import AUTH_ERRORS, get_auth, install_auth_errors
 from app.middleware import install_middleware
 from app.models.error import USER_MESSAGE, error_response
 from app.models.room import EVENT_MODELS
-from app.routers import exam_prep, health, persona, room, scope
+from app.routers import exam_prep, health, persona, room, scope, self_rating
 from app.settings import get_settings
 
 
@@ -62,6 +62,7 @@ app.include_router(room.router, dependencies=[Depends(get_auth)], responses=AUTH
 app.include_router(scope.router, dependencies=[Depends(get_auth)], responses=AUTH_ERRORS)
 app.include_router(exam_prep.router, dependencies=[Depends(get_auth)], responses=AUTH_ERRORS)
 app.include_router(persona.router, dependencies=[Depends(get_auth)], responses=AUTH_ERRORS)
+app.include_router(self_rating.router, dependencies=[Depends(get_auth)], responses=AUTH_ERRORS)
 
 
 # --- error envelope (api.md Conventions): {"error": {"code", "message"}} ---------

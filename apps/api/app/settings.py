@@ -7,6 +7,7 @@ YAML files (root CLAUDE.md rules 5 and 3). The models below mirror those files w
 silently ignored.
 """
 
+import itertools
 import re
 import string
 from functools import lru_cache
@@ -92,6 +93,29 @@ class PlannerConfig(_Strict):
     triage_days_left: int = Field(ge=0)
     final_mode_days_left: int = Field(ge=0)
     interleave_every_n_practice: int = Field(ge=1)
+    # self-rating-stars.md §2.6: a pending self-rating at or above this gets a check first
+    self_rating_check_from_stars: int = Field(ge=1)
+    self_rating_check_problems: int = Field(ge=1)
+
+
+class SelfRatingConfig(_Strict):
+    """Mastery stars 1..max_stars and the self-rating (specs/features/planner/self-rating-stars.md
+    §2.2-2.4 · learning-model.md v1.9). Broken shapes fail at startup (AC-config)."""
+
+    max_stars: int = Field(ge=2)
+    mastery_by_star: dict[int, Annotated[float, Field(ge=0, le=1)]]
+    star_band_edges: list[Annotated[float, Field(ge=0, le=1)]]
+
+    @model_validator(mode="after")
+    def _shape(self) -> Self:
+        if set(self.mastery_by_star) != set(range(1, self.max_stars + 1)):
+            raise ValueError(f"mastery_by_star needs stars 1..{self.max_stars}")
+        edges = self.star_band_edges
+        if len(edges) != self.max_stars - 1:
+            raise ValueError(f"star_band_edges needs {self.max_stars - 1} values")
+        if any(a >= b for a, b in itertools.pairwise(edges)):
+            raise ValueError("star_band_edges must be strictly ascending")
+        return self
 
 
 class OcrConfig(_Strict):
@@ -151,12 +175,20 @@ class LearningConfig(_Strict):
     stars: StarsConfig
     readiness: ReadinessConfig
     planner: PlannerConfig
+    self_rating: SelfRatingConfig
     ocr: OcrConfig
     checker: CheckerConfig
     buddy: BuddyConfig
     session: SessionConfig
     tutoring: TutoringConfig
     stages: StagesConfig
+
+    @model_validator(mode="after")
+    def _check_from_within_stars(self) -> Self:
+        # a higher value would switch the check off silently (self-review #185)
+        if self.planner.self_rating_check_from_stars > self.self_rating.max_stars:
+            raise ValueError("planner.self_rating_check_from_stars must not exceed max_stars")
+        return self
 
 
 # --- config/ai.yaml (specs/system/ai-orchestration.md §2.10) -----------------

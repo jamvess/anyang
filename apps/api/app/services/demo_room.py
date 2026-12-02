@@ -18,6 +18,7 @@ from app.domain.bkt import (
     record_attempt,
     target_difficulty,
 )
+from app.domain.self_rating import mastery_stars
 from app.models.room import ProgressCardEvent, ProgressTopic
 from app.services.checker import CheckProblem
 from app.services.room_state import (
@@ -210,22 +211,25 @@ class DemoRoomState(InMemoryRoomState):
             # Every skill counts as covered: there is no topic_skills table yet (spec §2 D).
             topic_level = level(state, d_target, True, cfg)
             passed += topic_level == "passed"
+            eff = mastery_eff(state.mastery, state.d_max, d_target, cfg)
             rows.append(
                 ProgressTopic(
                     id=topic.topic_id,
                     name=topic.name,
-                    stars=topic.stars,
+                    # the demo has no self-rating (self-rating-stars.md §2.5 · §10 item 4)
+                    mastery_stars=mastery_stars(state.attempts, eff, topic_level, None, False, cfg),
+                    importance=topic.stars,
                     level=topic_level,
                     review_due=False,
                     origin="doc",
                 )
             )
-            eff = mastery_eff(state.mastery, state.d_max, d_target, cfg)
             weights.append(ReadinessTopic(topic.stars, topic.signal_r, eff, state.attempts))
         return ProgressCardEvent(
             days_left=dict(stubs.events("session_start"))["progress_card"]["days_left"],
             passed=passed,
             total=len(DEMO_TOPICS),
             readiness=readiness(weights, cfg),
+            self_readiness=None,
             topics=rows,
         )

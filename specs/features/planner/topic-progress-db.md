@@ -6,7 +6,7 @@
 | Requirements | PM-02, PM-03, PM-06, TM-15, SA-06 |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูย้อนหลัง (migration `0007`, repository) |
-| Status | approved 2026-11-14 (Jam ok spec + test) · implemented 2026-11-14 (PR #135) |
+| Status | approved 2026-11-14 (Jam ok spec + test) · implemented 2026-11-14 (PR #135) · แก้ 2026-12-01 §2.2 ข้อ 1 และ §2.3 ข้อ 4 self-rating (Junior 2026-12-01 · Jam มอบให้ตัดสิน · PR #185 · Jam ดูย้อนหลัง) |
 | Related system spec | `bkt-mastery.md` (BKT, ระดับ, ความพร้อม · `domain/bkt.py`) · `demo-room.md` §2 D, §2 K ข้อ 8 (BKT ในเดโม่ · นับครั้งเดียวต่อโจทย์) · `room-answers-db.md` §2.2 ข้อ 4 (`record_check` = โจทย์จบ) · `room-problems-db.md` §2.2 ข้อ 2 (การ์ดจาก `topic_progress`), §10 ข้อ 2 (`d_max`) · learning-model §1, §4, §5 · data-model.md รูป 3 · `docs/team/sprint-checklists.md` ⭐ demo ขั้น 8 |
 
 ## 1. Context
@@ -23,7 +23,7 @@
 
 ### 2.2 คำนวณ (pure · `domain/bkt.py` · code ตัดสิน CLAUDE.md ข้อ 1)
 
-1. ก่อน = แถว `topic_progress` ของผู้ใช้กับ `topic_id` ของโจทย์ → `TopicProgress(mastery, attempts_n, d_max)` · ไม่มีแถว → `TopicProgress(bkt.p_init, 0, 0)`
+1. ก่อน = แถว `topic_progress` ของผู้ใช้กับ `topic_id` ของโจทย์ → `TopicProgress(mastery, attempts_n, d_max)` · ไม่มีแถว → `TopicProgress(bkt.p_init, 0, 0)` · **self-rating ที่ pending** (`self_rated_at` ไม่ null และ `last_seen_at` null หรือเก่ากว่า) → mastery ก่อน = `self_rating.mastery_by_star[self_rating]` แทนค่าในแถว (`attempts_n`, `d_max` จากแถวเหมือนเดิม · 2026-12-01 · `specs/features/planner/self-rating-stars.md` §2.2)
 2. หลัง = `record_attempt(ก่อน, is_correct, difficulty ของโจทย์, independent, cfg)` · `bkt.count_only_independent` = true และไม่ independent → ไม่เปลี่ยน และ**ไม่เขียน**
 3. `level` = `level(หลัง, target_difficulty(ดาวของหัวข้อ, "normal"), skills_covered=True, cfg)` · `skills_covered` เป็น true เสมอเหมือนเดโม่และการ์ดของ #131 (ยังไม่นับ skill coverage · §9)
 4. `correct_n` = เดิม + 1 เมื่อนับและถูก
@@ -33,6 +33,7 @@
 1. upsert แถว `topic_progress` ตาม primary key (`user_id`, `topic_id`): `tenant_id`, `user_id` จาก token · `exam_prep_id` ของ session · `topic_id` · `mastery` · `level` · `attempts_n` · `correct_n` · `d_max` (คอลัมน์ใหม่ §5) · `last_seen_at` = ตอนนี้ · คอลัมน์อื่น (`stage`, `skill_coverage`, `error_counts`, `fail_streak`, review, park) ไม่แตะ
 2. อ่านหรือเขียนไม่ได้ (DB ล่ม) → log แล้วไปต่อ (ผลตรวจและคำอธิบายอยู่บนจอแล้ว · แบบ `room-answers-db.md` §2.3 ข้อ 4)
 3. แยกตาม exam prep (PM-06): หัวข้อเป็นของ prep เดียว (`topics.exam_prep_id`) จึงไม่ปนข้าม prep
+4. **self-rating (2026-12-01):** upsert นี้ไม่แตะ `self_rating`, `self_rated_at` · เขียน `last_seen_at` ใหม่จึงจบ pending · โจทย์เช็คของดาวสูงที่ตอบถูกครบ → ห้องติวเขียน `self_checked_at = now()` **หลัง** upsert นี้ (ต่อเข้าห้องพร้อม planner · `specs/features/planner/self-rating-stars.md` §2.6)
 
 ### 2.4 การ์ดตอนเปิดห้อง (TM-15, PM-03)
 
