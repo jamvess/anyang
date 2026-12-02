@@ -256,7 +256,7 @@
 
 ## 11. Spec changes needed
 
-- **api.md** (shared · v1.27 · เสนอ):
+- **api.md** (shared · v1.28 · เสนอ):
   - `scope/chat`: เพิ่ม `404`, `503 db_unavailable` ก่อน stream · event `error` code `db_unavailable` (§2.5) · action ไม่ผ่าน → `token` เป็นข้อความของ code (§2.2a) ไม่มีข้อความของ AI
   - `ScopeChange.before/after`: `{stars}` → `{importance}` (ถ้า §10 ข้อ 1 เลือก ข) · `GET /scope/changes` เพิ่ม `503`
   - "รอตัดสิน v1.11" ข้อ 4 → ตัดสินแล้ว (`scope_messages`)

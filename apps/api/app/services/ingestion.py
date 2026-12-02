@@ -746,6 +746,8 @@ async def _write_scope(
 STEP_NOTES = "อ่านสิ่งที่คุณเขียนกำกับไว้"
 STEP_TOPICS = "หาหัวข้อและลำดับการเรียน"
 STEP_EXAMS = "เทียบกับข้อสอบเก่า {n} ชุด"
+# The prep's own steps, built again together (new files, or "ลองใหม่" on a failed step).
+RETRIED_STEPS = ("topics", "stars")
 _STEP_STATUS = {"queued": "pending", "running": "running", "done": "done", "failed": "failed"}
 
 
@@ -777,11 +779,15 @@ def ingestion_view(snapshot: IngestionSnapshot) -> Ingestion:
         notes = "pending"
     topics = _STEP_STATUS.get(snapshot.prep_jobs.get("topics", "queued"), "pending")
     stars = _STEP_STATUS.get(snapshot.prep_jobs.get("stars", "queued"), "pending")
+    exams = sum(1 for f in snapshot.files if f.material.kind == "past_exam")
+    # With no past exam the stars step is not shown, so its failure (the scope could not be
+    # written) shows on the topics step, where S11 offers "ลองใหม่" (ingestion-retry self-review).
+    if not exams and stars == "failed":
+        topics = "failed"
     steps = [
         IngestionStep(label=STEP_NOTES, status=notes),
         IngestionStep(label=STEP_TOPICS, status=topics),
     ]
-    exams = sum(1 for f in snapshot.files if f.material.kind == "past_exam")
     if exams:
         steps.append(IngestionStep(label=STEP_EXAMS.format(n=exams), status=stars))
     ready = notes == "done" and topics == "done" and stars == "done"
@@ -847,7 +853,9 @@ class IngestionRunner:
         tenant = await _db(self._deps.store.prep_tenant, prep_id)
         if tenant is None:
             return
-        for stage in ("topics", "stars"):
+        # stars first: if the database fails between the two writes, topics is still failed,
+        # so S11 still offers "ลองใหม่" instead of showing a step that never runs.
+        for stage in reversed(RETRIED_STEPS):
             await _db(
                 self._deps.store.set_job,
                 tenant_id=tenant,
@@ -870,6 +878,18 @@ class IngestionRunner:
         )
         # Not awaited: the request returns, and a cancelled request cannot cancel the job.
         self.start(material.exam_prep_id)
+
+    async def retry_steps(self, prep_id: UUID) -> None:
+        """S11 "ลองใหม่" on a failed step (ingestion-retry.md §2.3): `topics` and `stars` back to
+        `queued` (the stars come from the new topics), then the scope is built again in the
+        background."""
+        # A run that just marked a step failed may still be finishing; start() would hand it
+        # back and nothing would pick up the queued steps. Let it end, then start a new run.
+        finishing = self._tasks.get(prep_id)
+        if finishing is not None and not finishing.done():
+            await asyncio.gather(finishing, return_exceptions=True)
+        await self._restart_steps(prep_id)
+        self.start(prep_id)
 
 
 @lru_cache

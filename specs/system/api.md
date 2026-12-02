@@ -1,4 +1,4 @@
-# API (v1.27)
+# API (v1.28)
 
 Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้างอัตโนมัติที่ `/docs` · frontend generate types จาก `/openapi.json`
 
@@ -88,10 +88,11 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | POST | `/exam-preps/{id}/materials/confirm` | 202 เริ่ม ingest + สกัดหัวข้อ |
 | GET | `/exam-preps/{id}/ingestion` | ความคืบหน้าทีละขั้น |
 | POST | `/materials/{id}/retry` | อ่านไฟล์ที่ล้มใหม่ (UC-02 E5) |
+| POST | `/exam-preps/{id}/ingestion/retry` | ทำขั้นรวมที่ล้มใหม่ (หัวข้อ + ดาว · v1.27) |
 | GET | `/exam-preps/{id}/scope` | หัวข้อ draft + ดาว + เหตุผล |
 | GET | `/topics/{id}/sources` | ข้อความต้นฉบับ + เลขหน้า |
 | POST | `/exam-preps/{id}/scope/chat` | **SSE:** `token`, `scope_patch`, `done` |
-| GET | `/exam-preps/{id}/scope/changes` | change log (S14) · อ่าน DB จริงเมื่อมี token (v1.27) |
+| GET | `/exam-preps/{id}/scope/changes` | change log (S14) · อ่าน DB จริงเมื่อมี token (v1.28) |
 | POST | `/exam-preps/{id}/scope/confirm` | lock เป็น scope version |
 
 **สร้างการเตรียมสอบและใส่ไฟล์ (v1.10 · `POST`/`GET /exam-preps` ตัดสินแล้ว v1.14 · Junior 2026-11-11 · `POST /materials`, `/uploaded`, `GET /materials`, `confirm` ตัดสินแล้ว v1.21 · Junior 2026-11-17):** UC-02 ขั้น 1–5 (S07–S10) · ai-orchestration §2.3.2 ขั้น 1–3 · ยังไม่มี feature spec ของหน้าจอ · ทุก field ต้องมี และไม่มี field อื่น · prep หรือไฟล์ที่ไม่มีหรือเป็นของ tenant อื่น → `404 not_found`
@@ -231,6 +232,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `error` | string \| null | ข้อความสั้นที่แสดงให้ผู้ใช้ได้ เมื่อ `status = "failed"` (UC-02 E5) |
 
 - **`POST /materials/{id}/retry`** · ปุ่ม "ลองใหม่" ของ UC-02 E5 · ไม่มี body · `202` + `Material` · อ่านไฟล์ใหม่ตั้งแต่ขั้นที่ล้ม · ล้มตอน classify (เห็นใน S10) → `status = "uploaded"` · ล้มตอน ingest (เห็นใน S11) → `status = "confirmed"` · `error` เป็น null · ไฟล์ที่ `status` ไม่ใช่ `failed` → `409 not_failed`
+- **`POST /exam-preps/{id}/ingestion/retry`** (v1.27 · May · `ingestion-retry.md` §2.3 · เลขหลัง v1.26 ของ #185) · ปุ่ม "ลองใหม่" ที่ขั้นรวมของ S11 · ไม่มี body · `202` ไม่มี body (หน้าเว็บ poll `GET /ingestion` เอง) · ทำได้เมื่อขั้นรวม `topics` หรือ `stars` เป็น `failed` และไม่มีไฟล์ที่ `failed` ไม่งั้น `409 not_failed` (ไฟล์ที่ล้มลองใหม่ที่ไฟล์) · **ก่อนตอบ** `topics` และ `stars` กลับเป็น `queued` ทั้งคู่ (ดาวคิดจากหัวข้อชุดใหม่) แล้วสร้าง scope ใหม่เบื้องหลัง (หัวข้อชุดใหม่แทนชุดเดิม) · prep ไม่พบหรือของ tenant อื่น → `404 not_found` · DB ล่ม → `503 db_unavailable` · ไม่มี token → `202` + `X-Stub` ไม่ทำอะไร
 - **`DELETE /materials/{id}`** · ปุ่ม "ไปต่อโดยไม่มีไฟล์นี้" ของ UC-02 E5 และการลบไฟล์ของ CM-10 · `204` ไม่มี body · ไฟล์ที่ `status` เป็น `confirmed` หรือ `ingesting` → `409 material_busy`
 
 **`POST /exam-preps/{id}/scope/chat`** (S13 · SM-06, SM-07 · A8 `scope_edit`) · body `{text: string (ไม่ว่าง)}` · ตอบเป็น SSE: `scope_patch` 0 ตัวขึ้นไป → `token` (`speaker = "tutor"`) → `done` (`{}`)
@@ -239,7 +241,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 - แก้หลังยืนยันแล้วได้ · `Scope.status` กลับเป็น `"draft"` ตามกฎของ v1.6
 - error: `409 scope_not_ready` · `422 validation_error` · `422 message_too_long` (เกิน `guards.max_message_chars`) · `429 rate_limited` + `Retry-After` (ตัวนับเดียวกับข้อความในห้องติว · `gateway-guards.md` §2.1) · AI ล่มกลาง stream → event `error` (`ai_unavailable`)
 
-**v1.27 · ทางที่มี token ทำงานจริง** (Junior 2026-12-01 · `specs/features/scope/scope-edit-chat.md` · v1.26 เป็นของ #185): `scope/chat` และ `scope/changes` อ่านเขียนด้วย JWT ของผู้ใช้ (RLS) · ไม่มี token → stub เดิม · ก่อนเปิด stream: prep ไม่มีหรือไม่ใช่ของผู้ใช้ → `404 not_found` · หัวข้อยังไม่พร้อม → `409 scope_not_ready` · DB ล่ม → `503 db_unavailable` · action ของ AI ไม่ผ่านการตรวจ → ไม่ apply ทั้งข้อความ ไม่มี `scope_patch` และ `token` เป็นข้อความถามใหม่ของ code (ไม่ใช่คำตอบของ AI · spec §2.2a) · เขียน DB ไม่สำเร็จ → event `error` code `db_unavailable` แล้ว `done` ไม่มีอะไรเปลี่ยน · หัวข้ออื่นที่ importance เปลี่ยนตามการแก้ได้ `scope_patch` ของตัวเองด้วย · ค่าใน `stars` ของ `ScopeTopic` และ `scope_patch` คือ **importance** 0–3 (ชื่อ field เดิม · หลัง #185 "ดาว" คือความแม่นของผู้เรียน · เปลี่ยนชื่อใน PR แยกพร้อม May)
+**v1.28 · ทางที่มี token ทำงานจริง** (Junior 2026-12-01 · `specs/features/scope/scope-edit-chat.md` · v1.26 เป็นของ #185, v1.27 ของ #169): `scope/chat` และ `scope/changes` อ่านเขียนด้วย JWT ของผู้ใช้ (RLS) · ไม่มี token → stub เดิม · ก่อนเปิด stream: prep ไม่มีหรือไม่ใช่ของผู้ใช้ → `404 not_found` · หัวข้อยังไม่พร้อม → `409 scope_not_ready` · DB ล่ม → `503 db_unavailable` · action ของ AI ไม่ผ่านการตรวจ → ไม่ apply ทั้งข้อความ ไม่มี `scope_patch` และ `token` เป็นข้อความถามใหม่ของ code (ไม่ใช่คำตอบของ AI · spec §2.2a) · เขียน DB ไม่สำเร็จ → event `error` code `db_unavailable` แล้ว `done` ไม่มีอะไรเปลี่ยน · หัวข้ออื่นที่ importance เปลี่ยนตามการแก้ได้ `scope_patch` ของตัวเองด้วย · ค่าใน `stars` ของ `ScopeTopic` และ `scope_patch` คือ **importance** 0–3 (ชื่อ field เดิม · หลัง #185 "ดาว" คือความแม่นของผู้เรียน · เปลี่ยนชื่อใน PR แยกพร้อม May)
 
 **`scope_patch.changes`** มีเฉพาะ field ของ `ScopeTopic` ที่เปลี่ยน (อย่างน้อย 1 field · ไม่มี `id` · ไม่มีค่า null · `name` ไม่ว่าง) · หน้าเว็บเอาไปทับการ์ดของ `topic_id` · ไม่รู้จัก `topic_id` และ `changes` มีครบทุก field = การ์ดใหม่ · ไม่รู้จักแต่ไม่ครบ (รายการในหน้าเว็บเก่า) → โหลด `GET /scope` ใหม่ ไม่สร้างการ์ด
 
@@ -259,10 +261,10 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | `topic_id` | string (uuid) | `scope_changes.topic_id` · แถวที่ `topic_id` เป็น null ไม่ส่ง |
 | `topic_name` | string | `topics.name` ปัจจุบัน |
 | `op` | `"set_importance"` \| `"exclude"` \| `"include"` \| `"rename"` \| `"reorder"` \| `"add_topic"` \| `"exclude_skill"` \| `"include_skill"` | `scope_changes.op` |
-| `before` | object \| null | `scope_changes.before` · `{importance}` (`set_importance`, `exclude`, `include` · v1.27: เดิม `{stars}`) · `{name}` (`rename`) · `{order}` (`reorder`) · `{skill_name}` (`exclude_skill`, `include_skill`) · `add_topic` เป็น null |
+| `before` | object \| null | `scope_changes.before` · `{importance}` (`set_importance`, `exclude`, `include` · v1.28: เดิม `{stars}`) · `{name}` (`rename`) · `{order}` (`reorder`) · `{skill_name}` (`exclude_skill`, `include_skill`) · `add_topic` เป็น null |
 | `after` | object \| null | `scope_changes.after` · รูปแบบเดียวกับ `before` · `add_topic` เป็น `{name, importance}` |
 | `reason` | string \| null | `scope_changes.reason` |
-| `actor` | `"user"` \| `"ai"` \| `"system"` | `scope_changes.actor` · แก้ผ่านแชท = `user` · importance ของหัวข้ออื่นที่เปลี่ยนตาม = `system` (v1.27) |
+| `actor` | `"user"` \| `"ai"` \| `"system"` | `scope_changes.actor` · แก้ผ่านแชท = `user` · importance ของหัวข้ออื่นที่เปลี่ยนตาม = `system` (v1.28) |
 | `created_at` | string (ISO 8601) | `scope_changes.created_at` |
 
 **รอตัดสิน (v1.11 · Junior)** · ข้อเสนอเขียนโดย Jam ช่วง solo 2026-11-04 (PR #106) · stub ทำตามข้อเสนอนี้ไปก่อน ถ้าเปลี่ยนให้แก้ api.md + stub + test ใน PR ใหม่
@@ -270,11 +272,11 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 1. **`ingestion_jobs` ของขั้นรวม:** `material_id` ห้าม null แต่หัวข้อกับดาวทำต่อ prep ไม่ใช่ต่อไฟล์ และไม่มี stage ของ "อ่านสิ่งที่เขียนกำกับ" · ข้อเสนอคือ migration ให้ `material_id` เป็น null ได้ + เพิ่ม `exam_prep_id` · **13 พ.ย.: ทำตามข้อเสนอแล้วใน `0005_ingestion_jobs_prep.sql` (Jam ช่วง solo เพื่อ demo 23 พ.ย. · ขึ้นแค่ Supabase ในเครื่อง) · รอ Junior ดูแล้ว `db push`** · "อ่านสิ่งที่เขียนกำกับ" ไม่มีแถวของตัวเอง: `done` เมื่อทุกไฟล์ `done`
 2. **ไฟล์ `failed` ที่ผู้ใช้ยังไม่ตัดสิน:** ข้อเสนอคือขั้นรวมหัวข้อ (A6) รอจนทุกไฟล์เสร็จหรือถูกลบ เพื่อไม่ต้องเรียก main tier ซ้ำ
 3. **ลบไฟล์ที่ `ready` แล้ว:** หัวข้อที่สร้างจากไฟล์นั้นต้องเป็นอย่างไร (CM-10) · ยังไม่มีคำตอบ
-4. ~~**ประวัติแชท S13**~~ **ตัดสินแล้ว (Junior 2026-12-01 · v1.27): ตาราง `scope_messages` (`0013` · เจ้าของเท่านั้น)** · เดิม: ฝั่ง prompt ตัดสินแล้ว (Jam 2026-11-07 · PR #109): A8 ได้ `session.context_recent_turns` ข้อความล่าสุดจาก server (ai-orchestration §2.3.6) · **ที่เก็บยังรอ Junior:** `messages.session_id` ห้าม null · body `{text}` ใช้ได้ทุกทาง · ยังไม่มี endpoint อ่านประวัติ รีเฟรชแล้วเริ่มคุยใหม่
+4. ~~**ประวัติแชท S13**~~ **ตัดสินแล้ว (Junior 2026-12-01 · v1.28): ตาราง `scope_messages` (`0013` · เจ้าของเท่านั้น)** · เดิม: ฝั่ง prompt ตัดสินแล้ว (Jam 2026-11-07 · PR #109): A8 ได้ `session.context_recent_turns` ข้อความล่าสุดจาก server (ai-orchestration §2.3.6) · **ที่เก็บยังรอ Junior:** `messages.session_id` ห้าม null · body `{text}` ใช้ได้ทุกทาง · ยังไม่มี endpoint อ่านประวัติ รีเฟรชแล้วเริ่มคุยใหม่
 5. **พูดใน S13 (SM-06):** `/sessions/{id}/uploads` และ `/transcribe` ผูกกับ session แต่ S13 ไม่มี session · **stub รอบนี้รับแค่ข้อความพิมพ์ ฝั่งเสียงของ SM-06 ยังไม่ครบ**
 6. **ข้อความพร้อมแสดง:** `steps.label` และ `files.detail` สร้างที่ backend แบบเดียวกับ `source_label` · May อาจอยากคุมข้อความเอง
 7. **error code ใหม่:** `not_failed`, `material_busy` · ใช้ซ้ำ: `scope_not_ready`, `message_too_long`, `rate_limited`
-8. **ขั้นรวมล้ม (`steps[].status = "failed"`):** เช่น A6 ล้มหลัง retry ครบ · `scope_ready` เป็น `false` และ S11 ต้องหยุด poll · ยังไม่มีทางออกให้ผู้ใช้: endpoint ลองใหม่ของขั้นรวม (Junior) และหน้าตาของสถานะนี้ใน S11 (May · UC-02 E5 พูดถึงเฉพาะรายไฟล์)
+8. **ขั้นรวมล้ม (`steps[].status = "failed"`):** เช่น A6 ล้มหลัง retry ครบ · `scope_ready` เป็น `false` และ S11 ต้องหยุด poll · ~~ยังไม่มีทางออกให้ผู้ใช้~~ **ตัดสินแล้ว v1.27 (May 2026-11-19 · `ingestion-retry.md`):** `POST /exam-preps/{id}/ingestion/retry` + ปุ่ม "ลองใหม่" ที่ขั้นแรกที่ล้มใน S11 (เฉพาะเมื่อไม่มีไฟล์ล้ม) · poll ไม่หยุดเมื่อขั้นล้ม
 
 ### ห้องติว (flow 2.2, 2.4, 2.5, 2.1)
 
