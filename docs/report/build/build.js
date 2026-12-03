@@ -126,11 +126,12 @@ function caption(text, kind) {
 }
 
 function pngFigure(file) {
-  // screenshots: PNG only, full text width, height from the PNG header
+  // screenshots: PNG only, size from the PNG header
   const data = fs.readFileSync(path.join(FIG, path.basename(file)));
   const pw = data.readUInt32BE(16), ph = data.readUInt32BE(20);
-  let w = (TEXT_W / 1440) * 96, h = (w * ph) / pw;
-  const maxH = 560;
+  // screenshots are taken at 2x on a 900 px wide window: 1/3 of the PNG width keeps the page text near 8 pt
+  let w = Math.min((TEXT_W / 1440) * 96, pw / 3), h = (w * ph) / pw;
+  const maxH = 520;
   if (h > maxH) { w = (w * maxH) / h; h = maxH; }
   return P([new ImageRun({ type: "png", data, transformation: { width: Math.round(w), height: Math.round(h) } })],
     { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120 } });
