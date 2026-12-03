@@ -22,7 +22,7 @@
   <text x="10" y="153">6.5</text><text x="44" y="153">AI จริงบนคลาวด์ หลายผู้ใช้ แยกสิทธิ์</text><text x="326" y="153" fill="#444">มนสิชา</text>
   <rect x="404" y="143" width="88" height="11" rx="2" fill="#ebe7fc" stroke="#6a4ce2" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="500" y="143" width="88" height="11" rx="2" fill="#ebe7fc" stroke="#6a4ce2" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="10" y="172">6.6</text><text x="44" y="172">ความทนทานของงานนำเข้า เสียง AI สำรอง</text><text x="326" y="172" fill="#444">มนสิชา</text>
+  <text x="10" y="172">6.6</text><text x="44" y="172">ความทนทานของงานนำเข้าและการเรียก AI</text><text x="326" y="172" fill="#444">มนสิชา</text>
   <rect x="500" y="162" width="88" height="11" rx="2" fill="#ebe7fc" stroke="#6a4ce2" stroke-width="1.2" stroke-dasharray="4 2"/>
   <text x="10" y="191">6.7</text><text x="44" y="191">SRS SDS STS และ traceability matrix</text><text x="326" y="191" fill="#444">ทุกคน</text>
   <rect x="404" y="181" width="88" height="11" rx="2" fill="#ebe7fc" stroke="#6a4ce2" stroke-width="1.2" stroke-dasharray="4 2"/>
@@ -44,7 +44,7 @@
   <rect x="404" y="295" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="500" y="295" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="596" y="295" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="10" y="324">7.6</text><text x="44" y="324">ตรวจสิทธิ์ งานนำเข้าแยก AI สำรอง เสียง</text><text x="326" y="324" fill="#444">มนสิชา</text>
+  <text x="10" y="324">7.6</text><text x="44" y="324">ตรวจสิทธิ์ทุก endpoint แยกงานนำเข้า</text><text x="326" y="324" fill="#444">มนสิชา</text>
   <rect x="500" y="314" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="596" y="314" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="6" y="329" width="878" height="19" fill="#f2f2f2"/>
