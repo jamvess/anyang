@@ -32,15 +32,17 @@ const pick = (prefix) => ls.filter((f) => f.startsWith(prefix + "-") && f.endsWi
 
 const CHAPTERS = [
   ["บทที่ 1 บทนำ", [1, 2, 3, 4, 5, 6, 7].map((i) => pick(`1-${i}`))],
-  ["บทที่ 2 ทฤษฎีและงานที่เกี่ยวข้อง", [1, 2, 3, 4, 5, 6].map((i) => pick(`2-${i}`))],
-  ["บทที่ 3 การออกแบบระบบ", [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => pick(`3-${i}`))],
-  ["บทที่ 4 ความคืบหน้าและการประเมินผล", [1, 2, 3, 4, 5, 6].map((i) => pick(`4-${i}`))],
+  ["บทที่ 2 ทฤษฎีและงานที่เกี่ยวข้อง", [1, 2, 4, 5, 6].map((i) => pick(`2-${i}`))], // 2-3 merged into 2-1 and 2-2 (3 ธ.ค.)
+  ["บทที่ 3 การออกแบบระบบ", ["3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-6a", "3-6b", "3-7", "3-8", "3-9"].map(pick)],
+  ["บทที่ 4 ความคืบหน้าและการประเมินผล", [1, 2, 3, 4, 5].map((i) => pick(`4-${i}`))], // 4-6 merged into 4-5 (3 ธ.ค.)
   ["บทที่ 5 แผนภาคการศึกษาที่ 2", ["5-1-development-plan.md", "5-2-evaluation-plan.md"]],
 ];
 
 // citation key -> number, from the key table of 6-references.md
 const CITE = {};
 for (const m of fs.readFileSync(path.join(D, "6-references.md"), "utf8").matchAll(/^\| (\d+) \| ([^|]+?) \|/gm)) CITE[m[2]] = m[1];
+
+const APPENDICES = ["7-appendix-a.md", "7-appendix-b.md"]; // after the references; not counted in the 50-page limit
 
 // ---------- inline ----------
 const HL = /(❓|_{3,})/;
@@ -123,7 +125,19 @@ function caption(text, kind) {
   });
 }
 
+function pngFigure(file) {
+  // screenshots: PNG only, full text width, height from the PNG header
+  const data = fs.readFileSync(path.join(FIG, path.basename(file)));
+  const pw = data.readUInt32BE(16), ph = data.readUInt32BE(20);
+  let w = (TEXT_W / 1440) * 96, h = (w * ph) / pw;
+  const maxH = 560;
+  if (h > maxH) { w = (w * maxH) / h; h = maxH; }
+  return P([new ImageRun({ type: "png", data, transformation: { width: Math.round(w), height: Math.round(h) } })],
+    { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120 } });
+}
+
 function figure(file) {
+  if (file.endsWith(".png")) return pngFigure(file);
   const name = path.basename(file, ".svg");
   const svg = fs.readFileSync(path.join(FIG, name + ".svg"));
   const png = fs.readFileSync(path.join(S, "out", "figpng", name + ".png"));
@@ -255,7 +269,7 @@ function blocks(md, mode) {
       continue;
     }
     if ((m = line.match(/^!\[[^\]]*\]\(([^)]+)\)/))) { flush(); out.push(figure(m[1])); pendingFigCaption = true; continue; }
-    if ((m = line.match(/^> \*\*\[(รูปที่ [0-9.]+)[^\]]*\]\*\*(.*)$/))) {
+    if ((m = line.match(/^> \*\*\[(รูปที่ [0-9ก-ฮ.]+)[^\]]*\]\*\*(.*)$/))) {
       flush(); out.push(placeholder(line.match(/\[(รูปที่[^\]]*)\]/)[1], m[2])); pendingFigCaption = true; continue;
     }
     if (pendingFigCaption && /^รูปที่ /.test(line)) { out.push(caption(line, "figure")); pendingFigCaption = false; continue; }
@@ -388,6 +402,7 @@ for (const [title, files] of CHAPTERS) {
   if (tableGaps.has(body[body.length - 1])) body[body.length - 1] = tinyEnd();
 }
 body.push(...blocks(formal("6-references.md"), "front"));
+for (const f of APPENDICES) body.push(...blocks(formal(f), "front"));
 
 // ---------- document ----------
 const run = (size, bold) => ({ font: FONT, size, bold });

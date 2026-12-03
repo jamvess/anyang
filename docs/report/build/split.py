@@ -1,7 +1,8 @@
 import pymupdf, sys, re
 d = pymupdf.open(sys.argv[1])
 keys = ["บทคัดย่อ", "Abstract", "สารบัญ", "สารบัญตาราง", "สารบัญรูป", "คำอธิบายคำย่อ", "สรุปการปรับปรุงจากข้อเสนอโครงงาน",
-        "บทที่ 1 บทนำ", "บทที่ 2 ทฤษฎีและงานที่เกี่ยวข้อง", "บทที่ 3 การออกแบบระบบ", "บทที่ 4 ความคืบหน้าและการประเมินผล", "บทที่ 5 แผนภาคการศึกษาที่ 2", "เอกสารอ้างอิง"]
+        "บทที่ 1 บทนำ", "บทที่ 2 ทฤษฎีและงานที่เกี่ยวข้อง", "บทที่ 3 การออกแบบระบบ", "บทที่ 4 ความคืบหน้าและการประเมินผล", "บทที่ 5 แผนภาคการศึกษาที่ 2", "เอกสารอ้างอิง",
+        "ภาคผนวก ก ภาพหน้าจอของระบบต้นแบบ", "ภาคผนวก ข ดัชนีเอกสาร SRS SDS และ STS"]
 starts = []
 for i, p in enumerate(d):
     lines = [l.strip() for l in p.get_text().splitlines() if l.strip()][:3]
@@ -15,4 +16,5 @@ def used(p):
 starts.append(("end", len(d)))
 for (k, a), (_, b) in zip(starts, starts[1:]):
     print(f"{b - a:3d} pages  last page used {used(d[b - 1]):.2f}  {k}")
-print("cover+approval:", starts[0][1], " total pages:", len(d))
+appx = [i for k, i in starts if k.startswith("ภาคผนวก")]
+print("cover+approval:", starts[0][1], " total pages:", len(d), " without appendices:", appx[0] if appx else len(d))

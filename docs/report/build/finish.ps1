@@ -2,11 +2,11 @@
 # Finish the generated docx in Word: build equations from UnicodeMath, insert the three TOCs, update fields, save, export PDF.
 $ErrorActionPreference = "Stop"
 $eq = @{
-  "2.1" = 'p(L∣"ถูก")=(p(L)(1-p(S)))/(p(L)(1-p(S))+(1-p(L))p(G))';
-  "2.2" = 'p(L∣"ผิด")=(p(L) p(S))/(p(L) p(S)+(1-p(L))(1-p(G)))';
-  "2.3" = 'p(L_next)=p(L∣"คำตอบ")+(1-p(L∣"คำตอบ")) p(T)';
+  "3.2" = 'p(L∣"ถูก")=(p(L)(1-p(S)))/(p(L)(1-p(S))+(1-p(L))p(G))';
+  "3.3" = 'p(L∣"ผิด")=(p(L) p(S))/(p(L) p(S)+(1-p(L))(1-p(G)))';
+  "3.4" = 'p(L_next)=p(L∣"คำตอบ")+(1-p(L∣"คำตอบ")) p(T)';
   "3.1" = 'r_t=(∑_e▒〖w_e⋅[t" ออกใน "e]〗)/(∑_e▒w_e )';
-  "3.3" = '"ความพร้อม"=(∑_t▒〖r_t⋅m_(eff,t)〗)/(∑_t▒r_t )';
+  "3.6" = '"ความพร้อม"=(∑_t▒〖r_t⋅m_(eff,t)〗)/(∑_t▒r_t )';
   "5.1" = 'g=("คะแนนหลัง"-"คะแนนก่อน")/("คะแนนเต็ม"-"คะแนนก่อน")'
 }
 $w = New-Object -ComObject Word.Application

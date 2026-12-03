@@ -1,4 +1,4 @@
-"""Replace the ⟦EQ:3.2⟧ marker run with hand-written OMML (Word's UnicodeMath build-up breaks this one)."""
+"""Replace the ⟦EQ:3.5⟧ marker run with hand-written OMML (Word's UnicodeMath build-up breaks this one)."""
 import re, sys, zipfile, shutil
 src, dst, font = sys.argv[1], sys.argv[2], sys.argv[3]
 def r(t, plain=False):
@@ -25,9 +25,9 @@ with zipfile.ZipFile(src) as zi, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED)
         if it.filename == "word/document.xml":
             x = data.decode("utf-8")
             assert 'xmlns:m=' in x[:3000]
-            x, n = re.subn(r'<w:r>(?:(?!</w:r>).)*?⟦EQ:3\.2⟧</w:t></w:r>', omml, x, flags=re.S)
+            x, n = re.subn(r'<w:r>(?:(?!</w:r>).)*?⟦EQ:3\.5⟧</w:t></w:r>', omml, x, flags=re.S)
             assert n == 1, n
             data = x.encode("utf-8")
         zo.writestr(it, data)
 shutil.move(tmp, dst)
-print("injected 3.2")
+print("injected 3.5")

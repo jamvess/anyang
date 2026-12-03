@@ -34,7 +34,8 @@ def svg(width, height, body):
 
 # colours: categorical slots of the dataviz reference palette (blue, orange) + a neutral for "plan only"
 BLUE, ORANGE, GREY = "#257de0", "#f47230", "#6b6b6b"
-GROUP = {"6": ("#dcebfb", BLUE), "7": ("#fde6d9", ORANGE), "8": ("#ececec", GREY)}  # figure 1.2: (fill, stroke)
+VIOLET = "#6a4ce2"
+GROUP = {"6": ("#ebe7fc", VIOLET), "7": ("#dcebfb", BLUE), "8": ("#fde6d9", ORANGE), "9": ("#ececec", GREY)}  # figure 5.1: (fill, stroke)
 
 
 def bar(x, y, w, h, kind, group=None):
@@ -101,19 +102,24 @@ body.append(bar(320, ly - 10, 30, 11, "▓") + f'\n  <text x="356" y="{ly}">ท�
 rows = table_after("## ข้อมูลสำหรับวาดรูปที่ 1.2")
 months = ["ธ.ค. 2569", "ม.ค. 2570", "ก.พ. 2570", "มี.ค. 2570", "เม.ย. 2570"]
 SHORT = {
-    "6.1": "เชื่อม planner และ stage machine เข้ากับห้องติว",
-    "6.2": "แก้ขอบเขตผ่านแชทและจัดการไฟล์",
-    "6.3": "บัญชีผู้ใช้ บุคลิก และหน้าแรกแสดงความพร้อม",
-    "6.4": "AI Buddy ทบทวนตามรอบ และพักทักษะ",
-    "6.5": "เสียง คำถามนอกขอบเขต AI สำรอง ลบบัญชี",
-    "6.6": "ขึ้น staging และวัดเวลาตอบสนอง",
-    "6.7": "ตรวจคำตอบรูปแบบอื่นของรายวิชานำร่อง",
-    "6.8": "ออกแบบหน้าจอฉบับสมบูรณ์",
-    "7.1": "ชุดข้อมูลและแบบทดสอบก่อนและหลังกับอาจารย์",
-    "7.2": "ทดสอบระยะ Alpha",
-    "7.3": "ทดสอบระยะ Beta และ calibrate",
-    "7.4": "ทดสอบนำร่อง (Pilot)",
-    "7.5": "ปรับปรุงระบบตามผลทดสอบ",
+    "6.1": "โจทย์ดัดแปลงจากข้อสอบเก่า",
+    "6.2": "สนทนาหลายรอบกับ LLM จริงและ AI Buddy",
+    "6.3": "ความพร้อมสอบจากประวัติผู้เรียนจำลอง",
+    "6.4": "วิชาเขียนโปรแกรมและวิชาชีววิทยา",
+    "6.5": "AI จริงบนคลาวด์ หลายผู้ใช้ แยกสิทธิ์",
+    "6.6": "ความทนทานของงานนำเข้า เสียง AI สำรอง",
+    "6.7": "SRS SDS STS และ traceability matrix",
+    "7.1": "จัดการบทสนทนาและขั้นการสอนในห้องติว",
+    "7.2": "โจทย์ดัดแปลงและ AI Buddy ในห้องติว",
+    "7.3": "ความพร้อมแบบระดับ ทบทวน แก้ขอบเขต",
+    "7.4": "ตรวจคำตอบแบบโค้ดและข้อความ",
+    "7.5": "บัญชี บุคลิก หน้าแรก หน้าจอฉบับสมบูรณ์",
+    "7.6": "ตรวจสิทธิ์ งานนำเข้าแยก AI สำรอง เสียง",
+    "8.1": "แบบทดสอบและแบบสอบถามร่วมกับอาจารย์",
+    "8.2": "ทดสอบระยะ Alpha",
+    "8.3": "ทดสอบระยะ Beta",
+    "8.4": "ทดสอบนำร่อง (Pilot)",
+    "8.5": "ปรับปรุงระบบตามผลทดสอบ",
 }
 X0, CW, RH, Y0 = 400, 96, 19, 44
 W = X0 + CW * len(months) + 10
@@ -140,13 +146,12 @@ x = X0 + (14 - 1) / 31 * CW
 body.append(f'  <line x1="{x:.0f}" y1="{Y0 - 4}" x2="{x:.0f}" y2="{y_end + 4}" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>')
 body.append(f'  <path d="M{x - 5:.0f},{y_end + 12} L{x + 5:.0f},{y_end + 12} L{x:.0f},{y_end + 4} z" fill="#333"/>')
 body.append(f'  <text x="{x:.0f}" y="{y_end + 26}" text-anchor="middle" font-size="11">14 ธ.ค. นำเสนอความก้าวหน้า</text>')
-for x, label, anchor in [(X0 + 3 * CW, "ปลาย ก.พ. พัฒนาระบบเสร็จ", "middle"), (X0 + 5 * CW, "ปลาย เม.ย. ทุกงานเสร็จ", "end")]:
+for x, label, anchor, dy in [(X0 + 2 * CW, "ปลาย ม.ค. PoC เสร็จ", "middle", 14), (X0 + 3 * CW, "ปลาย ก.พ. พัฒนาเสร็จ", "middle", 0), (X0 + 5 * CW, "ปลาย เม.ย. ทุกงานเสร็จ", "end", 0)]:
     body.append(f'  <line x1="{x:.0f}" y1="{Y0 - 4}" x2="{x:.0f}" y2="{y_end + 4}" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>')
     body.append(f'  <path d="M{x - 5:.0f},{y_end + 12} L{x + 5:.0f},{y_end + 12} L{x:.0f},{y_end + 4} z" fill="#333"/>')
-    body.append(f'  <text x="{x - (4 if anchor == "end" else 0):.0f}" y="{y_end + 26}" text-anchor="{anchor}" font-size="11">{label}</text>')
-ly = y_end + 48
-body.append(bar(40, ly - 10, 30, 11, "▒", "6") + f'\n  <text x="76" y="{ly}">แผนงานพัฒนา</text>')
-body.append(bar(200, ly - 10, 30, 11, "▒", "7") + f'\n  <text x="236" y="{ly}">แผนการทดสอบกับผู้ใช้</text>')
-body.append(bar(400, ly - 10, 30, 11, "▒", "8") + f'\n  <text x="436" y="{ly}">รายงานและการนำเสนอ</text>')
-(FIG / "fig-1-2-gantt-sem2.svg").write_text(svg(W, ly + 10, ["  <!-- รูปที่ 1.2 แผนภูมิแกนต์แผนงานที่เหลือ · ร่าง 1 (Claude, 1 ธ.ค. 2569) จากตารางใน 1-5-gantt.md · Junior ปรับต่อ -->"] + body), encoding="utf-8")
+    body.append(f'  <text x="{x - (4 if anchor == "end" else 0):.0f}" y="{y_end + 26 + dy}" text-anchor="{anchor}" font-size="11">{label}</text>')
+ly = y_end + 58
+for lx, g, label in [(20, "6", "PoC และเอกสารข้อกำหนด"), (210, "7", "พัฒนาและเชื่อมระบบ"), (370, "8", "ทดสอบกับผู้ใช้"), (500, "9", "รายงานและการนำเสนอ")]:
+    body.append(bar(lx, ly - 10, 30, 11, "▒", g) + f'\n  <text x="{lx + 36}" y="{ly}">{label}</text>')
+(FIG / "fig-1-2-gantt-sem2.svg").write_text(svg(W, ly + 10, ["  <!-- รูปที่ 5.1 แผนภูมิแกนต์ภาคการศึกษาที่ 2 · ร่าง 2 (Claude, 3 ธ.ค. 2569) จากตารางใน 1-5-gantt.md · Junior ปรับต่อ -->"] + body), encoding="utf-8")
 print("ok")

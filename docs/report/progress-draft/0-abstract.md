@@ -21,11 +21,11 @@
 | คณะ | วิศวกรรมศาสตร์ |
 | ปีการศึกษา | 2569 |
 
-นักศึกษาจำนวนมากเตรียมสอบด้วยการอ่านชีทซ้ำ ซึ่งได้ผลน้อยกว่าการฝึกทำโจทย์ ไม่รู้ว่าควรอ่านหัวข้อใดก่อน และเมื่อทำโจทย์ผิดก็ไม่มีผู้ชี้ว่าผิดที่ขั้นตอนใด โครงงานนี้พัฒนา "อ่านยัง?" ห้องติวเตรียมสอบที่ผู้เรียนอัปโหลดชีท สไลด์ และข้อสอบเก่า แล้วติวกับ AI Tutor ในห้องแชทเดียว ระบบสกัดหัวข้อที่ต้องสอบพร้อมดาวความสำคัญจากข้อสอบเก่าให้ผู้เรียนยืนยัน จากนั้น AI Tutor ให้โจทย์และตรวจคำตอบที่พิมพ์หรือเขียนด้วยลายมือทีละบรรทัด เมื่อตอบผิด ระบบชี้บรรทัดแรกที่ผิด แสดงวิธีทำ และให้โจทย์แบบเดียวกันจนผู้เรียนทำได้เอง หลักการออกแบบคือแยกการตัดสินใจออกจากการสร้างข้อความ การเลือกหัวข้อ ขั้นการสอน ความเข้าใจ และความพร้อมสอบ คำนวณด้วยโปรแกรมที่ให้ผลแน่นอนและทดสอบได้ โดยประเมินความเข้าใจด้วย Bayesian Knowledge Tracing และจำกัดค่าสูงสุดตามระดับความยากของโจทย์ที่ทำถูก คำตอบคณิตศาสตร์ตรวจด้วย SymPy ส่วน Large Language Model (LLM) ใช้อ่านเอกสารและลายมือ และเรียบเรียงคำอธิบาย
+การเตรียมสอบมักน่าเบื่อและต้องทำตามลำพัง ผู้เรียนจึงผัดวัน หมดแรงจูงใจ และไม่รู้ว่าพร้อมสอบหรือยัง โครงงานนี้พัฒนา "อ่านยัง?" ห้องติวที่ผู้เรียนอัปโหลดชีทและข้อสอบเก่าแล้วเริ่มติวได้ทันทีกับ AI Tutor ซึ่งอธิบาย ให้กำลังใจ และปรับตามสิ่งที่ผู้เรียนอยากเรียน โดยมี AI Buddy เป็นเพื่อนร่วมเรียนที่เลือกเปิดได้ ระบบสกัดหัวข้อพร้อมดาวความสำคัญจากข้อสอบเก่า ให้ฝึกโจทย์ดัดแปลงจากข้อสอบเก่าจนทำโจทย์ที่ไม่เคยเห็นได้เอง ตรวจคำตอบที่พิมพ์หรือเขียนด้วยลายมือทีละบรรทัดและสอนทันทีเมื่อผิด และบอกหัวข้อที่ยังอ่อนและระดับความพร้อมสอบ Large Language Model (LLM) ทำหน้าที่เข้าใจผู้เรียน อธิบาย และสร้างโจทย์ ส่วนโปรแกรมดูแลสถานะของการติว บังคับกติกา ตรวจผลลัพธ์ของ LLM และคำนวณความก้าวหน้าด้วย Bayesian Knowledge Tracing โดยคำตอบคณิตศาสตร์ตรวจด้วย SymPy
 
-ในภาคการศึกษาที่ 1 ระบบต้นแบบใช้งานได้ตั้งแต่สมัครสมาชิกจนจบการติว requirement ระดับ Must ใช้งานได้ 36 จาก 74 ข้อ และการตรวจคำตอบคณิตศาสตร์ตรงกับเฉลยทั้ง 50 คำตอบในชุดข้อมูลทดสอบ ภาคการศึกษาที่ 2 จะเชื่อมการวางลำดับการเรียนเข้ากับห้องติว และทดสอบกับผู้เรียน 3 ระยะ
+ในภาคการศึกษาที่ 1 ระบบต้นแบบใช้งานได้ตั้งแต่สมัครสมาชิกจนจบการติว และ PoC แสดงว่าการอ่านลายมือ การตรวจคำตอบคณิตศาสตร์ การนำเข้าเอกสาร และการแยกข้อมูลผู้ใช้ทำได้จริง ภาคการศึกษาที่ 2 จะพิสูจน์การสร้างโจทย์ดัดแปลง AI Buddy และวิชาประเภทอื่นก่อน แล้วพัฒนาให้ครบและประเมินกับผู้เรียนทั้งด้านประสบการณ์และผลการเรียน
 
-**คำสำคัญ:** ระบบติวด้วยปัญญาประดิษฐ์, Large Language Model, Bayesian Knowledge Tracing, การตรวจคำตอบอัตโนมัติ, การเตรียมสอบ
+**คำสำคัญ:** ระบบติวด้วยปัญญาประดิษฐ์, เพื่อนร่วมเรียน AI, การสร้างโจทย์อัตโนมัติ, Large Language Model, การเตรียมสอบ
 
 ## Abstract
 
@@ -42,11 +42,11 @@
 | Faculty | Engineering |
 | Academic Year | 2026 |
 
-Many students prepare for exams by rereading notes, which works less well than practice testing, and no one shows them where their mistakes are. This project develops "Anyang?", a study room where a learner uploads notes and past exams, confirms the exam topics that the system extracts and rates, and studies with an AI Tutor in one chat. The tutor checks typed or handwritten answers line by line; for a wrong answer, it shows the first wrong line and the solution, then gives similar problems until the learner solves one alone. The design separates decisions from text generation: deterministic, testable code computes topic selection, teaching stages, mastery (Bayesian Knowledge Tracing, capped by the difficulty of the problems solved) and exam readiness, and SymPy checks math answers, while the Large Language Model (LLM) reads documents and handwriting and phrases explanations.
+Exam preparation is often tedious and lonely: students put off studying, lose motivation and are unsure whether they are ready. This project develops "Anyang?", a study room where a learner uploads notes and past exams and starts studying right away with an AI Tutor that explains, encourages and follows the learner's requests, with an optional AI Buddy. The system extracts exam topics and rates their importance from past exams, gives practice with variations of past exam questions until the learner solves unseen ones alone, checks typed or handwritten answers line by line, teaches after mistakes, and shows weak topics and readiness. The Large Language Model (LLM) understands the learner, explains and generates problems; application code manages state, enforces policies, validates LLM output and computes progress with Bayesian Knowledge Tracing, and SymPy checks math answers.
 
-In the first semester, the prototype runs from sign-up to the end of a tutoring session, 36 of 74 Must requirements work, and math answer checking matched all 50 answers in the test set. Next semester, the team will connect learning-path planning to the tutoring room and test the system with learners in three phases.
+In the first semester, the prototype works from sign-up to the end of a session, and proofs of concept showed that handwriting reading, math checking, document processing and data isolation are feasible. Next semester, the team will first demonstrate question variation, the AI Buddy and other subjects, then complete the system and evaluate it with learners.
 
-**Keywords:** AI tutoring, Large Language Model, Bayesian Knowledge Tracing, automated answer checking, exam preparation
+**Keywords:** AI tutoring, study companion, question generation, exam preparation
 
 ---
 

@@ -5,13 +5,14 @@
 **ร่าง 1 (30 พ.ย.):** ดึงเฉพาะคำย่อที่ปรากฏในเนื้อหาฉบับย่อ (นับด้วย script) · ชื่อเฉพาะของเครื่องมือ เช่น SymPy, FastAPI, KaTeX ไม่ใช่คำย่อ จึงไม่ใส่ · สัญลักษณ์ตามนิยามในหัวข้อ 2.2.1, 3.5.2, 3.7 และ 5.2
 
 ---
+
 ## คำอธิบายคำย่อ
 
 | คำย่อ | คำเต็มและความหมาย |
 |---|---|
 | AI | Artificial Intelligence (ปัญญาประดิษฐ์) |
 | API | Application Programming Interface |
-| BKT | Bayesian Knowledge Tracing (หัวข้อ 2.2.1) |
+| BKT | Bayesian Knowledge Tracing (หัวข้อ 3.9.1) |
 | CAS | Computer Algebra System |
 | CI/CD | Continuous Integration / Continuous Deployment |
 | ER | Entity-Relationship |
@@ -24,7 +25,10 @@
 | PR | Pull Request |
 | p95 | ค่าที่ percentile 95 |
 | RAG | Retrieval-Augmented Generation |
+| SDS | Software Design Specification |
+| SRS | Software Requirements Specification |
 | SSE | Server-Sent Events |
+| STS | Software Test Specification |
 | UC | Use Case |
 | UX | User Experience |
 | UM, CM, SM, TM, AM, PM, AI, SA | รหัสกลุ่มของ requirement (ตารางที่ 3.1) |
