@@ -317,7 +317,8 @@ const STUDENTS = [ // [English name, student ID]
   ["Miss Monsicha Kontieng", "66070501080"],
 ];
 const YEAR = "2026";
-const seal = () => center("[ตรา มจธ. · placeholder]", { bold: true });
+// university seal (official KMUTT CI file, figures/kmutt-seal.png), 1.5 inch wide
+const seal = () => P([new ImageRun({ type: "png", data: fs.readFileSync(path.join(FIG, "kmutt-seal.png")), transformation: { width: 144, height: 144 } })], { alignment: AlignmentType.CENTER });
 const sigRow = (name, role) => {
   const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const nb = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
@@ -344,14 +345,13 @@ const studentTable = () => {
 };
 
 const cover = [
-  ...blank(1),
   seal(),
-  ...blank(2),
+  ...blank(1),
   center(TITLE_TH, { bold: true, after: 120 }),
   center(TITLE_EN, { bold: true }),
-  ...blank(6),
+  ...blank(4),
   ...STUDENTS.map(([n]) => center(n.toUpperCase())),
-  ...blank(8),
+  ...blank(5),
   center("A PROJECT SUBMITTED IN PARTIAL FULFILLMENT"),
   center("OF THE REQUIREMENTS FOR"),
   center("THE DEGREE OF BACHELOR OF ENGINEERING (COMPUTER ENGINEERING)"),
