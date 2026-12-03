@@ -16,13 +16,13 @@
 
 ## 2.3 เครื่องมือและเทคโนโลยีที่ใช้พัฒนา
 
-ทีมเลือกเครื่องมือจากความเหมาะกับงาน ความคุ้นเคย และค่าใช้จ่าย ส่วน model เลือกจากผลของ PoC (หัวข้อ 4.4) ดังตารางที่ 2.1
+คณะผู้จัดทำเลือกเครื่องมือจากความเหมาะกับงาน ความคุ้นเคย และค่าใช้จ่าย ส่วน model เลือกจากผลของ PoC (หัวข้อ 4.4) ดังตารางที่ 2.1
 
 ตารางที่ 2.1 เครื่องมือและเทคโนโลยีที่ใช้พัฒนา
 
 | ส่วน | เครื่องมือที่ใช้ | ทางเลือกที่พิจารณา | เหตุผลที่เลือก |
 |---|---|---|---|
-| Frontend และ Backend | Next.js, TypeScript, KaTeX<br>FastAPI (Python), Pydantic | — | ทีมคุ้นเคย แสดงสมการได้เร็ว เรียก SymPy ได้โดยตรง และตรวจ structured output ได้ [Google 2025] |
+| Frontend และ Backend | Next.js, TypeScript, KaTeX<br>FastAPI (Python), Pydantic | — | คณะผู้จัดทำคุ้นเคย แสดงสมการได้เร็ว เรียก SymPy ได้โดยตรง และตรวจ structured output ได้ [Google 2025] |
 | ฐานข้อมูลและ hosting | Supabase (PostgreSQL, pgvector), Vercel, Cloud Run | — | รวมฐานข้อมูล vector การยืนยันตัวตน และที่เก็บไฟล์ พร้อม Row-Level Security |
 | LLM | Gemini 3.5 Flash ผ่าน Vertex AI | AI Studio, Claude | ผ่านเกณฑ์ของ PoC และไม่ติดโควตาของบริการฟรี |
 | อ่านลายมือ | Gemini 3.5 Flash-Lite | Claude, Mathpix | อ่านถูกร้อยละ 95.2 ของบรรทัด (P1) |

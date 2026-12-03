@@ -14,9 +14,9 @@
 
 ---
 
-## 4.1 วิธีทำงานของทีม
+## 4.1 วิธีการทำงานของคณะผู้จัดทำ
 
-ทีมพัฒนาแต่ละความสามารถโดยเริ่มจากเอกสารกำหนดรายละเอียด (spec-driven) และเขียน test ก่อนโค้ด (test-driven) ดังรูปที่ 4.1 ขั้นแรกเขียน feature specification ที่มี acceptance criteria ซึ่งทดสอบได้โดยไม่ต้องเรียก AI จริง จากนั้นเขียน test จาก acceptance criteria โดยชื่อ test ขึ้นต้นด้วยรหัส requirement ให้สมาชิกตรวจ test แล้วจึงเขียนโค้ดจนผ่าน ก่อน merge โค้ดต้องผ่าน CI ทุกชุด ได้แก่ lint และ unit test ของ backend, integration test กับฐานข้อมูลที่สร้างใหม่จาก migration ทุกไฟล์ รวมถึง test การแยกข้อมูล และ lint, test และ build ของหน้าเว็บ หลัง merge ระบบ deploy ขึ้น staging อัตโนมัติ
+คณะผู้จัดทำพัฒนาแต่ละความสามารถโดยเริ่มจากเอกสารกำหนดรายละเอียด (spec-driven) และเขียน test ก่อนโค้ด (test-driven) ดังรูปที่ 4.1 ขั้นแรกเขียน feature specification ที่มี acceptance criteria ซึ่งทดสอบได้โดยไม่ต้องเรียก AI จริง จากนั้นเขียน test จาก acceptance criteria โดยชื่อ test ขึ้นต้นด้วยรหัส requirement ให้สมาชิกตรวจ test แล้วจึงเขียนโค้ดจนผ่าน ก่อน merge โค้ดต้องผ่าน CI ทุกชุด ได้แก่ lint และ unit test ของ backend, integration test กับฐานข้อมูลที่สร้างใหม่จาก migration ทุกไฟล์ รวมถึง test การแยกข้อมูล และ lint, test และ build ของหน้าเว็บ หลัง merge ระบบ deploy ขึ้น staging อัตโนมัติ
 
 ![รูปที่ 4.1](../figures/fig-4-1-workflow-ci.svg)
 
