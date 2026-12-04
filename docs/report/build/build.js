@@ -33,7 +33,7 @@ const pick = (prefix) => ls.filter((f) => f.startsWith(prefix + "-") && f.endsWi
 const CHAPTERS = [
   ["บทที่ 1 บทนำ", [1, 2, 3, 4, 5, 6, 7].map((i) => pick(`1-${i}`))],
   ["บทที่ 2 ทฤษฎีและงานที่เกี่ยวข้อง", [1, 2, 4, 5, 6].map((i) => pick(`2-${i}`))], // 2-3 merged into 2-1 and 2-2 (3 ธ.ค.)
-  ["บทที่ 3 การออกแบบระบบ", ["3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-6a", "3-6b", "3-7", "3-8", "3-9"].map(pick)],
+  ["บทที่ 3 การออกแบบระบบ", ["3-1", "3-2", "3-3", "3-5", "3-6", "3-6a", "3-6b", "3-7", "3-8", "3-9"].map(pick)], // 3-4 (use case) dropped 4 ธ.ค. for the 50-page total
   ["บทที่ 4 ความคืบหน้าและการประเมินผล", [1, 2, 3, 4, 5].map((i) => pick(`4-${i}`))], // 4-6 merged into 4-5 (3 ธ.ค.)
   ["บทที่ 5 แผนภาคการศึกษาที่ 2", ["5-1-development-plan.md", "5-2-evaluation-plan.md"]],
 ];
@@ -42,7 +42,7 @@ const CHAPTERS = [
 const CITE = {};
 for (const m of fs.readFileSync(path.join(D, "6-references.md"), "utf8").matchAll(/^\| (\d+) \| ([^|]+?) \|/gm)) CITE[m[2]] = m[1];
 
-const APPENDICES = ["7-appendix-a.md", "7-appendix-b.md"]; // after the references; not counted in the 50-page limit
+const APPENDICES = ["7-appendix-a.md"]; // after the references (appendix B, the SRS/SDS/STS index, moved to specs/README.md on 4 ธ.ค.)
 
 // ---------- inline ----------
 const HL = /(❓|_{3,})/;
@@ -131,7 +131,7 @@ function pngFigure(file) {
   const pw = data.readUInt32BE(16), ph = data.readUInt32BE(20);
   // screenshots are taken at 2x on a 900 px wide window: 1/3 of the PNG width keeps the page text near 8 pt
   let w = Math.min((TEXT_W / 1440) * 96, pw / 3), h = (w * ph) / pw;
-  const maxH = 520;
+  const maxH = 260; // about a third of a page, so two screenshots fit on one page
   if (h > maxH) { w = (w * maxH) / h; h = maxH; }
   return P([new ImageRun({ type: "png", data, transformation: { width: Math.round(w), height: Math.round(h) } })],
     { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120 } });

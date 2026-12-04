@@ -12,7 +12,7 @@
 |---|---|
 | AI | Artificial Intelligence (ปัญญาประดิษฐ์) |
 | API | Application Programming Interface |
-| BKT | Bayesian Knowledge Tracing (หัวข้อ 3.9.1) |
+| BKT | Bayesian Knowledge Tracing (หัวข้อ 3.8.1) |
 | CAS | Computer Algebra System |
 | CI/CD | Continuous Integration / Continuous Deployment |
 | ER | Entity-Relationship |

@@ -15,7 +15,7 @@
 
 ## 1.7 สิ่งที่ส่งมอบ
 
-ภาคการศึกษาที่ 1 ส่งมอบระบบต้นแบบและ source code พร้อม automated test รายงาน PoC 5 ฉบับ wireframe วิดีโอสาธิต และรายงานฉบับนี้ ส่วนเอกสารของระบบส่งมอบเป็น 3 ชุดใน git ได้แก่ Software Requirements Specification (SRS) กำหนด requirement ลำดับการใช้งาน และ acceptance criteria, Software Design Specification (SDS) กำหนดสถาปัตยกรรม ฐานข้อมูล API หน้าจอ และส่วน AI และ Software Test Specification (STS) กำหนดกรณีทดสอบและผลที่คาดหวังของทุก requirement รวมถึงการประเมิน AI กับ model จริงและการทดสอบกับผู้ใช้ ดัชนีและสถานะอยู่ในภาคผนวก ข ทั้ง 3 ชุดพร้อม traceability matrix จะเสร็จภายในเดือนธันวาคม 2569
+ภาคการศึกษาที่ 1 ส่งมอบระบบต้นแบบและ source code พร้อม automated test รายงาน PoC 5 ฉบับ wireframe วิดีโอสาธิต และรายงานฉบับนี้ ส่วนเอกสารของระบบส่งมอบเป็น 3 ชุดใน git ได้แก่ Software Requirements Specification (SRS) กำหนด requirement ลำดับการใช้งาน และ acceptance criteria, Software Design Specification (SDS) กำหนดสถาปัตยกรรม ฐานข้อมูล API หน้าจอ และส่วน AI และ Software Test Specification (STS) กำหนดกรณีทดสอบและผลที่คาดหวังของทุก requirement รวมถึงการประเมิน AI กับ model จริงและการทดสอบกับผู้ใช้ ดัชนีและสถานะอยู่ในไฟล์ specs/README.md ของ repository ทั้ง 3 ชุดพร้อม traceability matrix จะเสร็จภายในเดือนธันวาคม 2569
 
 ภาคการศึกษาที่ 2 ส่งมอบระบบฉบับสมบูรณ์บนคลาวด์ รายงาน PoC ที่เหลือ ผลการทดสอบกับผู้ใช้ 3 ระยะ และรายงานฉบับสมบูรณ์
 
