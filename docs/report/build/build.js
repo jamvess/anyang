@@ -376,9 +376,9 @@ const approval = [
   center(YEAR),
   ...blank(1),
   P([new TextRun({ text: "Project Committee" })]),
-  sigRow("Suthep Madarasmi, Ph.D.", "Project Advisor"),
-  sigRow("____ ❓", "Committee Member"),
-  sigRow("____ ❓", "Committee Member"),
+  sigRow("Assoc. Prof. Suthep Madarasmi, Ph.D.", "Project Advisor"),
+  sigRow("Assoc. Prof. Natasha Dejdumrong, Ph.D.", "Committee Member"),
+  sigRow("Asst. Prof. Nuttanart Muansuwan, Ph.D.", "Committee Member"),
   ...blank(2),
   center("Copyright reserved"),
 ];

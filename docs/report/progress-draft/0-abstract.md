@@ -14,7 +14,7 @@
 | หัวข้อปริญญานิพนธ์ | อ่านยัง? : ระบบห้องติวเตรียมสอบด้วยปัญญาประดิษฐ์ |
 | หน่วยกิต | 3 |
 | ผู้เขียน | 66070501051 นายเวสสภู สว่างวงษ์<br>66070501070 นางสาวจันทรัศม์ แสงเหลา<br>66070501080 นางสาวมนสิชา คนเที่ยง |
-| อาจารย์ที่ปรึกษา | ดร.สุเทพ มาดารัศมี |
+| อาจารย์ที่ปรึกษา | รศ.ดร.สุเทพ มาดารัศมี |
 | หลักสูตร | วิศวกรรมศาสตรบัณฑิต |
 | สาขาวิชา | วิศวกรรมคอมพิวเตอร์ |
 | ภาควิชา | วิศวกรรมคอมพิวเตอร์ |
@@ -35,7 +35,7 @@
 | Project Title | Anyang? (อ่านยัง?): AI-Powered Study Room for Exam Preparation |
 | Credits | 3 |
 | Members | 66070501051 Vessapoo Sawangwong<br>66070501070 Jantarat Saenglao<br>66070501080 Monsicha Kontieng |
-| Project Advisor | Suthep Madarasmi, Ph.D. |
+| Project Advisor | Assoc. Prof. Suthep Madarasmi, Ph.D. |
 | Program | Bachelor of Engineering |
 | Field of Study | Computer Engineering |
 | Department | Computer Engineering |
