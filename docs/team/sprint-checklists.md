@@ -215,7 +215,8 @@
 - [ ] API ของบัญชี + persona บน DB: Google OAuth (UM-02) · preset และ custom persona (UM-03, UM-04, UM-05) · โปรไฟล์ (UM-08, UM-09)
   - 30 พ.ย. (PR #181 · `specs/features/platform/display-name.md` · advisor goal 2): ชื่อที่ติวเตอร์เรียก · `GET /me/profile` อ่าน DB จริงเมื่อมี token · `PATCH /me/profile` `{nickname}` (ว่าง/null → "คุณ" · ผิดกฎ → `422` ข้อความไทย) · `prompt_user_name()` กรองก่อนเข้า prompt · `api.md` v1.25 · ไม่มี migration · ชื่อแสดงที่ป้ายชื่อในกล่องข้อความของผู้ใช้ หัวห้องยังเป็น `prep_name` (Junior 30 พ.ย.) · **Jam:** `open_session` v3 รับ `user_name` ก่อน (ห้องที่มีหัวข้อทักด้วย AI ยังไม่เรียกชื่อ) แล้ว `tutor_reply`, `explain_check`, `session_summary` · **May:** ช่องชื่อใน #182 · เหลือ: Google OAuth, persona บน DB, ระดับการศึกษา + ภาษา
 - [ ] ไฟล์: note รายไฟล์, เพิ่มไฟล์ทีหลัง, ลบไฟล์ (CM-04, CM-05, CM-10)
-- [ ] ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12)
+- [x] ขอบเขต: บันทึก `scope_changes` + change log (SM-06, SM-07, SM-08) · `topic_skills` (SM-12)
+  - PR #188 · `specs/features/scope/scope-edit-chat.md` · `0013` (`scope_messages` เจ้าของเท่านั้น · `apply_scope_edit` security invoker) + `0014` (`confirmed_at` ใช้นาฬิกา DB) + `0017` (2 ธ.ค. · review: แก้ชนกันได้ `PT409` → ข้อความ `scope_changed` · insert เฉพาะ `is_new` · เวลา `scope_messages` จาก DB) ขึ้น `anyang-dev` แล้ว · api.md v1.28 (v1.27 เป็นของ #169) · self-review: A8 มีแถว `ai_calls` · `scope_edit` `thinking: low` [C] (Jam ยืนยัน) · follow-up `0018` (`scope_changes.seq`) PR แยกหลัง merge · แก้ผ่านแชท 8 op ทั้งหมดหรือไม่เลย · change log บน DB · SM-06 ส่วนเสียงยังไม่มี · 🔶 Jam: prompt `scope_edit` v1 + eval · May: ต่อ S13/S14 กับ API จริง
 - [x] DB ของ planner: `planner_decisions` + เก็บ stage ของ session (TM-04, TM-18)
   - PR #183 · `app/db/planner.py` + `0010` (owner RLS · guard FK ข้าม tenant) · ต่อเข้าห้องติวเป็นของ Jam
 - [x] ดาวเป็นความแม่น 1–5 + ผู้เรียนให้ดาวตัวเอง (advisor goals 4–5 · PM-08 · เพิ่ม 1 ธ.ค.)
@@ -317,7 +318,8 @@
 - [ ] หน้า onboarding: Google login, เลือก tutor + buddy (preset และ custom), ชื่อเล่น/ระดับ, แก้ทีหลัง (UM-02, UM-03, UM-04, UM-05, UM-08, UM-09)
   - 1 ธ.ค. (PR #186 · `specs/features/platform/onboarding-crew.md`): หน้าเว็บเลือก tutor + buddy จาก preset หรือ "ไม่เอาเพื่อน" (S04 `/setup/crew`) และปรับเองด้วยคำพูดพร้อมตัวอย่างประโยค (S05 `/setup/crew/custom` · `/personas/extract` จริง) · เหลือ: S06 ชื่อเล่น/ระดับ/ภาษา (รอ `PATCH` ของ Junior) · Google login · สมัครแล้วพามาหน้านี้ + กลับหน้าที่ค้าง (รอ Junior ต่อ DB ของ presets, tutor-profile, buddy-profile ซึ่งยังเป็น stub) · หน้าตั้งค่าชื่อ (#182)
 - [ ] หน้าไฟล์: ยืนยัน/แก้ประเภทที่ AI เดาพร้อม confidence, note รายไฟล์, เพิ่มไฟล์ทีหลัง, ลบไฟล์ (CM-06, CM-04, CM-05, CM-10)
-  - 2 ธ.ค. (PR #189 · `specs/features/exam-prep/material-note.md`): note รายไฟล์ตอนอัปโหลด (CM-04) · ส่งไปกับไฟล์ใน `POST /materials/{id}/uploaded` · มีอยู่แล้ว: ประเภทที่ AI เดาพร้อม % ความมั่นใจ (CM-06) · เหลือ: แก้ประเภท, เพิ่มไฟล์ทีหลัง (CM-05), ลบไฟล์ (CM-10 · รอ `DELETE` จริงของ Junior)
+  - 2 ธ.ค. (PR #189 · `specs/features/exam-prep/material-note.md`): note รายไฟล์ตอนอัปโหลด (CM-04) · ส่งไปกับไฟล์ใน `POST /materials/{id}/uploaded` · มีอยู่แล้ว: ประเภทที่ AI เดาพร้อม % ความมั่นใจ (CM-06) · เหลือ: ~~แก้ประเภท~~, เพิ่มไฟล์ทีหลัง (CM-05), ลบไฟล์ (CM-10 · รอ `DELETE` จริงของ Junior)
+  - 2 ธ.ค. (PR #192 · `specs/features/exam-prep/material-kind-edit.md`): แก้ประเภทที่ AI เดาได้ก่อนยืนยัน (CM-06) · ปุ่ม "แก้" เปิดตัวเลือก 5 ประเภท · AI เดาไม่ได้ → ต้องเลือกก่อนยืนยัน · ส่ง `kind` ที่เลือกใน `POST …/materials/confirm`
 - [ ] หน้า home: readiness + หัวข้อที่ยังไม่แม่นของแต่ละการเตรียมสอบ (PM-04)
 - [ ] หน้า scope: แก้ผ่านแชทแล้วรายการอัปเดตทันที + change log (SM-06, SM-07, SM-08)
 - [ ] ห้องติว: ขอดู progress กลางทาง, ข้อเสนอจบ session (TM-11, TM-12)

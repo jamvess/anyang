@@ -148,8 +148,16 @@ async def test_SA06_the_job_writes_rows_of_the_preps_tenant_only(admin, make_use
         "topic_sources",
         "ingestion_jobs",
     ):
-        rows = admin.table(table).select("tenant_id").execute().data
-        mine = [r for r in rows if r["tenant_id"] == owner.tenant_id]
+        # filter in the query: an unfiltered read stops at PostgREST's max_rows (1000), and a
+        # shared database such as anyang-dev has more rows than that from earlier runs (#184)
+        mine = (
+            admin.table(table)
+            .select("tenant_id")
+            .eq("tenant_id", owner.tenant_id)
+            .limit(1)
+            .execute()
+            .data
+        )
         assert mine, f"{table}: nothing written"
     for table in ("topics", "chunks", "past_exam_questions"):
         assert user_client(other).table(table).select("id").execute().data == []

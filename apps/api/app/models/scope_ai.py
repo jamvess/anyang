@@ -11,7 +11,7 @@ config/learning.yaml.
 import re
 from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StrictBool, model_validator
 
 from app.ai.latex import LatexStr, MathTextStr
 
@@ -246,3 +246,24 @@ class AnswerLine(BaseModel):
 class ExtractAnswerResult(BaseModel):
     lines: list[AnswerLine]
     notes: str = ""
+
+
+# --- A8 scope_edit (specs/features/scope/scope-edit-chat.md §3 · prompts/scope_edit/v1.md) -------
+
+
+class ScopeAction(BaseModel):
+    """One action as the model wrote it. Types stay loose on purpose: code checks the op, the key
+    and the value (app/domain/scope_edit.py), so a wrong one becomes a retry message for the
+    user (§2.2a) instead of a schema retry of the model."""
+
+    op: str
+    topic: str | None = None
+    # StrictBool first: JSON `true` stays True (and is refused by code) instead of becoming 1
+    # (§2.2 · review of #188 (d))
+    value: StrictBool | int | str | dict[str, StrictBool | int | str | None] | None = None
+    reason: str | None = None
+
+
+class ScopeEditResult(BaseModel):
+    reply: Annotated[str, Field(min_length=1)]
+    actions: list[ScopeAction] = Field(default_factory=list)

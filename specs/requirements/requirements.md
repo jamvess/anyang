@@ -1,4 +1,4 @@
-# Requirements (v1.4)
+# Requirements (v1.5)
 
 สรุปจาก SRS v1.0 พร้อมการเปลี่ยนแปลงหลังออกแบบ AI orchestration (30 ก.ย. 2569) ใช้ ID ในตารางนี้อ้างอิงใน feature spec, test และ PR
 
@@ -7,6 +7,8 @@
 **v1.3 (28 ต.ค. 2569 · learning-model v1.2):** TM-16 ผ่านต้องเคยทำถูกเองที่ระดับเป้าและใช้ mastery หลังเพดาน · PM-03 readiness ใช้ mastery_eff · ทีมตกลงในแชทกลุ่ม
 
 **v1.4 (1 ธ.ค. 2569 · advisor goals 4–5 · Junior · `specs/features/planner/self-rating-stars.md`):** ดาวที่ผู้เรียนเห็นเป็นความแม่น 1–5 ไม่ใช่ความสำคัญ (SM-03, TM-15 `changed`) · PM-08 ใหม่ ผู้เรียนให้ดาวตัวเองได้ + ความพร้อมที่ประเมินเอง
+
+**v1.5 (1 ธ.ค. 2569 · Junior · `specs/features/scope/scope-edit-chat.md` · v1.4 อยู่ใน #185):** SM-12 "เพิ่ม skill" หมายถึงเอา skill ที่ตัดไว้กลับมา ไม่มีการสร้าง skill ใหม่ · SM-06 ส่วนพิมพ์, SM-07, SM-08, SM-12 ทำงานบน DB แล้ว (ส่วนเสียงของ SM-06 ยังไม่มี)
 
 **Status:** `active` ใช้ตามเดิม · `changed` แก้ความหมายแล้ว (ช่อง Requirement เป็นความหมายปัจจุบัน หมายเหตุบอกของเดิม) · `new` เพิ่มใหม่ใน v1.1 · `deferred` เลื่อนไปหลัง pilot · `obsolete` ยกเลิก
 
@@ -57,7 +59,7 @@ Screen ID (S01–S27) อ้างอิงถึง wireframe
 | SM-09 | ระบบต้อง persist scope decision และไม่ถามซ้ำตลอดอายุของ exam prep นั้น | Must | — | active |  |
 | SM-10 | เมื่อ user ถามเรื่องที่อยู่นอก scope ระบบต้องตอบสั้นๆ แจ้งว่าอยู่นอก scope เสนอให้เพิ่มเข้า scope และดึง conversation กลับสู่ topic เดิม | Must | S20 | active |  |
 | SM-11 | ระบบต้องไม่สอนวิธีที่ไม่ปรากฏในเอกสารของ user เว้นแต่ได้รับ confirm จาก user ก่อน | Must | — | active |  |
-| SM-12 | แต่ละ topic มี skills (ประเภทโจทย์ย่อย) ที่ระบบสกัดเอง ไม่แสดงในหน้า scope แต่ user ตัดหรือเพิ่ม skill ผ่าน chat ได้ (op exclude_skill / include_skill) | Must | S13 | new | |
+| SM-12 | แต่ละ topic มี skills (ประเภทโจทย์ย่อย) ที่ระบบสกัดเอง ไม่แสดงในหน้า scope แต่ user ตัด skill หรือเอา skill ที่ตัดไว้กลับมาผ่าน chat ได้ (op exclude_skill / include_skill · ไม่มีการสร้าง skill ใหม่) | Must | S13 | changed | v1.5 · เดิม: "ตัดหรือเพิ่ม skill" · `scope-edit-chat.md` |
 
 ## TM · Tutoring
 
