@@ -30,7 +30,14 @@ export const materialStrings = {
 
   // S10 (short)
   kindsTitle: "AI เดาไว้แบบนี้",
-  kindsSubtitle: "ตรวจแล้วกดยืนยันเพื่อเริ่มอ่านไฟล์",
+  kindsSubtitle: "ถ้าประเภทไหนผิดกด “แก้” · ถูกหมดแล้วกดยืนยันได้เลย",
+  // material-kind-edit.md §2
+  editKind: "แก้",
+  editKindLabel: (name: string) => `แก้ประเภทของ ${name}`,
+  doneKind: "เสร็จ",
+  kindGroup: (name: string) => `ประเภทของ ${name}`,
+  userPicked: "คุณแก้แล้ว",
+  kindUnknown: "AI ไม่แน่ใจว่าเป็นไฟล์ประเภทไหน เลือกให้หน่อย",
   classifying: "AI กำลังดูไฟล์…",
   kind: {
     sheet: "ชีทเรียน",
