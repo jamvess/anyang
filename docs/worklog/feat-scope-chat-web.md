@@ -5,7 +5,7 @@
 | Owner | May |
 | Branch | `feat/scope-chat-web` |
 | Checklist item | หน้า scope: แก้ผ่านแชทแล้วรายการอัปเดตทันที + change log (SM-06, SM-07, SM-08) |
-| Status | in progress · 2026-12-07 |
+| Status | paused · 2026-12-07 · ส่งต่อให้ Junior ลองของจริง (May ok) |
 
 ## Plan
 
@@ -33,7 +33,21 @@
 
 ## Next step
 
-เช็คว่า #188 merge แล้วและ Junior `db push` migration ของ #188 (0013, 0017) แล้ว → `git merge origin/main` → `cd apps/web; pnpm gen:api` (API ของ main) → ลองของจริงในเบราว์เซอร์ (หน้า scope → ขอแก้ก่อน → พิมพ์ "การจัดกลุ่มอาจารย์เน้นมาก" → ป้ายเปลี่ยนทันที → แก้เสร็จแล้ว → S14 มีค่าก่อน → หลัง) → ติ๊กขั้น 6 → `/work-done` (self-review ทำแล้ว ดูหัวข้อ Self-review) · merge หลัง #185
+(สำหรับ Junior หรือ May) ลองของจริงในเบราว์เซอร์ แล้ว `/work-done`:
+1. API: `cd apps/api; APP_ENV=local AI_PROVIDER=live AUTH_REQUIRED=true GOOGLE_CLOUD_PROJECT=anyang-513006 GOOGLE_CLOUD_LOCATION=global AI_MODEL_OVERRIDE= uv run fastapi run app/main.py` · เว็บ: `cd apps/web; NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm dev`
+2. ใช้ prep ที่มี**ชีท**และยังไม่ยืนยันขอบเขต (prep ที่มีแต่ข้อสอบเก่าหาหัวข้อไม่ได้ · ingestion AC-20) → หน้าขอบเขต → "ขอแก้ก่อน"
+3. หัวข้อที่เป็น "ออกบางครั้ง" หรือ "ไม่เคยออก": พิมพ์ "หัวข้อ <ชื่อ> อาจารย์เน้นมาก" → ป้ายเป็น "ออกบ่อย" ทันที + บรรทัดม่วง "… → ออกบ่อย · เมื่อสักครู่"
+4. "หัวข้อ <ชื่อ> ไม่ต้องเรียน" → "ตัดออก" + ย้ายไปท้าย
+5. "แก้เสร็จแล้ว" → S14 มีค่าก่อน → หลังจริง + "เพราะ…" · "ยืนยัน แล้วเริ่มติว" → ห้องติว
+6. ผ่าน → ติ๊กขั้น 6 → `/work-done` (self-review ทำแล้ว · ดูหัวข้อ Self-review · checklist ข้อ "หน้า scope: แก้ผ่านแชท…" ของ May ติ๊กได้)
+
+## Done today (2026-12-07)
+
+- merge main (#185, #188, #190, #192) เข้า branch นี้ ไม่มี conflict · `pnpm exec openapi-typescript` จาก API ของ branch นี้ → `api-schema.ts` ไม่เปลี่ยน (ตรงกับ #188 แล้ว)
+- แก้ test `KindEditReviewFixes.test.tsx` ที่ flaky (ของ #192 · Claude เขียน ไม่ใช่ที่ review แล้ว) ให้ poll รอ test
+- web: lint 0 error · typecheck · test 634 · build ผ่าน
+- ลองของจริงครั้งแรก: ส่งแชทได้ AI ตอบ (`scope_edit` ok) · หัวข้อที่เป็น 3 อยู่แล้ว → ไม่มี patch (ถูก) แต่ AI ตอบว่าปรับแล้ว (ดู Notes)
+- ยังไม่ได้ลอง: ป้ายเปลี่ยนจริง, ตัดออก, S14 ค่าจริง, ยืนยัน → ห้องติว
 
 ## Done today (2026-12-02)
 
@@ -50,8 +64,8 @@
 
 ## Waiting on
 
-- Junior: merge #188 + `db push` migration ของ #188 · merge #185 เข้า main (PR นี้ต้อง merge ทีหลัง)
-- Junior: แจ้งว่า May ok ถ้อยคำข้อความถามใหม่ #188 §2.2a
+- Junior: ลองของจริง (ขั้น 6) แทน May (May ok 7 ธ.ค.) · ยืนยันว่า migration `0013`, `0017` (และ `0018` ของ #193) ขึ้น anyang-dev แล้ว ไม่งั้นแชทของจริง error
+- Junior/Jam: คำตอบของ AI เมื่อ action ไม่เปลี่ยนอะไร (ดู Notes) · `error` ใน `IngestionStep` (งานแยก)
 
 ## Notes for next time
 
