@@ -55,6 +55,9 @@
 
 ## Notes for next time
 
+- 7 ธ.ค. ลองของจริง: AI ตอบ "ปรับเป็นระดับ 3 แล้ว" ทั้งที่หัวข้อเป็น 3 อยู่แล้ว (no-op · ไม่มี patch ถูกตาม #188 AC-10) → แจ้ง Junior/Jam ให้ code ตอบแทน reply เมื่อไม่มีอะไรเปลี่ยน
+- 7 ธ.ค. นอกงานนี้: prep ที่มีแต่ข้อสอบเก่า → ขั้นหาหัวข้อล้ม (ingestion AC-20 · NO_SHEET) แต่ `IngestionStep` ไม่มี `error` S11 จึงโชว์แค่ ✕ + ลองใหม่ที่ล้มซ้ำ → ขอ Junior เพิ่ม `error` แล้ว May ทำหน้าเว็บ (งานแยก)
+
 - stub บน main ส่ง patch ของ topic_id ที่ไม่มีใน prep จริง และ `before`/`after` key `stars` → กับ stub ป้ายไม่เปลี่ยน, S14 ขึ้น "เปลี่ยนแล้ว" (ปกติ)
 - ใน test: อย่าเรียก `findByRole` ข้างใน `act(...)` (ค้างจน timeout) · request ออกหลังอ่าน token จึงต้อง `settle()` ก่อนปล่อยคำตอบที่ค้างไว้
 
