@@ -14,7 +14,7 @@
 - [x] 3. 🤖 tests จาก acceptance criteria (Vitest, mock fetch + SSE fixture) → 🙋 May review tests
 - [x] 4. 🤖 S13: "ขอแก้ก่อน" เปิดแชท · `POST /scope/chat` (SSE) · `scope_patch` เปลี่ยนรายการทันที + ป้าย "เมื่อสักครู่" · ปุ่ม "แก้เสร็จแล้ว"
 - [x] 5. 🤖 S14: `GET /scope/changes` → สรุป before → after + เหตุผล · "ย้อนไปแก้อีก" / "ยืนยัน แล้วเริ่มติว" (`POST /scope/confirm` เดิม)
-- [ ] 6. 🙋 ลองในเบราว์เซอร์ (stub ก่อน · ของจริงหลัง #188 merge)
+- [ ] 6. 🙋 ลองในเบราว์เซอร์ (stub ก่อน · ของจริงหลัง #188 merge) · 7 ธ.ค. merge main (#188 เข้าแล้ว) · `api-schema.ts` ตรงกับ API แล้ว
   - 2026-12-02 · stub ผ่าน (May): ปุ่ม ขอแก้ก่อน, แชท, กำลังคิด…, จอแคบ, แก้เสร็จแล้ว → S14, ย้อนไปแก้อีก · เหลือ: ของจริง (ป้ายเปลี่ยนทันที, S14 มีค่าก่อน → หลัง)
 
 ## Definition of done
