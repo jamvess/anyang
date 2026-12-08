@@ -131,11 +131,12 @@ export function ScopeReview({
   const [rateError, setRateError] = useState<Record<string, string>>({});
   const saving = useRef<Set<string>>(new Set());
   const [editing, setEditing] = useState(startEditing);
-  // Next keeps this page hidden with its state: coming back with `?edit=1` must still open the chat.
+  // Next keeps this page hidden with its state: coming back with `?edit=1` must still open the chat,
+  // and coming back without it shows S12 (§2.1 item 4 · second self-review).
   const [seenStart, setSeenStart] = useState(startEditing);
   if (seenStart !== startEditing) {
     setSeenStart(startEditing);
-    if (startEditing) setEditing(true);
+    setEditing(startEditing);
   }
   const [chatBusy, setChatBusy] = useState(false);
   const [lines, setLines] = useState<Record<string, string>>({});
@@ -152,9 +153,12 @@ export function ScopeReview({
   // confirmed meanwhile is read-only (AC-24); leaving the page aborts the request.
   useEffect(() => {
     const controller = new AbortController();
+    const asked = ++version.current;
     getJSON<Scope>(`/exam-preps/${prepId}/scope`, controller.signal).then(
       (scope) => {
         if (controller.signal.aborted) return;
+        // A patch came after this GET went out: the list on screen is newer (second self-review).
+        if (asked !== version.current) return;
         scopeRef.current = scope;
         setLoad({ kind: "ready", scope });
         // A message of an earlier visit does not belong to this scope (self-review PR #141).
@@ -197,6 +201,7 @@ export function ScopeReview({
     // The next visit of the chat starts empty, as after a reload (§2.5 item 6).
     setLines({});
     setChatKey((n) => n + 1);
+    setEditing(false);
     navigate(`/preps/${prepId}/scope/changes`);
   }
 
@@ -210,10 +215,11 @@ export function ScopeReview({
     let line: string | null;
     if (before) {
       const after = { ...before, ...changes } as Topic;
-      // A moved topic goes first in the array, so until the other topics' order patches arrive it
-      // sorts ahead of the one that still has the same number (the sort is stable).
+      // Until the other topics' order patches arrive, a moved topic ties with the one that still has
+      // its new number. The sort is stable: moved up goes first in the array, moved down goes last.
       const others = scope.topics.filter((x) => x.id !== topic_id);
-      topics = after.order !== before.order ? [after, ...others] : scope.topics.map((x) => (x.id === topic_id ? after : x));
+      if (after.order === before.order) topics = scope.topics.map((x) => (x.id === topic_id ? after : x));
+      else topics = after.order < before.order ? [after, ...others] : [...others, after];
       line = changeLine(before, after);
     } else if (NEW_TOPIC_FIELDS.every((k) => changes[k] !== undefined)) {
       topics = [...scope.topics, { ...changes, id: topic_id } as Topic];

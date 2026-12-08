@@ -17,11 +17,13 @@ import {
   apiError,
   changeLine,
   done,
+  ev,
   json,
   messages,
   mockApi,
   openStream,
   patch,
+  rowIds,
   settle,
   sseResponse,
   tagOf,
@@ -156,6 +158,8 @@ describe("S13 self-review fixes", () => {
     await act(async () => void fireEvent.click(u.getByRole("button", { name: W.finish })));
 
     expect(u.navigate).toHaveBeenCalledWith(`/preps/${PREP}/scope/changes`);
+    // The edit mode closed (second self-review): open it again to see the chat.
+    await act(async () => void fireEvent.click(u.getByRole("button", { name: W.edit })));
     expect(messages(u.container)).toEqual([["tutor", W.greeting]]);
     expect(changeLine(u.container, "t7")).toBeNull();
   });
@@ -213,5 +217,88 @@ describe("S14 self-review fixes", () => {
     await settle();
 
     expect(u.queryByRole("alert")).toBeNull();
+  });
+});
+
+// Second self-review of PR #191 (8 Dec). New tests; the reviewed ones are unchanged.
+describe("S13 second self-review fixes", () => {
+  function openActivity(routes: Record<string, Handler | Handler[]>, startEditing = false) {
+    const api = mockApi({ [SCOPE]: draft, ...routes });
+    const navigate = vi.fn();
+    const page = (mode: "visible" | "hidden", edit: boolean) => (
+      <Activity mode={mode}>
+        <ScopeReview prepId={PREP} navigate={navigate} startEditing={edit} />
+      </Activity>
+    );
+    const utils = render(page("visible", startEditing));
+    const hideAndShow = (edit: boolean) => {
+      utils.rerender(page("hidden", edit));
+      utils.rerender(page("visible", edit));
+    };
+    return { ...utils, api, navigate, hideAndShow };
+  }
+
+  it("SM08 after แก้เสร็จแล้ว the page shown again at the plain URL is S12", async () => {
+    const u = openActivity({}, true);
+    await u.findByRole("button", { name: W.finish });
+
+    await act(async () => void fireEvent.click(u.getByRole("button", { name: W.finish })));
+    u.hideAndShow(false);
+    await settle();
+
+    expect(u.queryByRole("textbox", { name: W.input })).toBeNull();
+    expect(u.getByRole("button", { name: W.confirm })).toBeTruthy();
+  });
+
+  it("SM06 opened with ?edit=1 then shown again without it is S12", async () => {
+    const u = openActivity({ [SCOPE]: [draft, draft] }, true);
+    await u.findByRole("button", { name: W.finish });
+
+    u.hideAndShow(false);
+    await settle();
+
+    expect(u.queryByRole("textbox", { name: W.input })).toBeNull();
+    expect(u.getByRole("button", { name: W.confirm })).toBeTruthy();
+  });
+
+  it("SM07 a GET of the page shown again does not undo a patch that came after it went out", async () => {
+    const stream = openStream();
+    let releaseGet!: (r: Response) => void;
+    const u = openActivity({
+      [SCOPE]: [draft, () => new Promise<Response>((r) => (releaseGet = r))],
+      [CHAT]: () => stream.response,
+    });
+    const edit = await u.findByRole("button", { name: W.edit }); // never inside act (hangs)
+    await act(async () => void fireEvent.click(edit));
+    const input = u.getByRole("textbox", { name: W.input });
+    await act(async () => void fireEvent.change(input, { target: { value: "การจัดกลุ่มเน้นมาก" } }));
+    await act(async () => void fireEvent.click(u.getByRole("button", { name: W.send })));
+    await settle();
+
+    u.hideAndShow(false); // the page is shown again: its GET goes out while the reply streams
+    await settle();
+    await stream.push(patch("t7", { stars: 3, reason: "x" }));
+    await act(async () => releaseGet(json(scopeFixture))); // read before the patch: t7 is 2
+    await settle();
+
+    expect(tagOf(u.container, "t7")?.textContent).toContain("ออกบ่อย");
+  });
+
+  it("SM07 a topic moved down sorts after the topic that still has its new number", async () => {
+    const u = await openEdit({ [CHAT]: () => sseResponse(patch("t1", { order: 3 }) + token("โอเค") + done) });
+
+    await send(u, "ย้ายข้อ 1 ไปข้อ 3");
+
+    expect(rowIds(u.container).slice(0, 3)).toEqual(["t2", "t3", "t1"]);
+  });
+
+  it("SM06 tutor text after an error event is not glued to the cannot-answer message", async () => {
+    const u = await openEdit({
+      [CHAT]: () => sseResponse(ev("error", { code: "ai_unavailable", message: "x" }) + token("ลองใหม่") + done),
+    });
+
+    await send(u, "การจัดกลุ่มเน้นมาก");
+
+    expect(messages(u.container).at(-1)).toEqual(["tutor", W.aiDown]);
   });
 });

@@ -22,7 +22,8 @@ const ALERT_TEXT: Record<Exclude<Alert, null>, string> = {
 };
 
 /** A refused request before the stream starts → what the page says (§2.4). The status is enough:
- * each of these has one code on this endpoint (api.md v1.11). */
+ * 422 is also `validation_error`, but the page never sends a body that fails validation (the send
+ * button needs text), so a 422 here is `message_too_long`. */
 function alertOf(status: number | undefined): Alert | "notFound" | "login" {
   if (status === 401) return "login";
   if (status === 404) return "notFound";
@@ -75,6 +76,7 @@ export function ScopeChat({ prepId, onPatch, onStreamEnd, onBusy, onNotFound, on
     let tutorId: number | null = null;
     let started = false;
     let finished = false;
+    let failed = false;
     const addTutor = (piece: string) => {
       setWaiting(false);
       if (tutorId === null) {
@@ -91,10 +93,13 @@ export function ScopeChat({ prepId, onPatch, onStreamEnd, onBusy, onNotFound, on
       for await (const ev of apiSSE(`/exam-preps/${prepId}/scope/chat`, { text: sent })) {
         started = true;
         if (ev.event === "scope_patch") onPatch(ev.data as ScopePatch);
-        else if (ev.event === "token") addTutor(String((ev.data as { text?: unknown }).text ?? ""));
-        else if (ev.event === "error") {
+        else if (ev.event === "token") {
+          // After an error the reply is over: later text is not glued to it (second self-review).
+          if (!failed) addTutor(String((ev.data as { text?: unknown }).text ?? ""));
+        } else if (ev.event === "error") {
           // Patches that came stay: the API saved them before the reply (§2.4).
           if (tutorId === null) addTutor(t.aiDown);
+          failed = true;
         } else if (ev.event === "done") {
           finished = true;
           break;
