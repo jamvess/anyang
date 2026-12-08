@@ -14,7 +14,7 @@
 - [x] 3. 🤖 `/spec-feature` → `specs/features/check/storage-image-store.md` · แก้ `room-answers-db.md` §2.1 ข้อ 2–3 · `photo-check-in-room.md` §9 · demo checklist: ห้าม merge ตั้งแต่เช้าศุกร์
 - [x] 4. 🙋 Junior โพสต์กลุ่ม (infra + api.md · 8 ธ.ค.) → 🤖 api.md v1.29: "รอตัดสิน v1.7" ข้อ 1–2 ตัดสินแล้ว + error ของ `/uploads` และ `/messages` `{image_path}`
 - [x] 5. 🤖 `/spec-to-tests` (8 ธ.ค. · `bb356aa` · 22 แดง ด้วยเหตุที่ถูก + 2 ไฟล์ import ไม่ได้เพราะยังไม่มี `app.services.storage_image_store` · 5 ผ่านเพราะคุมพฤติกรรมเดิม) → 🙋 Junior review แล้ว ok (8 ธ.ค.) · §10 ข้อ 1 = `422 unsupported_type` → แก้ spec + 2 test ตามที่ Junior สั่ง
-- [ ] 6. 🤖 `/implement-feature` (8 ธ.ค. · test ใหม่ 41 ข้อเขียว · 4 รอบ red→green · ค้าง: test เก่าที่ review แล้ว 8 ข้อขัดกับ §2.4 รอ Junior ตัดสิน): `/uploads` จริง · `SupabaseImageStore` · `get_image_store` · `DbRoomState` ทุก env · `--max-instances=1` (`cloudbuild.yaml` + `deploy-staging.ps1`) · แถว Region ใน `infra/README.md`
+- [x] 6. 🤖 `/implement-feature` (8 ธ.ค. · `dedbacf` + `84dc590` test เก่า 4 ไฟล์ตามที่ Junior ตัดสิน · CI เขียวทั้ง api 2529 · api-integration 149 · web): `/uploads` จริง · `SupabaseImageStore` · `get_image_store` · `DbRoomState` ทุก env · `--max-instances=1` (`cloudbuild.yaml` + `deploy-staging.ps1`) · แถว Region ใน `infra/README.md`
 - [ ] 7. 🙋 ทดสอบบน staging หลัง merge ด้วย test account: ส่งรูป 1 ข้อ + canvas 1 ข้อ → `ocr_preview` → ยืนยัน → `verdict` · มีแถว `attempts` · object อยู่ใต้ `{tenant}/sessions/…`
 - [ ] 8. 🤖 `/work-done` · 🙋 ถาม Junior ก่อน merge (ต้องก่อนเช้าศุกร์ 11 ธ.ค.)
 
@@ -33,15 +33,16 @@
 - 2026-12-08 · ห้าม merge เข้า `main` ตั้งแต่เช้าศุกร์จนจบ demo (Junior)
 - 2026-12-08 · api.md เป็นไฟล์กลาง: ร่างก่อน Junior โพสต์กลุ่มแล้วจึงแก้ (Junior)
 - 2026-12-08 · หน้าเว็บเมื่อ `409 no_pending_ocr` (AC-14) เป็นของ May · Junior บอก May แล้ว
+- 2026-12-08 · test เก่า 4 ไฟล์ที่ส่งรูป/ยืนยัน/uploads ด้วย token โดยไม่มี DB ปลอม แก้ตาม §2.4 ใน commit แยก (Junior)
 - 2026-12-08 · object ที่ path รูปแต่ไม่ใช่รูป → `422 unsupported_type` (code เดิม · spec §10 ข้อ 1 · Junior)
 
 ## Next step
 
-รอ Junior ตัดสิน test เก่าที่ขัดกับ §2.4 (มี token → รูป/ยืนยัน/`/uploads` ไป DB): `test_rate_limit.py` 5 ข้อ (Jam+Junior) · `test_photo_check_in_room.py` SA06 (Jam) · `test_room_self_review.py` TM13 (Junior) · `test_room_media_api_contract.py` uploads 409 (Jam) · แล้วรัน suite เต็ม + integration (CI) → `/work-check`
+🙋 Junior: โพสต์ข้อความถึง Jam (test 3 ไฟล์ของ Jam) · แล้ว `/work-done` (code-review) · ถามก่อน merge (ก่อนเช้าศุกร์ 11 ธ.ค.) · หลัง merge ทดสอบรูป + canvas บน staging (ข้อ 7)
 
 ## Waiting on
 
-- Junior: ตัดสินการแก้ test เก่า 4 ไฟล์ (ดู Next step)
+- Junior: โพสต์ถึง Jam เรื่อง test ที่แก้ (`84dc590`)
 - May: AC-14 (ข้อความและสถานะการ์ดเมื่อ `409 no_pending_ocr` · §10 ข้อ 2)
 
 ## Notes for next time
