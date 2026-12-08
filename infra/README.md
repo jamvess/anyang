@@ -74,7 +74,7 @@ gcloud artifacts repositories create anyang --repository-format=docker --locatio
 | รันเมื่อ | push เข้า `main` (`^main$`) ที่แก้ `apps/api/**`, `config/**`, `prompts/**` หรือ `infra/**` (แก้ `infra/README.md` ก็ deploy ใหม่ · ไม่เสียหาย) |
 | ทำอะไร | `infra/cloudbuild.yaml`: build `apps/api/Dockerfile` → push `asia-southeast1-docker.pkg.dev/anyang-513006/anyang/api:$COMMIT_SHA` → `gcloud run deploy api-staging` ด้วย flag และ `env/api-staging.yaml` ชุดเดียวกับสคริปต์มือ |
 | GitHub | connection 2nd gen `github-anyang` (`asia-southeast1`) · repository `anyang` → `jamvess/anyang` · Jam ต่อไว้ (ต้องใช้ admin ของ repo) |
-| Service account | `cloudbuild-deployer@anyang-513006.iam.gserviceaccount.com` · `roles/run.admin` (project · ต้องใช้ตั้ง `allUsers` ของ `--allow-unauthenticated`) · `roles/artifactregistry.writer` (เฉพาะ repo `anyang`) · `roles/logging.logWriter` (project · build ใช้ `CLOUD_LOGGING_ONLY`) · `roles/iam.serviceAccountUser` (เฉพาะบน runtime SA `api-runtime` · 11 พ.ย.) · ⚠️ ยังมี binding เดิมบน `659706857266-compute@…` ไว้ rollback · ถอดหลัง deploy ด้วย `api-runtime` ผ่าน (คำสั่งอยู่ในหัวข้อ "After merge" ของ PR #120) |
+| Service account | `cloudbuild-deployer@anyang-513006.iam.gserviceaccount.com` · `roles/run.admin` (project · ต้องใช้ตั้ง `allUsers` ของ `--allow-unauthenticated`) · `roles/artifactregistry.writer` (เฉพาะ repo `anyang`) · `roles/logging.logWriter` (project · build ใช้ `CLOUD_LOGGING_ONLY`) · `roles/iam.serviceAccountUser` (เฉพาะบน runtime SA `api-runtime` · 11 พ.ย.) · binding เดิมบน default compute SA `659706857266-compute@…` ถอดแล้ว 8 ธ.ค. หลัง deploy ด้วย `api-runtime` ผ่าน (`get-iam-policy` ของ compute SA ไม่มี binding เหลือ) · rollback ไป compute SA ต้องให้ `serviceAccountUser` ใหม่ก่อน |
 | ดู build | https://console.cloud.google.com/cloud-build/builds;region=asia-southeast1?project=anyang-513006 หรือ `gcloud builds list --region=asia-southeast1 --limit=5` |
 | ดูว่า deploy commit ไหน | `gcloud run services describe api-staging --region=asia-southeast1 --format="value(spec.template.spec.containers[0].image)"` · tag = commit SHA |
 
@@ -114,6 +114,7 @@ curl -s -o /dev/null -D - -X OPTIONS https://api-staging-659706857266.asia-south
 2. **อุ่น Cloud Run** · เปิด demo link (https://anyang-amber.vercel.app) 1 ครั้งก่อนประชุม และเปิด `curl -s https://api-staging-659706857266.asia-southeast1.run.app/health` · `--min-instances=0` ทำให้ request แรกเจอ cold start ประมาณ 6 วินาที (P6-lite)
 3. **ทดสอบห้องติวด้วย test account ของ Junior** (ไม่ใช่ demo account) · login บน demo link → เปิดห้องติว → ส่ง 1 ข้อความ → ต้องได้คำตอบจาก Gemini แบบ stream (ไม่ใช่ข้อความ stub) · ถ้าได้ 401 ให้ logout แล้ว login ใหม่ (token หมดอายุ)
 4. **demo account ใช้ดูหน้า scope เท่านั้น** · login แล้วเปิดหน้า scope ได้ · ห้ามใช้ demo account ทดสอบห้องติวหรือ stream (Junior 8 ธ.ค.)
+5. **บทพูด demo ในห้องติว: พิมพ์แค่คำตอบจริง** · ระหว่างมีโจทย์ค้าง ห้ามพิมพ์คำถามหรือข้อความอิสระ (เช่น "ขอดูวิธีทำเต็มๆ", "อธิบายว่า…ใช้ได้ตอนไหน") · ตอนนี้ทุกข้อความผ่าน `typed_answer` ก่อน และอาจถูกนับเป็นยอมแพ้ของโจทย์ที่ค้าง (จบโจทย์ + attempt ผิด + BKT ลด) · ใช้จนกว่า Jam จะแก้ (พบบน staging 8 ธ.ค. · `demo-room.md` §2 G, §2 K ข้อ 6, 8)
 
 **กัน cold start ทั้งช่วง demo** (ทางเลือก) ตั้ง min instance เป็น 1 ก่อน demo · หลัง demo ตั้งกลับเป็น 0 ทันที (instance ที่เปิดค้างกิน trial credit)
 
