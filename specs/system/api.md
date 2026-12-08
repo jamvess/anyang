@@ -1,4 +1,4 @@
-# API (v1.28)
+# API (v1.29)
 
 Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้างอัตโนมัติที่ `/docs` · frontend generate types จาก `/openapi.json`
 
@@ -326,6 +326,7 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 - **`POST /sessions/{id}/messages` (`text` อย่างเดียว):** session จบแล้ว → `409 session_already_ended` ก่อน SSE · บันทึกข้อความ `user` (`content` = text, `input_mode: "text"`) **ก่อน** เรียก AI · หลัง stream ของ tutor จบ บันทึกข้อความ `tutor` ทั้งก้อน (รวมข้อความ degrade "ระบบช้า ลองส่งอีกทีนะ") แล้วส่ง id ใน `done.message_ids` · AI ล้มกลาง stream (event `error`) → ไม่บันทึกข้อความ tutor ครึ่งเดียว ข้อความ user ยังอยู่ · บันทึกข้อความ tutor ไม่สำเร็จหลัง stream → `done` ไม่มี id นั้น และ log พร้อม `request_id` (ข้อความที่เห็นแล้วจะหายตอนโหลดใหม่)
   - **v1.18 (Jam ช่วง solo 2026-11-14 · `specs/features/tutor/room-answers-db.md` · Junior ดูย้อนหลัง):** session มี**โจทย์ค้าง** (`problems.ended_at` ว่าง ของ prep ของ session) → ข้อความไปทางตรวจคำตอบของเดโม่ (`demo-room.md` §2 G–K): `typed_answer` ดูว่าเป็นคำตอบหรือขอยอมแพ้ (**ทุก env** ในทางนี้) · คำตอบ → SSE `verdict` → `token`… (`explain_check`) → (`token` "ข้อต่อไปนะ" →) `problem` → `done` · ใบ้ (เฉพาะ `APP_ENV=local`) → `problem` เดิม · ไม่ใช่คำตอบ → `tutor_reply` ตามเดิม · ทุกคำตอบที่ได้ `verdict` → 1 แถว `attempts` (`tenant_id`, `user_id` จาก token) · โจทย์จบ (ถูก, เฉลย, ยอมแพ้) → `ended_at` · ข้อความ `user`/`tutor` บันทึกทีละบรรทัดระหว่าง stream · บรรทัดภายในของ tutor (`(ผลตรวจ)…`, `(โจทย์)…`, `(ยืนยันคำตอบ)…`, `(ส่งรูปวิธีทำ)`) เป็น `messages.role = "system"` (หน้าเว็บไม่แสดง) · `done.message_ids` = `[]` ในทางนี้ · ไม่มี event ใหม่
 - **ยังไม่บันทึก:** ข้อความที่มี `image_path`, `ocr_preview`, `verdict`, `/ocr/confirm` และข้อความของ buddy (รอ Storage · ลำดับ 4) · **ยกเว้น `APP_ENV=local` (v1.18):** รูปและ `/ocr/confirm` ที่มี token ใช้โจทย์ค้างใน DB และบันทึก `attempts` + `messages` แบบข้อความพิมพ์ข้างบน (session ไม่มี → `404` · จบแล้ว → `409` ก่อน SSE)
+- **v1.29 (`specs/features/check/storage-image-store.md`):** มี token นอก local อ่านรูปของ `image_path` จาก Storage ด้วย JWT ของผู้ใช้ และรูปกับ `/ocr/confirm` ใช้โจทย์ค้างใน DB และบันทึกแบบ `APP_ENV=local` ทุก env · ก่อน SSE: Storage ล้ม → `503 db_unavailable` · ใหญ่กว่า `guards.max_image_mb` ตาม metadata → `422 file_too_large` (ไม่ download) · object ไม่ใช่รูป → `422 unsupported_type` (code เดิมของ `/uploads`)
 - **`Message.id`:** ของจริงเป็น uuid (`messages.id`) · fixture ของ stub ยังเป็น `m0`… (v1.9 รอตัดสิน 9)
 
 **รอตัดสิน (PR #35)**
@@ -350,6 +351,8 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 | Response | `upload_url` | string | signed upload URL ของ Supabase Storage · ใช้ได้ครั้งเดียวและหมดอายุ |
 | | `path` | string | `{tenant_id}/sessions/{session_id}/{uuid}.{ext}` · ส่งต่อเป็น `image_path` ของ `POST /sessions/{id}/messages` หรือ `audio_path` ของ `/transcribe` |
 
+- error เมื่อมี token (v1.29 · `storage-image-store.md` §2.1): `422 unsupported_type` และ `422 file_too_large` ก่อนแตะ DB · `404 not_found` (session ไม่มีหรือของคนอื่น) · `409 session_already_ended` · `503 db_unavailable` (DB หรือ Storage ล้ม) · ไม่มี field หรือ error code ใหม่
+
 **`POST /sessions/{id}/transcribe`** · เสียง → ข้อความ ใส่ช่องพิมพ์ **ไม่ส่งเอง** (ai-orchestration §2.2.5)
 
 - Request `{audio_path: string}` (path จาก `/uploads` ของ session นี้ · path ของ session อื่น → `404 not_found`) · Response `{text: string}` · ไม่ได้ยินเสียงได้ `{text: ""}` (หน้าเว็บแสดงข้อความเอง · voice-input AC-12)
@@ -365,8 +368,8 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 
 **รอตัดสิน (v1.7 · Junior)** · ข้อเสนอเขียนโดย Jam ช่วง solo 2026-11-01 (PR #102) · stub ทำตามข้อเสนอนี้ไปก่อน ถ้าเปลี่ยนให้แก้ api.md + stub + test ใน PR ใหม่
 
-1. **body และ response ของ `/uploads`** (voice-input OQ 6): เพิ่ม `file_name` และ `size_bytes` จากข้อเสนอของ May (`{kind, content_type}`) เพื่อเก็บ `attachment_name` และปฏิเสธไฟล์ใหญ่ก่อนอัปโหลด · ขนาดจริงต้องตรวจซ้ำตอนใช้ไฟล์ เพราะ browser ส่งค่านี้เอง · เสียงไม่มีเพดานขนาด ตรวจความยาวตอน `/transcribe` แทน
-2. **path ใน Storage:** `{tenant_id}/sessions/{session_id}/{uuid}.{ext}` ตามกฎ prefix ของ tenant (data-model.md) · ต้องสร้าง bucket + storage policy
+1. ~~**body และ response ของ `/uploads`**~~ **ตัดสินแล้ว (Junior 2026-12-08 · v1.29):** ตามข้อเสนอ `{kind, content_type, file_name, size_bytes}` → `{upload_url, path}` · ขนาดจริงของรูปตรวจซ้ำตอนอ่าน (metadata ก่อน download แล้วตรวจ bytes อีกครั้ง · `specs/features/check/storage-image-store.md` §2.2) · เสียงไม่มีเพดานขนาด ตรวจความยาวตอน `/transcribe`
+2. ~~**path ใน Storage**~~ **ตัดสินแล้ว (Junior 2026-12-08 · v1.29):** `{tenant_id}/sessions/{session_id}/{uuid}.{ext}` ใน bucket `materials` ของ `0008` (ไม่มี bucket ใหม่ · policy ตาม prefix ของ tenant มีแล้ว) · signed URL ขอด้วย JWT ของผู้ใช้ · ไม่มี token → stub เดิม (`X-Stub`) · `APP_ENV=local` → `/dev/uploads` ของ API ตามเดิม
 3. **ทาง "ถ่ายใหม่" และข้อความระหว่าง preview ค้าง** (ocr-confirm-card OQ 5): เลือกทาง (ข) ไม่มี endpoint · ข้อความที่พิมพ์เป็นข้อความปกติ
 4. **`ocr_preview.lines[].latex` เป็น LaTeX ล้วนไม่มี `$`** (ocr-confirm-card OQ 6) เหมือน `problem.text_latex` · Jam ตกลง (เจ้าของ prompt `extract_answer`)
 5. **error code ใหม่:** `unsupported_type`, `file_too_large`, `audio_too_long`, `stt_unavailable`, `no_pending_ocr`, `ocr_lines_mismatch`

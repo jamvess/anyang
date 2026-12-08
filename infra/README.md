@@ -59,11 +59,11 @@ gcloud artifacts repositories create anyang --repository-format=docker --locatio
 | | |
 |---|---|
 | URL | https://api-staging-659706857266.asia-southeast1.run.app (`/health`, `/docs`) · อีกชื่อของ service เดียวกัน: `https://api-staging-ws54gmdazq-as.a.run.app` |
-| Region | `asia-southeast1` · `--min-instances=0` `--max-instances=2` `--concurrency=40` `--timeout=600` |
+| Region | `asia-southeast1` · `--min-instances=0` `--max-instances=1` (ชั่วคราวถึง demo ศุกร์ 11 ธ.ค.: preview ลายมือที่รอยืนยันอยู่ในหน่วยความจำ · `storage-image-store.md` §2.5 · follow-up เก็บใน DB แล้วกลับเป็น 2) `--concurrency=40` `--timeout=600` |
 | Env | `infra/env/api-staging.yaml` (ไม่มี secret) · `APP_ENV=staging`, `AUTH_REQUIRED=true`, `SUPABASE_URL` + `SUPABASE_ANON_KEY` ของ `anyang-staging`, `AI_PROVIDER=live`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=global`, CORS ของ Vercel production + localhost + regex ของ preview |
 | Secret | `SUPABASE_SERVICE_ROLE_KEY` ← `supabase-service-role:latest` (`--set-secrets`) · ใช้โดย writer ของ `ai_calls` (`ai-calls-log.md` §5 · ใส่ `tenant_id` เองเสมอ) และ ingestion (อ่าน Storage, เขียน chunks และ topics) |
 | Runtime SA | `api-runtime@anyang-513006.iam.gserviceaccount.com` (`--service-account`) |
-| ตอนนี้ตอบอะไร | `/health` · ทุก endpoint ที่มี token ใช้ DB จริง (`anyang-staging`) + Gemini จริง: exam prep, อัปโหลด, ingestion, scope, ห้องติว · ยังเป็น stub: ตรวจคำตอบจากรูป (`get_image_store` คืน `None` นอก local · งานถัดไปหลัง #120) |
+| ตอนนี้ตอบอะไร | `/health` · ทุก endpoint ที่มี token ใช้ DB จริง (`anyang-staging`) + Gemini จริง: exam prep, อัปโหลด, ingestion, scope, ห้องติว, รูปและ canvas (อ่านจาก Storage bucket `materials` ด้วย JWT ของผู้ใช้ · #198) · ยังเป็น stub: `/transcribe`, `/tts` |
 | **Demo link** | https://anyang-amber.vercel.app · login แล้วเลือก exam prep MTH10101 ของ demo account (เตรียมภายในพฤ. 10 ธ.ค. · ดู Demo checklist) · prep fixture `00000000-…-0001` ใช้ไม่ได้แล้วเพราะไม่มีใน `anyang-staging` |
 
 **Deploy อัตโนมัติ** (P6-lite · ตั้งแล้ว 29 ต.ค.)
@@ -105,7 +105,8 @@ curl -s -o /dev/null -D - -X OPTIONS https://api-staging-659706857266.asia-south
 
 - **`anyang-staging` ปิดรับสมัคร** (Allow new users to sign up = off · Junior ปิดแล้ว 8 ธ.ค. · `disable_signup: true`) · สร้างบัญชีทุกตัวที่ Dashboard → Authentication → Users → **Add user** → **Create new user** + ติ๊ก **Auto Confirm User** · ถ้า demo ต้องโชว์การสมัคร ให้เปิดเฉพาะช่วงฉากนั้น แล้วปิดทันทีหลังจบ (Authentication → Sign In / Providers) · เปิดค้างไว้ = ใครก็สมัครแล้วใช้ Gemini จริงกิน credit ได้
 - **ภายในพฤ. 10 ธ.ค.: demo account + exam prep พร้อม** · สร้าง demo account บน `anyang-staging` ด้วย Add user · เตรียม exam prep 1 อัน (MTH10101) ที่อ่านไฟล์เสร็จแล้วและยืนยัน scope แล้ว · ingestion กับ AI จริงใช้ประมาณ 6 นาที อย่ารอวัน demo
-- **อ่านรูปจาก Storage บน staging ต้องใช้ได้** (คำตอบจาก canvas/รูปถ่าย) · ตอนนี้ `get_image_store` คืน `None` นอก local ทำให้ตรวจรูปเป็น stub · เป็นงานถัดไปทันทีหลัง #120
+- **อ่านรูปจาก Storage บน staging ต้องใช้ได้** (คำตอบจาก canvas/รูปถ่าย) · ทำใน #198 · 🙋 หลัง merge: test account ส่งรูป 1 ข้อ + canvas 1 ข้อ → `ocr_preview` → ยืนยัน → `verdict` · มีแถว `attempts`
+- **ห้าม merge เข้า `main` ตั้งแต่เช้าศุกร์ 11 ธ.ค. จนจบ demo** · ทุก push เข้า `main` ที่แก้ `apps/api/**`, `config/**`, `prompts/**` หรือ `infra/**` deploy `api-staging` ใหม่ และ preview ของรูปที่รอยืนยัน (อยู่ในหน่วยความจำของ instance) หาย → ยืนยันลายมือได้ `409 no_pending_ocr` (`specs/features/check/storage-image-store.md` §2.5)
 - **วันก่อน demo: เปิด Supabase Dashboard แล้วดูว่า `anyang-staging` เป็น Active** · free tier pause project ที่ไม่มีคนใช้ (ถูก pause จริงเมื่อ 8 ธ.ค.) · ถ้า pause อยู่ กด Restore แล้วรอให้ขึ้น Healthy
 
 เช้าวัน demo (ก่อนเริ่ม 30 นาที):

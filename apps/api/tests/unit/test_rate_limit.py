@@ -20,6 +20,8 @@ from app.auth import AuthContext, get_auth
 from app.db.room import get_room_repository
 from app.main import app
 from app.rate_limit import RateLimiter, get_rate_limiter
+from app.services.material_storage import get_material_storage
+from app.services.photo_check import get_image_store
 from app.settings import get_settings
 from tests.unit.test_room_sessions_api import PREP_ID, FakeRoomRepo, prep_record
 from tests.unit.test_tutor_reply_stream_api import make_gateway
@@ -79,8 +81,17 @@ def as_user() -> Iterator[Callable[[UUID | None, UUID], None]]:
         )
 
     app.dependency_overrides[get_auth] = lambda: current["auth"]
+    # With a token, photos, confirms and /uploads go to the DB and Storage
+    # (storage-image-store.md §2.4 · Junior 2026-12-08): no store and no Storage keep them on
+    # the stub path, so these tests count requests only.
+    app.dependency_overrides[get_room_repository] = open_session_repo
+    app.dependency_overrides[get_image_store] = lambda: None
+    app.dependency_overrides[get_material_storage] = lambda: None
     yield set_user
     app.dependency_overrides.pop(get_auth, None)
+    app.dependency_overrides.pop(get_room_repository, None)
+    app.dependency_overrides.pop(get_image_store, None)
+    app.dependency_overrides.pop(get_material_storage, None)
 
 
 @pytest.fixture

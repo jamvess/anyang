@@ -208,5 +208,6 @@ def get_optional_user_db(
     auth: Annotated[AuthContext | None, Depends(get_auth)],
 ) -> Client | None:
     """`get_user_db`, or None without a user (the endpoint serves its stub). A dependency, so
-    the providers of one request share a single client (FastAPI caches it per request)."""
+    the repositories of one request share a single client (FastAPI caches it per request);
+    `get_material_storage` builds its own on first use (storage-image-store.md)."""
     return None if auth is None else get_user_db(auth)

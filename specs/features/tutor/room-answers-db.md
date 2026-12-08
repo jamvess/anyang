@@ -18,8 +18,8 @@
 ### 2.1 ทางไหนใช้ `DbRoomState`
 
 1. **ข้อความพิมพ์** (`POST /sessions/{id}/messages` `{text}`, มี token, มี problem repository · #131): ตรวจ session ก่อน SSE ตามเดิม (404, 409, 503) · session มี**โจทย์ค้าง** (§2.2 ข้อ 1) → `text_message_events` (room_chat) กับ `DbRoomState` และ `typed_answer` ทำงาน **ทุก env** (เดิมเฉพาะในเครื่อง เพราะทางเดโม่ไม่มีโจทย์จริงนอกเครื่อง · demo-room §2 G ข้อ 7) · ไม่มีโจทย์ค้าง → ทางเดิมของ #131 (`tutor_reply` + บันทึก)
-2. **รูป / canvas** (`{image_path}`, มี token): มี `ImageStore` **และ** `APP_ENV=local` (เดโม่ในเครื่อง · Storage ยังไม่มี) → ตรวจ session (404, 409, 503) แล้ว `photo_events` กับ `DbRoomState` · นอก local → ทางเดิม (stub หรือ `ImageStore` ที่ test ใส่ · เปิดเมื่อมี Storage · S5) · ไม่มี `ImageStore` → stub เดิม
-3. **ยืนยันลายมือ** (`POST /sessions/{id}/ocr/confirm`, มี token, มี `ImageStore`, `APP_ENV=local` ตามข้อ 2): ตรวจ session แล้ว `confirm_events` กับ `DbRoomState`
+2. **รูป / canvas** (`{image_path}`, มี token): มี `ImageStore` → ตรวจ session (404, 409, 503) แล้ว `photo_events` กับ `DbRoomState` **ทุก env** (เดิมเฉพาะ `APP_ENV=local` เพราะ Storage ยังไม่มี · ตัดออก 2026-12-08 ตาม `specs/features/check/storage-image-store.md` §2.4) · ไม่มี `ImageStore` → stub เดิม
+3. **ยืนยันลายมือ** (`POST /sessions/{id}/ocr/confirm`, มี token, มี `ImageStore` · ทุก env ตามข้อ 2): ตรวจ session แล้ว `confirm_events` กับ `DbRoomState`
 4. ไม่มี token → ทุกอย่างเหมือนเดิม (stub หรือเดโม่ในเครื่อง)
 
 ### 2.2 `DbRoomState` (`app/services/room_db_state.py` · 1 ตัวต่อ request · ผูกกับ session เดียว)
