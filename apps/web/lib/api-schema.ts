@@ -209,9 +209,9 @@ export interface paths {
          * Create Upload
          * @description Signed upload URL for one image or audio file (TM-06, TM-07, TM-21).
          *
-         *     stub — the URL is not a real Storage URL until the endpoint talks to Supabase Storage.
-         *     On a local machine an image gets a URL of this API, so the photo really arrives
-         *     (demo-room.md §2 A).
+         *     With a user outside APP_ENV=local: a real signed URL of Supabase Storage, asked with the
+         *     user's JWT, once the session is checked (storage-image-store.md §2.1). On a local machine
+         *     an image gets a URL of this API (demo-room.md §2 A). Without a token it is a stub.
          */
         post: operations["create_upload_sessions__id__uploads_post"];
         delete?: never;
@@ -2244,6 +2244,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description session_already_ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Invalid body, unsupported_type or file_too_large */
             422: {
                 headers: {
@@ -2253,7 +2262,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
