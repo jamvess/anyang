@@ -1,0 +1,49 @@
+# รูปและ canvas ในห้องติวผ่าน Supabase Storage (staging)
+
+| | |
+|---|---|
+| Owner | Junior |
+| Branch | `feat/storage-image-store` |
+| Checklist item | journey ของ demo บน staging: merge #120 · Storage + migration ขึ้น `anyang-staging` · `ImageStore` ที่อ่านรูปจาก Storage (demo ในเครื่องใช้ `.local/uploads`) · วัด TTFT บน staging (P4-lite) |
+| Status | in progress · 2026-12-08 |
+
+## Plan
+
+- [x] 1. 🤖 `docs/team/sprint-checklists.md`: model ของ `embed` ตรวจแล้ว (`gemini-embedding-2` · ok) · commit แรก
+- [x] 2. 🤖 สำรวจ + เสนอ spec (Junior อนุมัติข้อ 1–6 + ทางเลือก 1 ของ preview · 2026-12-08)
+- [x] 3. 🤖 `/spec-feature` → `specs/features/check/storage-image-store.md` · แก้ `room-answers-db.md` §2.1 ข้อ 2–3 · `photo-check-in-room.md` §9 · demo checklist: ห้าม merge ตั้งแต่เช้าศุกร์
+- [ ] 4. 🙋 Junior โพสต์กลุ่ม (infra `--max-instances=1` + api.md) → 🤖 แก้ api.md "รอตัดสิน v1.7" ข้อ 1–2 ตามร่าง
+- [ ] 5. 🤖 `/spec-to-tests` → 🙋 Junior review test
+- [ ] 6. 🤖 `/implement-feature`: `/uploads` จริง · `SupabaseImageStore` · `get_image_store` · `DbRoomState` ทุก env · `--max-instances=1` (`cloudbuild.yaml` + `deploy-staging.ps1`) · แถว Region ใน `infra/README.md`
+- [ ] 7. 🙋 ทดสอบบน staging หลัง merge ด้วย test account: ส่งรูป 1 ข้อ + canvas 1 ข้อ → `ocr_preview` → ยืนยัน → `verdict` · มีแถว `attempts` · object อยู่ใต้ `{tenant}/sessions/…`
+- [ ] 8. 🤖 `/work-done` · 🙋 ถาม Junior ก่อน merge (ต้องก่อนเช้าศุกร์ 11 ธ.ค.)
+
+## Definition of done
+
+- มี token นอก local: `/uploads` คืน signed URL จริงของ Storage ไม่มี `X-Stub` · รูปและ canvas → `ocr_preview` → ยืนยัน → `verdict` บน staging
+- `SupabaseImageStore` อ่านด้วย JWT ของผู้ใช้ · ตรวจ path ของ session · ตรวจขนาดและชนิดจาก metadata ก่อน download · Storage ล้ม → 503 ก่อน SSE
+- ทางรูปและทางยืนยันใช้ `DbRoomState` ทุก env · `attempts` บันทึก
+- `--max-instances=1` ใน `cloudbuild.yaml` และ `deploy-staging.ps1` (ชั่วคราวสำหรับ demo)
+- test ของ AC-1–AC-13, AC-15, AC-boundary-*, AC-tenant ผ่าน · ไม่มี migration · ไม่มี env หรือ secret ใหม่
+
+## Decisions
+
+- 2026-12-08 · ใช้ bucket `materials` ของ `0008` (รับรูปและเสียงอยู่แล้ว · policy ตาม prefix ของ tenant) · อ่านและขอ signed URL ด้วย JWT ของผู้ใช้ ไม่ใช้ service role · `api-runtime` ไม่ต้องมี role ใหม่ (Junior)
+- 2026-12-08 · preview ที่รอยืนยันอยู่ในหน่วยความจำ → `--max-instances=1` ชั่วคราวสำหรับ demo ศุกร์ · เก็บ preview ใน DB เป็น follow-up หลังศุกร์ ผูกกับการ scale หลายผู้ใช้ (Junior)
+- 2026-12-08 · ห้าม merge เข้า `main` ตั้งแต่เช้าศุกร์จนจบ demo (Junior)
+- 2026-12-08 · api.md เป็นไฟล์กลาง: ร่างก่อน Junior โพสต์กลุ่มแล้วจึงแก้ (Junior)
+- 2026-12-08 · หน้าเว็บเมื่อ `409 no_pending_ocr` (AC-14) เป็นของ May · Junior ถามเอง
+
+## Next step
+
+ข้อ 4–5: รอ Junior โพสต์กลุ่ม แล้วแก้ api.md ตามร่าง · รัน `/spec-to-tests` จาก `specs/features/check/storage-image-store.md` (AC-11 ใช้ `404` ตามข้อเสนอ §10 ข้อ 1 จนกว่า Junior จะตัดสิน) · รอ Junior review test
+
+## Waiting on
+
+- Junior: โพสต์กลุ่ม (infra + api.md) · ตัดสิน §10 ข้อ 1 (404 หรือ 422) · review test
+- May: AC-14 (ข้อความและสถานะการ์ดเมื่อ `409 no_pending_ocr` · §10 ข้อ 2)
+
+## Notes for next time
+
+- รูปจริงในเครื่องต้องใช้ Vertex ผ่าน ADC ไม่ใช่ `GEMINI_API_KEY` ของ free tier (AI-07)
+- `room.py` มี `_own_upload` ตรวจ path ของ session อยู่แล้ว · `material_storage.py` มี pattern ของ signed URL และ `object_info`
