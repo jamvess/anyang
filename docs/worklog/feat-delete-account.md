@@ -13,7 +13,7 @@
 - [x] 2. 🙋 May ตัดสินหน้าจอและ flow (ทางเข้า, วิธียืนยัน, ข้อความ) ผ่านตัวเลือก
 - [x] 3. 🤖 spec `specs/features/platform/delete-account.md` → 🙋 May review
 - [x] 4. 🤖 tests จาก AC (Vitest · mock `DELETE /me` + supabase signOut) → 🙋 May review
-- [ ] 5. 🤖 implement จน test ผ่าน · lint, typecheck, build
+- [x] 5. 🤖 implement จน test ผ่าน · lint, typecheck, build
 - [ ] 6. 🙋 May ลองในเบราว์เซอร์กับ stub (ยังไม่ลบจริง)
 - [ ] 7. 🙋 `/work-done`
 
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 5: implement จน test ผ่าน
+ขั้น 6: May ลองหน้า /settings/delete-account ในเบราว์เซอร์กับ stub (ลิงก์ "ลบบัญชี" ล่างหน้าแรก)
 
 ## Waiting on
 

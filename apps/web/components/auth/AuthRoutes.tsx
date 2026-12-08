@@ -7,11 +7,11 @@ import { Logout } from "./Logout";
 import { SignupForm } from "./SignupForm";
 
 /** LoginForm and Logout with the app router; tests render them with their own `navigate`. */
-export function LoginRoute({ next }: { next?: string }) {
+export function LoginRoute({ next, deleted }: { next?: string; deleted?: boolean }) {
   const router = useRouter();
   // Stable, so the session check on mount does not run again at every keystroke (self-review).
   const navigate = useCallback((href: string) => router.replace(href), [router]);
-  return <LoginForm next={next} navigate={navigate} />;
+  return <LoginForm next={next} deleted={deleted} navigate={navigate} />;
 }
 
 export function SignupRoute({ next }: { next?: string }) {

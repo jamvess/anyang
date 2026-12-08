@@ -10,6 +10,8 @@ export const authStrings = {
   failed: "เข้าสู่ระบบไม่ได้ตอนนี้ ลองใหม่อีกครั้ง",
   loading: "กำลังโหลด…",
   loggingOut: "กำลังออกจากระบบ…",
+  // Login page after the account was deleted (specs/features/platform/delete-account.md · UM-10).
+  deleted: "ลบบัญชีและข้อมูลทั้งหมดแล้ว",
   // Sign-up page and the links between the two pages (specs/features/platform/web-signup.md §2.5).
   signupTitle: "สมัครสมาชิก",
   confirmPassword: "ยืนยันรหัสผ่าน",

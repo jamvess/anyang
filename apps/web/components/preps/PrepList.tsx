@@ -121,6 +121,9 @@ export function PrepList() {
           )}
         </>
       )}
+      <Link href="/settings/delete-account" className="mt-8 self-start text-xs text-zinc-500 underline">
+        {t.deleteAccount}
+      </Link>
     </main>
   );
 }

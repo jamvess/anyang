@@ -15,6 +15,8 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
 }
 
 async function Login({ searchParams }: { searchParams: SearchParams }) {
-  const { next } = await searchParams;
-  return <LoginRoute next={typeof next === "string" ? next : undefined} />;
+  const { next, deleted } = await searchParams;
+  return (
+    <LoginRoute next={typeof next === "string" ? next : undefined} deleted={deleted === "1"} />
+  );
 }
