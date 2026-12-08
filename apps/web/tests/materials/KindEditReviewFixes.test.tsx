@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UploadPage } from "@/components/materials/UploadPage";
-import { API, PREP, json, material, mockApi, polls, type Handler, type Material } from "./helpers";
+import { API, PREP, json, material, mockApi, pending, polls, type Handler, type Material } from "./helpers";
 
 // Self-review fixes of PR #192 (specs/features/exam-prep/material-kind-edit.md). New tests; KindEdit.test.tsx is unchanged.
 
@@ -62,17 +62,21 @@ describe("kind edit self-review fixes", () => {
   });
 
   it("CM06 choices of a row that went back to uploaded do not reopen by themselves", async () => {
+    // The second poll waits for the test, so the choices are open before the row changes (no timing race).
+    const back = pending();
     const u = await open({
       // m2 still being looked at keeps the page polling
       [LIST]: [
         () => json([ch3(), wait()]),
-        () => json([ch3({ status: "uploaded", kind: null }), wait()]),
+        back.handler,
         () => json([ch3(), material("m2", { file_name: "b.pdf", status: "classified", kind: "notes" })]),
       ],
     });
     await act(async () => void fireEvent.click(u.getByRole("button", { name: "แก้ประเภทของ ch3.pdf" })));
     expect(group(u, "ch3.pdf")).not.toBeNull();
 
+    await back.release(json([ch3({ status: "uploaded", kind: null }), wait()]));
+    await waitFor(() => expect(group(u, "ch3.pdf")).toBeNull());
     await polls(4);
     await waitFor(() => expect(u.getByRole("button", { name: "แก้ประเภทของ ch3.pdf" })).toBeTruthy());
 
