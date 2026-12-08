@@ -102,14 +102,14 @@ describe("ScopeReview list", () => {
     const { container } = await open();
 
     expect(rows(container).map((r) => tagOf(r)?.textContent)).toEqual([
-      "ออกบางครั้ง",
-      "ออกบ่อย",
-      "ออกบ่อย",
-      "ออกบ่อย",
-      "ออกบางครั้ง",
-      "ไม่เคยออก",
+      "สำคัญปานกลาง",
+      "สำคัญมาก",
+      "สำคัญมาก",
+      "สำคัญมาก",
+      "สำคัญปานกลาง",
+      "สำคัญน้อย",
     ]);
-    expect(tagOf(row(container, "t3"))?.getAttribute("aria-label")).toBe("โอกาสออกสอบ: ออกบ่อย");
+    expect(tagOf(row(container, "t3"))?.getAttribute("aria-label")).toBe("ความสำคัญ: สำคัญมาก");
     expect(rows(container).map(filledStars)).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
@@ -165,7 +165,7 @@ describe("ScopeReview list", () => {
     const topics = [{ ...scopeFixture.topics[1], stars: 1, reason: "ออกทุกชุด" }];
     const { container } = await open({ [`GET ${SCOPE_PATH}`]: () => json(withTopics(topics)) });
 
-    expect(tagOf(row(container, "t2"))?.textContent).toBe("ไม่เคยออก");
+    expect(tagOf(row(container, "t2"))?.textContent).toBe("สำคัญน้อย");
   });
 });
 

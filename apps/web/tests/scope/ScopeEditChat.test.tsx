@@ -277,7 +277,7 @@ describe("S13 when it does not work", () => {
 
     await send(u, "การจัดกลุ่มอาจารย์เน้นมาก");
 
-    expect(tagOf(u.container, "t7")?.textContent).toContain("ออกบ่อย");
+    expect(tagOf(u.container, "t7")?.textContent).toContain("สำคัญมาก");
     expect(messages(u.container).at(-1)).toEqual(["tutor", W.aiDown]);
     expect(sendBtn(u).disabled).toBe(true); // empty box
     await act(async () => void fireEvent.change(box(u), { target: { value: "อีกที" } }));
