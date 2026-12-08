@@ -3,7 +3,8 @@
 Every AI call in the backend goes through here (AI-01). The gateway loads the prompt version
 named in config/ai.yaml, fills its ``{{placeholders}}``, routes to the model of the purpose's
 tier (AI-02), validates the output with Pydantic and retries with the error (AI-05), retries
-provider errors and timeouts after a backoff (§2.10), and reports one ``CallRecord`` per call
+provider errors and timeouts after a backoff (§2.10; a 429 has its own table of waits,
+specs/features/ai/gateway-rate-limit-backoff.md), and reports one ``CallRecord`` per call
 to listeners (AI-04). Lost LaTeX backslashes are repaired by the output models' field types
 (``app/ai/latex.py``), not here.
 
@@ -51,6 +52,7 @@ __all__ = [
     "AIConfigError",
     "AIInputError",
     "AIProviderError",
+    "AIRateLimitedError",
     "AISchemaError",
     "CallRecord",
     "Gateway",
@@ -84,8 +86,24 @@ class AIProviderError(RuntimeError):
     """The model could not be reached or timed out after all retries."""
 
 
+class AIRateLimitedError(AIProviderError):
+    """The provider kept answering 429 through the gateway's table of waits
+    (gateway-rate-limit-backoff.md §2.2 item 4). An ``AIProviderError``, so callers that catch
+    that need no change; a caller that would try again itself should not (§2.3)."""
+
+
 class AISchemaError(ValueError):
     """The model kept answering outside the schema after all schema retries."""
+
+
+class AITruncatedError(AISchemaError):
+    """The provider cut the answer at max_tokens and it does not parse. Not retried: the same
+    budget cannot fit it (gateway-truncation.md §2.2). A kind of ``AISchemaError``, so callers
+    that catch that need no change."""
+
+
+# "truncated": the provider cut the answer at max_tokens (gateway-truncation.md §2.4).
+CallStatus = Literal["ok", "schema_error", "provider_error", "truncated"]
 
 
 @dataclass(frozen=True)
@@ -94,7 +112,7 @@ class CallRecord:
     provider: str
     model: str
     prompt_version: str
-    status: Literal["ok", "schema_error", "provider_error"]
+    status: CallStatus
     tokens_in: int
     tokens_out: int
     latency_ms: float
@@ -265,7 +283,7 @@ class Gateway:
         started = time.perf_counter()
         tokens_in = tokens_out = 0
         attempt_prompt = text
-        status: Literal["ok", "schema_error", "provider_error"] = "provider_error"
+        status: CallStatus = "provider_error"
         provider_failed = False
         schema_retries = 0
         try:
@@ -285,6 +303,14 @@ class Gateway:
                 try:
                     result = _parse(response.text, schema)
                 except ValidationError as error:
+                    if response.truncated:
+                        # The same budget cannot fit it: no schema retry (gateway-truncation.md
+                        # §2.2 item 3). The model answered, so this is not a provider failure.
+                        status = "truncated"
+                        raise AITruncatedError(
+                            f"{purpose}: answer cut at max_tokens={settings.max_tokens} "
+                            f"(tokens_out={response.tokens_out})"
+                        ) from error
                     attempt_prompt = _retry_prompt(text, response.text, error)
                     continue
                 status = "ok"
@@ -350,6 +376,11 @@ class Gateway:
             deadline = loop.time() + settings.timeout_s
             try:
                 first = await _next_chunk(attempt)
+                if first is None and usage.truncated:
+                    # Thinking used the whole budget: the same request cannot do better, so no
+                    # retry (gateway-truncation.md §2.3 item 2 · self-review PR #146).
+                    await _close(attempt)
+                    return attempt, deadline, None
                 if first is None:
                     raise AIProviderError(f"{purpose}: the model returned no text")
                 return attempt, deadline, first
@@ -359,15 +390,26 @@ class Gateway:
 
         chunks: AsyncIterator[str] | None = None
         started = time.perf_counter()
-        status: Literal["ok", "schema_error", "provider_error"] = "provider_error"
+        status: CallStatus = "provider_error"
         provider_failed = False
         answered = False  # a caller that stops reading after a chunk is not a provider failure
         breaker, generation = self._acquire(provider_name, purpose)
         try:
             chunks, deadline, chunk = await self._with_retries(
-                first_chunk, purpose, settings.timeout_s
+                first_chunk, purpose, settings.timeout_s, stream=True
             )
             answered = True
+            if chunk is None:
+                # Cut before any text: callers still get AIProviderError (the room's degrade
+                # path), but it is a config limit, not a provider failure (§2.3 item 2).
+                status = "truncated"
+                log.warning(
+                    "%s: stream cut at max_tokens=%s before any text (tokens_out=%s)",
+                    purpose,
+                    settings.max_tokens,
+                    usage.tokens_out,
+                )
+                raise AIProviderError(f"{purpose}: cut at max_tokens before any text")
             while chunk is not None:
                 yield chunk
                 try:
@@ -378,9 +420,20 @@ class Gateway:
                     ) from error
                 except Exception as error:  # provider SDKs raise many error types
                     raise AIProviderError(f"{purpose}: {type(error).__name__}: {error}") from error
-            status = "ok"
+            # Cut at max_tokens: the chunks already went out, so only the record and a warning
+            # tell (gateway-truncation.md §2.3).
+            if usage.truncated:
+                status = "truncated"
+                log.warning(
+                    "%s: stream cut at max_tokens=%s (tokens_out=%s)",
+                    purpose,
+                    settings.max_tokens,
+                    usage.tokens_out,
+                )
+            else:
+                status = "ok"
         except AIProviderError:
-            provider_failed = True
+            provider_failed = status != "truncated"
             raise
         finally:
             breaker.record(_outcome(answered, provider_failed), generation)
@@ -414,7 +467,7 @@ class Gateway:
         settings = self._config.embedding
         started = time.perf_counter()
         tokens_in = 0
-        status: Literal["ok", "schema_error", "provider_error"] = "provider_error"
+        status: CallStatus = "provider_error"
         provider_failed = False
         vectors: list[list[float]] = []
         try:
@@ -488,28 +541,55 @@ class Gateway:
         )
 
     async def _with_retries[R](
-        self, attempt_call: Callable[[], Awaitable[R]], purpose: str, timeout_s: float
+        self,
+        attempt_call: Callable[[], Awaitable[R]],
+        purpose: str,
+        timeout_s: float,
+        *,
+        stream: bool = False,
     ) -> R:
-        """Run ``attempt_call`` with the timeout, retrying provider errors after a backoff."""
+        """Run ``attempt_call`` with the timeout, retrying after a wait.
+
+        A 429 (``ProviderRateLimited``) and other errors have separate budgets
+        (gateway-rate-limit-backoff.md §2.2): the n-th 429 waits ``max(slot n, retry_after)`` of
+        the stream or non-stream table and gives up when ``retry_after`` is above the largest
+        slot; other errors get ``gateway.retries`` retries after ``retry_backoff_seconds``
+        (§2.10). The budgets are per provider request: one schema try, one embed batch."""
         gateway = self._config.gateway
-        attempts = gateway.retries + 1
-        last_error = ""
-        for attempt in range(attempts):
-            asked_wait: float | None = None
+        rate_limit_waits = (
+            gateway.rate_limit_waits_stream_seconds if stream else gateway.rate_limit_waits_seconds
+        )
+        largest_slot = max(rate_limit_waits, default=0.0)
+        rate_limited = other_errors = 0
+        while True:
             try:
                 return await asyncio.wait_for(attempt_call(), timeout_s)
-            except TimeoutError:
-                last_error = f"timeout after {timeout_s}s"
             except ProviderRateLimited as error:
                 last_error = f"{type(error).__name__}: {error}"
-                asked_wait = error.retry_after
-            except Exception as error:  # provider SDKs raise many error types
-                last_error = f"{type(error).__name__}: {error}"
-            if attempt == attempts - 1:
-                break
-            wait = gateway.retry_backoff_seconds if asked_wait is None else asked_wait
-            if wait > gateway.max_retry_wait_seconds:
-                break  # waiting that long inside a chat turn is worse than failing now
+                rate_limited += 1
+                asked = error.retry_after
+                if rate_limited > len(rate_limit_waits) or (
+                    asked is not None and asked > largest_slot
+                ):
+                    raise AIRateLimitedError(f"{purpose}: {last_error}") from error
+                wait = max(rate_limit_waits[rate_limited - 1], asked or 0.0)
+                log.warning(
+                    "%s: waiting %ss after 429 number %d (retry_after=%s)",
+                    purpose,
+                    wait,
+                    rate_limited,
+                    asked,
+                )
+            except Exception as error:  # a timeout, or one of the provider SDKs' many errors
+                last_error = (
+                    f"timeout after {timeout_s}s"
+                    if isinstance(error, TimeoutError)
+                    else f"{type(error).__name__}: {error}"
+                )
+                other_errors += 1
+                wait = gateway.retry_backoff_seconds
+                if other_errors > gateway.retries or wait > gateway.max_retry_wait_seconds:
+                    break
             await _sleep(wait)
         raise AIProviderError(f"{purpose}: {last_error}")
 
@@ -578,8 +658,11 @@ def _build_gateway() -> Gateway:
             for event, data in stubs.events("tutor_reply")
             if event == "token" and data["speaker"] == "tutor"
         ]
+        # Every ingestion purpose too, so an upload reaches the scope with no real model
+        # (ingestion.md §2.7 item 4 · found in #151), and persona with a token (self-review #178).
         # record=False: this provider lives as long as the process, so it keeps no history.
-        fake = FakeProvider({}, defaults={"tutor_reply": reply}, record=False)
+        defaults = {"tutor_reply": reply, **stubs.fake_ingestion(), **stubs.fake_persona()}
+        fake = FakeProvider({}, defaults=defaults, record=False)
         return Gateway(settings.ai, env.prompts_dir, fake, env.ai_model_override)
 
     from app.ai.providers.gemini import GeminiProvider

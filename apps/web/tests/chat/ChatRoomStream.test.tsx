@@ -517,7 +517,7 @@ describe("ChatRoom · progress card in the stream", () => {
     passed: 1,
     total: 4,
     readiness: 0.25,
-    topics: [{ id: "t1", name: "ตัวประกอบร่วม", stars: 1, level: "passed", review_due: false, origin: "doc" }],
+    topics: [{ id: "t1", name: "ตัวประกอบร่วม", mastery_stars: 5, importance: 1, level: "passed", review_due: false, origin: "doc" }],
   };
 
   /** Bubbles and cards in document order: "card" for a card, else the bubble role. */

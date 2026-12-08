@@ -7,14 +7,29 @@ S11, S13, S14. Shapes are checked by tests/unit/test_scope_api_contract.py and
 test_scope_edit_api_contract.py, which the real endpoints must also pass.
 """
 
+from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing
+from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sse_starlette import EventSourceResponse
 
 from app import stubs
-from app.models.error import error_docs, too_long_message
+from app.ai.call_context import AICallContext, ai_call_context
+from app.ai.gateway import Gateway, get_gateway
+from app.auth import AuthContext, get_auth
+from app.clock import get_now
+from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError
+from app.db.ingestion import IngestionReader, get_ingestion_reader
+from app.db.scope import ScopeRepository, get_scope_repository
+from app.db.scope_edit import EditFacts, ScopeEditRepository, get_scope_edit_repository
+from app.domain.exam_prep import bangkok_today
+from app.models.error import error_docs, error_response, too_long_message, unavailable_docs
 from app.models.room import DoneEvent, ErrorEvent, TokenEvent
 from app.models.scope import (
     Ingestion,
@@ -26,63 +41,170 @@ from app.models.scope import (
     TopicSources,
 )
 from app.rate_limit import RATE_LIMITED_DOCS, chat_rate_limit
+from app.services import scope_db, scope_edit
+from app.services.ingestion import (
+    RETRIED_STEPS,
+    IngestionRunner,
+    get_ingestion_runner,
+    ingestion_view,
+)
 
 router = APIRouter(tags=["scope"])
 
 # api.md writes every path parameter as {id}.
 PrepId = Annotated[UUID, Path(alias="id")]
 TopicId = Annotated[UUID, Path(alias="id")]
+Now = Annotated[datetime, Depends(get_now)]
 
 
 _STUB_VERSION_ID = UUID("6f1d2c3a-0000-4000-8000-0000000000c1")
 
 
-@router.get("/exam-preps/{id}/scope", responses=error_docs(conflict="scope_not_ready"))
-async def get_scope(prep_id: PrepId, response: Response) -> Scope:
+Repo = Annotated[ScopeRepository | None, Depends(get_scope_repository)]
+Edits = Annotated[ScopeEditRepository | None, Depends(get_scope_edit_repository)]
+_DB_DOWN = unavailable_docs("db_unavailable")
+
+
+async def _with_db[T](work: Callable[[], T]) -> T | JSONResponse:
+    """Run a scope service call in the thread pool; a refusal or a database failure becomes the
+    error envelope of api.md (specs/features/scope/scope-db.md §2)."""
+    try:
+        return await run_in_threadpool(work)
+    except scope_db.ScopeRefused as refused:
+        return error_response(refused.status, refused.code, refused.message)
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+
+
+@router.get(
+    "/exam-preps/{id}/scope",
+    response_model=Scope,
+    responses={**error_docs(conflict="scope_not_ready"), **_DB_DOWN},
+)
+async def get_scope(prep_id: PrepId, response: Response, repo: Repo, now: Now) -> Any:
     """Draft topics with stars and reasons, in API order (SM-02, SM-03), excluded topics included.
 
-    stub — replaced when ingestion and compute_importance exist
+    With a token: the rows of the user's JWT (specs/features/scope/scope-db.md §2.1). Without
+    one: the stub.
     """
-    response.headers.update(stubs.HEADERS)
-    return Scope.model_validate(stubs.scope())
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return Scope.model_validate(stubs.scope())
+    return await _with_db(lambda: scope_db.scope_of(repo, prep_id, bangkok_today(now)))
 
 
-@router.get("/topics/{id}/sources", responses=error_docs())
-async def get_topic_sources(topic_id: TopicId, response: Response) -> TopicSources:
+@router.get(
+    "/topics/{id}/sources",
+    response_model=TopicSources,
+    responses={**error_docs(), **_DB_DOWN},
+)
+async def get_topic_sources(topic_id: TopicId, response: Response, repo: Repo) -> Any:
     """Source pages and past exam questions of one topic (SM-04).
 
-    stub — replaced when ingestion exists; every topic id gets the sources of the
-    difference-of-squares topic (May's sources-t3.json)
+    With a token: the pages of the topic's ranges and its questions (scope-db.md §2.2). Without
+    one: the stub, the sources of the difference-of-squares topic for every id (May's
+    sources-t3.json).
     """
-    response.headers.update(stubs.HEADERS)
-    return TopicSources.model_validate(stubs.topic_sources())
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return TopicSources.model_validate(stubs.topic_sources())
+    return await _with_db(lambda: scope_db.sources_of(repo, topic_id))
 
 
 @router.post(
     "/exam-preps/{id}/scope/confirm",
-    responses=error_docs(conflict="scope_not_ready, scope_already_confirmed or scope_empty"),
+    response_model=ScopeConfirmed,
+    responses={
+        **error_docs(conflict="scope_not_ready, scope_already_confirmed or scope_empty"),
+        **_DB_DOWN,
+    },
 )
-async def confirm_scope(prep_id: PrepId, response: Response) -> ScopeConfirmed:
+async def confirm_scope(
+    prep_id: PrepId,
+    response: Response,
+    repo: Repo,
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
+    now: Now,
+) -> Any:
     """Lock the draft scope as a scope version (SM-09).
 
-    stub — replaced when scope_versions are written
+    With a token: a `scope_versions` row, `active_scope_version_id`, draft topics confirmed
+    (scope-db.md §2.3). Without one: the stub.
     """
-    response.headers.update(stubs.HEADERS)
-    return ScopeConfirmed(scope_version_id=_STUB_VERSION_ID, version=1)
+    if repo is None or auth is None:
+        response.headers.update(stubs.HEADERS)
+        return ScopeConfirmed(scope_version_id=_STUB_VERSION_ID, version=1)
+    return await _with_db(lambda: scope_db.confirm(repo, prep_id, auth.tenant_id, now))
 
 
 # --- ingestion progress, scope chat, change log (api.md v1.11 · proposal pending Junior) ---
 
 
-@router.get("/exam-preps/{id}/ingestion", responses=error_docs())
-async def get_ingestion(prep_id: PrepId, response: Response) -> Ingestion:
+@router.get(
+    "/exam-preps/{id}/ingestion",
+    response_model=Ingestion,
+    responses={**error_docs(), **unavailable_docs("db_unavailable")},
+)
+async def get_ingestion(
+    prep_id: PrepId,
+    response: Response,
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
+    reader: Annotated[IngestionReader | None, Depends(get_ingestion_reader)],
+) -> Any:
     """Progress by file and by step; S11 polls until scope_ready, then opens S12 (CM-07).
 
-    stub — always the same moment: one file running, one failed, topics not started. So
-    scope_ready never turns true here; test the move to S12 with the web's own fixture.
+    With a token: the rows the user's JWT can see (specs/features/scope/ingestion.md §2.6) ·
+    another tenant's prep → 404. Without one (AUTH_REQUIRED=false): the stub, always the same
+    moment (one file running, one failed, topics not started).
     """
-    response.headers.update(stubs.HEADERS)
-    return Ingestion.model_validate(stubs.ingestion())
+    if auth is None or reader is None:
+        response.headers.update(stubs.HEADERS)
+        return Ingestion.model_validate(stubs.ingestion())
+    try:
+        snapshot = await run_in_threadpool(reader.snapshot, prep_id)
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    if snapshot is None:
+        return error_response(404, "not_found", "Not found")
+    return ingestion_view(snapshot)
+
+
+@router.post(
+    "/exam-preps/{id}/ingestion/retry",
+    status_code=202,
+    response_class=Response,
+    responses={
+        **error_docs("Invalid path", "not_failed"),
+        **unavailable_docs("db_unavailable"),
+    },
+)
+async def retry_ingestion_steps(
+    prep_id: PrepId,
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
+    reader: Annotated[IngestionReader | None, Depends(get_ingestion_reader)],
+    runner: Annotated[IngestionRunner, Depends(get_ingestion_runner)],
+) -> Response:
+    """ "Try again" on a failed step of S11: build the topics and stars again
+    (specs/features/exam-prep/ingestion-retry.md §2.3). Only when a step failed and no file did
+    (a failed file is retried on its own row). No body; the page polls GET /ingestion.
+
+    Without a token: 202 + X-Stub, nothing happens.
+    """
+    if auth is None or reader is None:
+        return Response(status_code=202, headers=stubs.HEADERS)
+    try:
+        snapshot = await run_in_threadpool(reader.snapshot, prep_id)
+        if snapshot is None:
+            return error_response(404, "not_found", "Not found")
+        step_failed = "failed" in (snapshot.prep_jobs.get(s) for s in RETRIED_STEPS)
+        file_failed = any(f.status == "failed" for f in ingestion_view(snapshot).files)
+        if not step_failed or file_failed:
+            return error_response(409, "not_failed", "no step to try again")
+        with ai_call_context(auth.tenant_id, auth.user_id):
+            await runner.retry_steps(prep_id)
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    return Response(status_code=202)
 
 
 _CHAT_EVENTS = (ScopePatchEvent, TokenEvent, DoneEvent, ErrorEvent)
@@ -110,21 +232,71 @@ _CHAT_RESPONSES: dict[int | str, dict[str, Any]] = {
     responses=_CHAT_RESPONSES,
     dependencies=[Depends(chat_rate_limit)],
 )
-async def scope_chat(prep_id: PrepId, body: ScopeChatRequest) -> Response:
-    """Edit the draft scope by chat (SM-06, SM-07). Actions are checked before the reply.
+async def scope_chat(
+    prep_id: PrepId,
+    body: ScopeChatRequest,
+    edits: Edits,
+    gateway: Annotated[Gateway, Depends(get_gateway)],
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
+) -> Response:
+    """Edit the draft scope by chat (SM-06, SM-07, SM-12). Actions are checked before the reply;
+    a refused message gets a retry message of code, never the model's reply.
 
-    stub — always the same reply and patch; nothing is saved, so GET /scope does not change
+    With a token: specs/features/scope/scope-edit-chat.md §2.1 · another user's prep → 404.
+    Without one: the stub — always the same reply and patch; nothing is saved.
     """
     if too_long := too_long_message(body.text):
         return stubs.error(422, "message_too_long", too_long)
-    return stubs.stream("scope_chat")
+    if edits is None:
+        return stubs.stream("scope_chat")
+    facts = await _edit_facts(edits, prep_id)
+    if isinstance(facts, JSONResponse):
+        return facts
+    call_context = AICallContext(auth.tenant_id, auth.user_id) if auth else None
+    return _sse(scope_edit.chat_events(gateway, edits, prep_id, body.text, facts, call_context))
 
 
-@router.get("/exam-preps/{id}/scope/changes", responses=error_docs(conflict="scope_not_ready"))
-async def list_scope_changes(prep_id: PrepId, response: Response) -> list[ScopeChange]:
+@router.get(
+    "/exam-preps/{id}/scope/changes",
+    response_model=list[ScopeChange],
+    responses={**error_docs(conflict="scope_not_ready"), **unavailable_docs("db_unavailable")},
+)
+async def list_scope_changes(prep_id: PrepId, response: Response, edits: Edits) -> Any:
     """What changed since the last confirmed version, oldest first, with reasons (SM-08).
 
-    stub — the same two changes, whatever was sent to scope/chat
+    With a token: scope-edit-chat.md §2.8. Without one: the stub — the same two changes,
+    whatever was sent to scope/chat.
     """
-    response.headers.update(stubs.HEADERS)
-    return [ScopeChange.model_validate(c) for c in stubs.scope_changes()]
+    if edits is None:
+        response.headers.update(stubs.HEADERS)
+        return [ScopeChange.model_validate(c) for c in stubs.scope_changes()]
+    facts = await _edit_facts(edits, prep_id)
+    if isinstance(facts, JSONResponse):
+        return facts
+    try:
+        rows = await run_in_threadpool(edits.list_changes, prep_id)
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    return scope_edit.change_views(rows)
+
+
+async def _edit_facts(edits: ScopeEditRepository, prep_id: UUID) -> EditFacts | JSONResponse:
+    """§2.1 item 2, §2.8 item 1: 404, 409 scope_not_ready or 503 before anything else."""
+    try:
+        facts = await run_in_threadpool(edits.edit_facts, prep_id)
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    if facts is None:
+        return error_response(404, "not_found", "Not found")
+    if not scope_edit.is_ready(facts):
+        return error_response(409, "scope_not_ready", scope_db.NOT_READY)
+    return facts
+
+
+def _sse(events: AsyncIterator[tuple[str, BaseModel]]) -> EventSourceResponse:
+    async def encoded() -> AsyncIterator[dict[str, str]]:
+        async with aclosing(events) as pairs:
+            async for event, payload in pairs:
+                yield {"event": event, "data": payload.model_dump_json()}
+
+    return EventSourceResponse(encoded())

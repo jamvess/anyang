@@ -30,10 +30,11 @@ export interface paths {
         };
         /**
          * Get Active Session
-         * @description Open session of this exam prep (TM-13); 404 `no_active_session` if none.
+         * @description Open session of this exam prep, the latest started (TM-13); 404 `no_active_session` if
+         *     none, `not_found` if the prep is not the user's.
          *
-         *     stub — replaced in P4-lite. On a local machine there is none, so the web opens a new
-         *     session and the tutor greets first (demo-room.md §2 F item 1).
+         *     Without a token (AUTH_REQUIRED=false): stub. On a local machine there is none, so the web
+         *     opens a new session and the tutor greets first (demo-room.md §2 F item 1).
          */
         get: operations["get_active_session_exam_preps__id__sessions_active_get"];
         put?: never;
@@ -55,10 +56,14 @@ export interface paths {
         put?: never;
         /**
          * Create Session
-         * @description Start a session. SSE: session → progress_card → token (opening) → problem → done.
+         * @description Start a session. With a token: a new tutor_sessions row. A prep with topics: SSE session →
+         *     progress_card (from the database) → token (open_session) → problem (verified by SymPy) →
+         *     done (room-problems-db.md §2.2). A prep without topics: session → token (the greeting from
+         *     config/messages.yaml) → done (room-sessions-db.md §2.4). 404 if the prep is not the user's.
          *
-         *     stub — replaced in P4-lite. On a local machine it is a new session of the demo: the card
-         *     comes from real mastery and the problem is the one reached (demo-room.md §2 D, F, J).
+         *     Without a token (AUTH_REQUIRED=false): stub SSE session → progress_card → token → problem →
+         *     done. On a local machine it is a new session of the demo: the card comes from real mastery
+         *     and the problem is the one reached (demo-room.md §2 D, F, J).
          */
         post: operations["create_session_exam_preps__id__sessions_post"];
         delete?: never;
@@ -76,10 +81,11 @@ export interface paths {
         };
         /**
          * Get Session
-         * @description Room data: header, input limits and messages (oldest first).
+         * @description Room data: header, input limits and messages (oldest first). An ended session still
+         *     opens (room-sessions-db.md §2.5).
          *
-         *     stub — replaced in P4-lite. On a local machine there is no sample history: the tutor never
-         *     had that conversation (demo-room.md §2 E item 1).
+         *     Without a token (AUTH_REQUIRED=false): stub. On a local machine there is no sample history:
+         *     the tutor never had that conversation (demo-room.md §2 E item 1).
          */
         get: operations["get_session_sessions__id__get"];
         put?: never;
@@ -103,7 +109,10 @@ export interface paths {
          * End Session
          * @description The user ends the session. SSE: session_end (1-2 summary lines) → done (PM-05).
          *
-         *     stub — always the same summary; nothing is saved
+         *     With a token (session-end-db.md): 404 / 409 / 503 before the stream; the session is closed
+         *     first, in one update that needs `ended_at is null`, so two ends at once cannot both reach
+         *     the AI. The summary is saved and is a chat message too. Without a token it is the stub:
+         *     always the same summary, nothing saved.
          */
         post: operations["end_session_sessions__id__end_post"];
         delete?: never;
@@ -123,7 +132,7 @@ export interface paths {
          * List Messages
          * @description Chat history, oldest first (TM-13). Not paged yet.
          *
-         *     stub — the messages of the room fixture
+         *     Without a token (AUTH_REQUIRED=false): the messages of the room fixture.
          */
         get: operations["list_messages_sessions__id__messages_get"];
         put?: never;
@@ -268,7 +277,8 @@ export interface paths {
          * Get Scope
          * @description Draft topics with stars and reasons, in API order (SM-02, SM-03), excluded topics included.
          *
-         *     stub — replaced when ingestion and compute_importance exist
+         *     With a token: the rows of the user's JWT (specs/features/scope/scope-db.md §2.1). Without
+         *     one: the stub.
          */
         get: operations["get_scope_exam_preps__id__scope_get"];
         put?: never;
@@ -290,8 +300,9 @@ export interface paths {
          * Get Topic Sources
          * @description Source pages and past exam questions of one topic (SM-04).
          *
-         *     stub — replaced when ingestion exists; every topic id gets the sources of the
-         *     difference-of-squares topic (May's sources-t3.json)
+         *     With a token: the pages of the topic's ranges and its questions (scope-db.md §2.2). Without
+         *     one: the stub, the sources of the difference-of-squares topic for every id (May's
+         *     sources-t3.json).
          */
         get: operations["get_topic_sources_topics__id__sources_get"];
         put?: never;
@@ -315,7 +326,8 @@ export interface paths {
          * Confirm Scope
          * @description Lock the draft scope as a scope version (SM-09).
          *
-         *     stub — replaced when scope_versions are written
+         *     With a token: a `scope_versions` row, `active_scope_version_id`, draft topics confirmed
+         *     (scope-db.md §2.3). Without one: the stub.
          */
         post: operations["confirm_scope_exam_preps__id__scope_confirm_post"];
         delete?: never;
@@ -335,12 +347,37 @@ export interface paths {
          * Get Ingestion
          * @description Progress by file and by step; S11 polls until scope_ready, then opens S12 (CM-07).
          *
-         *     stub — always the same moment: one file running, one failed, topics not started. So
-         *     scope_ready never turns true here; test the move to S12 with the web's own fixture.
+         *     With a token: the rows the user's JWT can see (specs/features/scope/ingestion.md §2.6) ·
+         *     another tenant's prep → 404. Without one (AUTH_REQUIRED=false): the stub, always the same
+         *     moment (one file running, one failed, topics not started).
          */
         get: operations["get_ingestion_exam_preps__id__ingestion_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exam-preps/{id}/ingestion/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Ingestion Steps
+         * @description "Try again" on a failed step of S11: build the topics and stars again
+         *     (specs/features/exam-prep/ingestion-retry.md §2.3). Only when a step failed and no file did
+         *     (a failed file is retried on its own row). No body; the page polls GET /ingestion.
+         *
+         *     Without a token: 202 + X-Stub, nothing happens.
+         */
+        post: operations["retry_ingestion_steps_exam_preps__id__ingestion_retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -358,9 +395,11 @@ export interface paths {
         put?: never;
         /**
          * Scope Chat
-         * @description Edit the draft scope by chat (SM-06, SM-07). Actions are checked before the reply.
+         * @description Edit the draft scope by chat (SM-06, SM-07, SM-12). Actions are checked before the reply;
+         *     a refused message gets a retry message of code, never the model's reply.
          *
-         *     stub — always the same reply and patch; nothing is saved, so GET /scope does not change
+         *     With a token: specs/features/scope/scope-edit-chat.md §2.1 · another user's prep → 404.
+         *     Without one: the stub — always the same reply and patch; nothing is saved.
          */
         post: operations["scope_chat_exam_preps__id__scope_chat_post"];
         delete?: never;
@@ -380,7 +419,8 @@ export interface paths {
          * List Scope Changes
          * @description What changed since the last confirmed version, oldest first, with reasons (SM-08).
          *
-         *     stub — the same two changes, whatever was sent to scope/chat
+         *     With a token: scope-edit-chat.md §2.8. Without one: the stub — the same two changes,
+         *     whatever was sent to scope/chat.
          */
         get: operations["list_scope_changes_exam_preps__id__scope_changes_get"];
         put?: never;
@@ -400,17 +440,15 @@ export interface paths {
         };
         /**
          * List Exam Preps
-         * @description The user's exam preps, soonest exam first, archived ones left out (PM-04).
-         *
-         *     stub — one prep in each stage; exam dates count from today
+         * @description The user's exam preps, soonest exam first then oldest created, archived ones left out
+         *     (CM-01, CM-02, PM-04).
          */
         get: operations["list_exam_preps_exam_preps_get"];
         put?: never;
         /**
          * Create Exam Prep
-         * @description New exam prep from S07-S08 (CM-01). Today is a valid exam date; earlier is not.
-         *
-         *     stub — the prep is not saved, so it is not in GET /exam-preps
+         * @description New exam prep from S07-S08 (CM-01). Today in Bangkok is a valid exam date; earlier is
+         *     not. Saved for the user of the token; tenant and user never come from the body.
          */
         post: operations["create_exam_prep_exam_preps_post"];
         delete?: never;
@@ -429,16 +467,14 @@ export interface paths {
         /**
          * List Materials
          * @description Files of this exam prep, oldest first; S10 polls until every file has a kind (CM-07).
-         *
-         *     stub — a classified, a still uploaded and a failed file
+         *     A file whose upload was never announced is left out.
          */
         get: operations["list_materials_exam_preps__id__materials_get"];
         put?: never;
         /**
          * Create Material
-         * @description Signed upload URL for one file (CM-03). Type and size are checked before the upload.
-         *
-         *     stub — the URL is not a real Storage URL and no materials row is made
+         * @description Signed upload URL for one file (CM-03). Type and size are checked before the upload and
+         *     before the database; the real size is checked again at /uploaded.
          */
         post: operations["create_material_exam_preps__id__materials_post"];
         delete?: never;
@@ -458,9 +494,8 @@ export interface paths {
         put?: never;
         /**
          * Material Uploaded
-         * @description The browser finished the upload; classification starts (CM-04, §2.3.2 step 2).
-         *
-         *     stub — answers with the fixture file that is still being classified
+         * @description The browser finished the upload: the real object is checked, then classification starts
+         *     in the background (CM-04, CM-06, CM-07 · §2.3.2 step 2).
          */
         post: operations["material_uploaded_materials__id__uploaded_post"];
         delete?: never;
@@ -481,8 +516,6 @@ export interface paths {
         /**
          * Confirm Materials
          * @description The user's kind for each file sent; ingestion starts (CM-06, §2.3.2 step 3).
-         *
-         *     stub — queues every file sent; nothing is checked against the fixture
          */
         post: operations["confirm_materials_exam_preps__id__materials_confirm_post"];
         delete?: never;
@@ -502,9 +535,11 @@ export interface paths {
         put?: never;
         /**
          * Retry Material
-         * @description "Try again" on a failed file of S11: read it again from the step that failed (UC-02 E5).
+         * @description "Try again" on a failed file of S10 or S11: run the step that failed again (UC-02 E5 ·
+         *     CM-07 · material-retry.md).
          *
-         *     stub — the fixture's failed file failed while being classified, so it is back at uploaded
+         *     Without a token (AUTH_REQUIRED=false): the stub · the fixture's failed file failed while
+         *     being classified, so it is back at uploaded.
          */
         post: operations["retry_material_materials__id__retry_post"];
         delete?: never;
@@ -591,8 +626,10 @@ export interface paths {
         /**
          * Extract Persona
          * @description Free text → params, the parts it cannot do, and a sample sentence (UM-05, UM-07).
+         *     What the description does not talk about comes from `base_preset_id`, or the first preset
+         *     of the kind. Nothing is saved.
          *
-         *     stub — the same draft of that kind, whatever was described; no AI call
+         *     without a token: stub — the same draft of that kind, whatever was described; no AI call
          */
         post: operations["extract_persona_personas_extract_post"];
         delete?: never;
@@ -667,8 +704,9 @@ export interface paths {
         /**
          * Get Profile
          * @description Nickname, education level, language, auto read and how far setup got (UM-08, UC-01 E6).
+         *     The nickname comes back as stored (a Google name is not filtered), so the user can fix it.
          *
-         *     stub — ปาล of the room fixture, setup finished
+         *     without a token: stub — ปาล of the room fixture, setup finished
          */
         get: operations["get_profile_me_profile_get"];
         /**
@@ -682,7 +720,15 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Patch Profile
+         * @description Change only the sent fields of the profile; for now only `nickname` (UM-08, UM-09).
+         *     Blank or null clears it. A refused nickname is 422 with a Thai message the web shows as
+         *     it is. The next session uses the new name.
+         *
+         *     without a token: stub — the fixture with the sent fields; nothing is saved
+         */
+        patch: operations["patch_profile_me_profile_patch"];
         trace?: never;
     };
     "/me": {
@@ -702,6 +748,27 @@ export interface paths {
          *     stub — NOTHING is deleted
          */
         delete: operations["delete_me_me_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exam-preps/{prep_id}/topics/{topic_id}/self-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Self Rating
+         * @description Rate how ready you feel for a topic, 1 (weak) to 5 (strong); the latest rating wins.
+         *     The card shows it until the next counted attempt; readiness % does not move (PM-08).
+         */
+        put: operations["put_self_rating_exam_preps__prep_id__topics__topic_id__self_rating_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -813,7 +880,8 @@ export interface components {
         };
         /**
          * CreateExamPrepRequest
-         * @description Body of POST /exam-preps (CM-01). A date before today is checked by the endpoint.
+         * @description Body of POST /exam-preps (CM-01 · api.md v1.14). A date before today is checked by the
+         *     endpoint, which knows today in Bangkok.
          */
         CreateExamPrepRequest: {
             /** Title */
@@ -884,6 +952,8 @@ export interface components {
             kind: "tutor" | "buddy";
             /** Description */
             description: string;
+            /** Base Preset Id */
+            base_preset_id?: string | null;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -1073,7 +1143,7 @@ export interface components {
         };
         /**
          * Profile
-         * @description Response of GET and PUT /me/profile.
+         * @description Response of GET, PUT and PATCH /me/profile.
          */
         Profile: {
             /** Nickname */
@@ -1092,6 +1162,15 @@ export interface components {
              * @enum {string}
              */
             setup_step: "crew" | "profile" | "done";
+        };
+        /**
+         * ProfilePatch
+         * @description Body of PATCH /me/profile: only the fields to change (display-name.md §2.3). Blank or
+         *     null nickname = clear it, so the room calls the user "คุณ" again.
+         */
+        ProfilePatch: {
+            /** Nickname */
+            nickname?: string | null;
         };
         /**
          * ProfileRequest
@@ -1123,22 +1202,31 @@ export interface components {
             total: number;
             /** Readiness */
             readiness: number;
+            /**
+             * Self Readiness
+             * @default null
+             */
+            self_readiness: number | null;
             /** Topics */
             topics: components["schemas"]["ProgressTopic"][];
         };
         /**
          * ProgressTopic
-         * @description One row of progress_card.topics (api.md v1.4).
+         * @description One row of progress_card.topics (api.md · self-rating-stars.md §2.5).
          *
-         *     `stars` is never null: topics whose importance is not computed yet are left out.
+         *     `mastery_stars` is how well the learner knows the topic (1..max_stars); `importance` is
+         *     topics.importance 0-3 (shown as a colour), never null: topics whose importance is not
+         *     computed yet are left out. There is no `stars`, so an old client fails loudly.
          */
         ProgressTopic: {
             /** Id */
             id: string;
             /** Name */
             name: string;
-            /** Stars */
-            stars: number;
+            /** Mastery Stars */
+            mastery_stars: number;
+            /** Importance */
+            importance: number;
             /**
              * Level
              * @enum {string}
@@ -1282,6 +1370,11 @@ export interface components {
              * @enum {string}
              */
             origin: "doc" | "user";
+        };
+        /** SelfRatingRequest */
+        SelfRatingRequest: {
+            /** Stars */
+            stars: number;
         };
         /**
          * SendMessageRequest
@@ -1439,8 +1532,20 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** DoneEvent */
-        DoneEvent: Record<string, never>;
+        /**
+         * DoneEvent
+         * @description Last event of every stream. In the room on the database, `message_ids` are the ids of
+         *     the tutor and buddy messages this stream saved, in stream order (api.md "SSE events" ·
+         *     room-sessions-db.md). Streams that save nothing (stub, demo) leave it out, so they still
+         *     send `{}`.
+         */
+        DoneEvent: {
+            /**
+             * Message Ids
+             * @default null
+             */
+            message_ids: string[] | null;
+        };
         /** ErrorEvent */
         ErrorEvent: {
             /** Code */
@@ -1631,7 +1736,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1689,7 +1794,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1747,7 +1852,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1814,7 +1919,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1872,7 +1977,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1925,6 +2030,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description session_already_ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Invalid path or body */
             422: {
                 headers: {
@@ -1943,7 +2057,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2348,7 +2462,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2406,7 +2520,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2473,7 +2587,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2531,7 +2645,72 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_ingestion_steps_exam_preps__id__ingestion_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Supabase token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description not_failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid path */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2678,7 +2857,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2716,7 +2895,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2767,7 +2946,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2825,7 +3004,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2887,7 +3066,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2940,7 +3119,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description already_uploaded */
+            /** @description already_uploaded, not_uploaded */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2949,7 +3128,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Invalid path or body */
+            /** @description Invalid path or body, unsupported_type or file_too_large */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2958,7 +3137,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3029,7 +3208,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3096,7 +3275,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3549,7 +3728,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3611,6 +3790,66 @@ export interface operations {
             };
         };
     };
+    patch_profile_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfilePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Missing or invalid Supabase token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description not_found: the user has no profiles row */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     delete_me_me_delete: {
         parameters: {
             query?: never;
@@ -3637,6 +3876,78 @@ export interface operations {
                 };
             };
             /** @description Supabase Auth could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_self_rating_exam_preps__prep_id__topics__topic_id__self_rating_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prep_id: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfRatingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressTopic"];
+                };
+            };
+            /** @description Missing or invalid Supabase token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description topic_excluded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid path or body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description db_unavailable, or auth_unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

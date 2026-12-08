@@ -5,6 +5,8 @@ import scopeFixture from "../fixtures/scope/scope-s12.json";
 import sourcesFixture from "../fixtures/scope/sources-t3.json";
 
 // Spec: specs/features/scope/scope-review.md · fixtures from wireframe S12 and S38 · every request goes to a mocked fetch.
+// Changed 2 Dec (self-rating-web.md §2.4, §10 item 4 · May ok): importance (`stars` 0–3 of GET /scope) shows as a
+// tag, not stars; the topic row's stars are now the learner's own rating, outside the row button.
 const API = "http://api.test";
 const PREP = "11111111-1111-4111-8111-111111111111";
 const SCOPE_PATH = `/exam-preps/${PREP}/scope`;
@@ -57,6 +59,8 @@ async function open(routes: Record<string, Handler | Handler[]> = {}) {
 const rows = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>("[data-topic-id]")];
 const row = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-topic-id="${id}"]`)!;
 const filledStars = (r: HTMLElement) => r.querySelectorAll("[data-star-on]").length;
+/** The importance tag of a row (self-rating-web.md §2.1), or null. */
+const tagOf = (r: HTMLElement) => r.querySelector<HTMLElement>("[data-importance]");
 const texSources = (el: HTMLElement) =>
   [...el.querySelectorAll('.tex annotation[encoding="application/x-tex"]')].map((a) => a.textContent);
 
@@ -94,22 +98,30 @@ describe("ScopeReview list", () => {
   });
 
   // AC-2
-  it("SM03 fills stars from the API with a star label", async () => {
+  it("SM03 shows the API's importance as a tag with a label", async () => {
     const { container } = await open();
 
-    expect(rows(container).map(filledStars)).toEqual([2, 3, 3, 3, 2, 1]);
-    expect(row(container, "t3").querySelector('[aria-label="3 ดาว"]')).toBeTruthy();
+    expect(rows(container).map((r) => tagOf(r)?.textContent)).toEqual([
+      "ออกบางครั้ง",
+      "ออกบ่อย",
+      "ออกบ่อย",
+      "ออกบ่อย",
+      "ออกบางครั้ง",
+      "ไม่เคยออก",
+    ]);
+    expect(tagOf(row(container, "t3"))?.getAttribute("aria-label")).toBe("โอกาสออกสอบ: ออกบ่อย");
+    expect(rows(container).map(filledStars)).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   // AC-3
-  it.each([[4], [null]])("SM03 stars %s shows no filled star and a dash label", async (stars) => {
+  it.each([[4], [null]])("SM03 importance %s shows no tag", async (stars) => {
     const { container } = await open({
       [`GET ${SCOPE_PATH}`]: () => json(withTopics([{ ...scopeFixture.topics[0], stars } as Partial<Topic>])),
     });
 
     const r = row(container, "t1");
     expect(filledStars(r)).toBe(0);
-    expect(r.querySelector('[aria-label="—"]')).toBeTruthy();
+    expect(tagOf(r)).toBeNull();
   });
 
   // AC-3b
@@ -124,7 +136,7 @@ describe("ScopeReview list", () => {
     const cut = row(container, "t5");
     expect(cut.textContent).toContain("ตัดออก");
     expect(filledStars(cut)).toBe(0);
-    expect(cut.querySelector('[aria-label="0 ดาว"]')).toBeTruthy();
+    expect(tagOf(cut)).toBeNull();
     expect(row(container, "t3").textContent).not.toContain("ตัดออก");
 
     await act(async () => void fireEvent.click(cut));
@@ -149,11 +161,11 @@ describe("ScopeReview list", () => {
   });
 
   // AC-6
-  it("SM03 the page shows the API's stars even when the reason disagrees", async () => {
+  it("SM03 the page shows the API's importance even when the reason disagrees", async () => {
     const topics = [{ ...scopeFixture.topics[1], stars: 1, reason: "ออกทุกชุด" }];
     const { container } = await open({ [`GET ${SCOPE_PATH}`]: () => json(withTopics(topics)) });
 
-    expect(filledStars(row(container, "t2"))).toBe(1);
+    expect(tagOf(row(container, "t2"))?.textContent).toBe("ไม่เคยออก");
   });
 });
 
@@ -356,12 +368,12 @@ describe("ScopeReview buttons and states", () => {
     expect((getByRole("button", { name: "ยืนยันขอบเขตนี้" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  // AC-19 (decided OQ 1)
-  it("SM06 ขอแก้ก่อน is shown but disabled until the chat edit exists", async () => {
-    const { getByRole, getByText } = await open();
+  // AC-19 (decided OQ 1) · changed 2 Dec (scope-chat-web.md AC-1 · May ok): the chat edit exists now
+  it("SM06 ขอแก้ก่อน is shown and can be pressed now that the chat edit exists", async () => {
+    const { getByRole, queryByText } = await open();
 
-    expect((getByRole("button", { name: "ขอแก้ก่อน" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(getByText("แก้ผ่านแชทได้เร็วๆ นี้")).toBeTruthy();
+    expect((getByRole("button", { name: "ขอแก้ก่อน" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(queryByText("แก้ผ่านแชทได้เร็วๆ นี้")).toBeNull();
   });
 
   // AC-19b (decided OQ 4)

@@ -1,4 +1,4 @@
-# Data model (v1.3)
+# Data model (v1.8)
 
 SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจาก `0001_init.sql` (ทดสอบรันบน PostgreSQL + pgvector แล้ว และทดสอบ RLS ว่า user A มองไม่เห็นข้อมูลของ user B) แล้วแก้ต่อด้วย migration ใหม่ทีละไฟล์ ไม่แก้ไฟล์เดิม ไฟล์นี้อธิบายภาพรวมและเหตุผล
 
@@ -6,6 +6,21 @@ SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจ�
 |---|---|
 | `0002_messages_attachment_name.sql` | เพิ่ม `messages.attachment_name` (api.md v1.3 · 2026-10-21) |
 | `0003_topic_sources.sql` | ตารางใหม่ `topic_sources` (ช่วงหน้าของหัวข้อ) + `past_exam_questions.map_note` · ผลจาก P3 ข้อ 1 และ 3 (2026-11-01) |
+| `0005_ingestion_jobs_prep.sql` | `ingestion_jobs.exam_prep_id` (ไม่ null · เติมจาก `materials` ของแถวเดิม) + `material_id` null ได้: แถวของขั้นรวม `topics`, `stars` ทำต่อ prep ไม่ใช่ต่อไฟล์ (`specs/features/scope/ingestion.md` §5 · api.md รอตัดสิน ข้อ 1 · Jam ช่วง solo 2026-11-13 · ขึ้น anyang-dev แล้ว (14–15 พ.ย.)) |
+| `0006_problems_ended.sql` | `problems.ended_at` (null = โจทย์ยังไม่จบ · คำตอบผิดที่ได้ใบ้มีแถว `attempts` แต่โจทย์ยังไม่จบ) + `problems.working_steps` (ขั้นที่ถูกของคำตอบที่ยังไม่จบ · `continue`) + index โจทย์ที่ยังไม่จบ (`specs/features/tutor/room-answers-db.md` §5 · Jam ช่วง solo 2026-11-14 · ขึ้น anyang-dev แล้ว (14–15 พ.ย.)) |
+| `0007_topic_progress_d_max.sql` | `topic_progress.d_max` (ระดับยากสูงสุดที่ตอบถูกเอง 0–3 · `mastery_eff` ของ learning-model §4 ใช้) (`specs/features/planner/topic-progress-db.md` §5 · Jam ช่วง solo 2026-11-14 · ขึ้น anyang-dev แล้ว (14–15 พ.ย.)) |
+| `0008_materials_storage.sql` | `materials.content_type` (ชนิดที่ API ตรวจแล้ว · null ในแถวเก่า) + `materials.uploaded_at` (null = ขอ URL แล้วยังไม่แจ้ง `/uploaded`) · bucket private `materials` (`file_size_limit` = `guards.max_material_mb` · ชนิดไฟล์ = ของ materials + ห้องติว) · storage policy `select`/`insert`/`delete` ของ `authenticated` เฉพาะโฟลเดอร์แรก = `current_tenant_id()` · ไม่มี `update` และไม่มีของ `anon` (`specs/features/exam-prep/materials-db.md` §2.2, §5 · Junior 2026-11-17 · ขึ้น anyang-dev แล้ว (17 พ.ย.)) |
+| `0009_materials_path_guard.sql` | trigger `materials_path_guard` บน `materials` (เฉพาะ role `authenticated`): insert ต้องมี `storage_path` = `{tenant_id}/{exam_prep_id}/{id}` · update เปลี่ยน `storage_path`, `tenant_id`, `exam_prep_id` ไม่ได้ · เติม `uploaded_at = created_at` ให้แถวเก่าที่ `status <> 'uploaded'` (`specs/features/exam-prep/materials-db.md` §2.2 ข้อ 7, 9 · Junior 2026-11-17 · ขึ้น anyang-dev แล้ว (17 พ.ย.)) |
+| `0010_planner_decisions_owner.sql` | `planner_decisions.user_id` + `exam_prep_id` (ไม่ null · ตารางว่าง) · policy `tenant_rows` (select) → `owner_read` + `owner_insert` (tenant + `auth.uid()` · ไม่มี update/delete) · trigger `planner_decisions_guard` (`authenticated`: session ต้องเป็นของ tenant, user และ prep เดียวกัน · #148) · trigger `tutor_sessions_topic_guard` (`authenticated`: `current_topic_id` ใหม่ต้องเป็นหัวข้อของ prep ของ session) · index `planner_decisions (exam_prep_id, user_id, created_at desc)`, `(session_id)`, `problems (topic_id, created_at)` (`specs/features/planner/planner-db.md` · Junior 2026-11-30) |
+| `0011_planner_guards_insert.sql` | trigger `tutor_sessions_topic_guard` ตรวจตอน insert และ update ของ `current_topic_id` หรือ `exam_prep_id` (เดิมตรวจแค่ update ของ `current_topic_id` · insert ตรงผ่าน PostgREST ข้ามได้) · `planner_decisions.mode` check ค่าของ `Mode` (self-review #183 · Junior 2026-11-30) |
+| `0012_topic_progress_self_rating.sql` | `topic_progress.self_rating` (smallint 1–5 · check ใน SQL ตรงกับ `self_rating.max_stars`) + `self_rated_at` (check: ทั้งคู่ null หรือไม่ null ทั้งคู่) + `self_checked_at` (ตอบโจทย์เช็คของดาวสูงถูกครบ · ให้ดาวใหม่ล้าง) · ไม่แตะ `mastery`, `level`, `d_max` · RLS `owner_rows` เดิม (`specs/features/planner/self-rating-stars.md` §5 · Junior 2026-12-01) |
+| `0013_scope_edit_chat.sql` | ตาราง `scope_messages` (ประวัติแชทของ S13 · `user_id` · RLS เจ้าของเท่านั้น `owner_read` + `owner_insert` ไม่มี update/delete · guard `exam_prep_id` ต้องเป็น prep ของผู้เรียก · #148) + ฟังก์ชัน `apply_scope_edit` (`security invoker` · เขียน `topics`, `topic_skills`, `scope_changes` ใน transaction เดียว · ตรวจว่า prep เป็นของผู้เรียกและทุกแถวอยู่ใน prep นั้น เพราะ 3 ตารางนี้เป็น `tenant_rows`) · `scope-edit-chat.md` · `0012` อยู่ใน #185 |
+| `0014_scope_versions_db_clock.sql` | trigger `scope_versions_confirmed_at`: `confirmed_at` = `now()` ของ DB ตอน version เป็น `confirmed` (ไม่ใช้นาฬิกาของ API) และห้ามแก้ภายหลัง · เทียบกับ `scope_changes.created_at` ด้วยนาฬิกาเดียวกัน |
+| `0015_topic_progress_db_clock.sql` | trigger `topic_progress_db_clock` (เฉพาะ role `authenticated`): `self_rated_at`, `self_checked_at`, `last_seen_at` = `now()` ของ DB (`last_seen_at` ขยับเฉพาะเมื่อ `attempts_n` เปลี่ยน) · การเขียนของ practice ส่ง `self_rated_at` ที่อ่านมา ถ้ามีการให้ดาวหลังอ่าน → ปฏิเสธ ห้องอ่านใหม่แล้วคิด BKT จากดาวใหม่ (`self-rating-stars.md` §2.2 · PM-08 · Junior 2026-12-01 · ขึ้น anyang-dev แล้ว) |
+| `0016_topic_progress_conflict_code.sql` | การปฏิเสธของ `0015` ใช้ `PT409` (HTTP 409 · PostgREST ไม่ retry) แทน `40001` ที่ PostgREST retry วนจน client timeout · ฟังก์ชันเหมือน `0015` ยกเว้น error code (`self-rating-stars.md` §2.2 · ขึ้น anyang-dev แล้ว 2026-12-02) |
+| `0017_scope_edit_conflict.sql` | `apply_scope_edit` signature ใหม่ (+ `p_expected jsonb default null`) · lock `exam_preps` `for update` · สถานะหัวข้อ/skill ไม่ตรงกับที่อ่านมา → `PT409` ไม่เขียนอะไร · insert เฉพาะหัวข้อ `is_new` (add_topic) เสมอ · `scope_messages.seq` (identity) + trigger `scope_messages_db_clock` (`created_at` = `now()` ของ DB เมื่อผู้เรียกเป็น `authenticated`) · `scope-edit-chat.md` §2.4, §2.5a (review ของ #188) |
+| `0018_scope_changes_seq.sql` | `scope_changes.seq` (identity) + index `(exam_prep_id, created_at, seq)` · `apply_scope_edit` (signature ของ `0017`) insert แถวตามลำดับของ `p_changes` · `GET /scope/changes` เรียง `(created_at, seq)`: แถวของข้อความเดียวได้ `now()` เท่ากัน แถวของผู้ใช้จึงอยู่ก่อนแถว `system` ที่เกิดจากมัน (`scope-edit-chat.md` §2.8 · AC-41 · self-review #188 ข้อ 3) |
+| `0004_tutor_sessions_scope_nullable.sql` | `tutor_sessions.scope_version_id` เป็น null ได้: session ที่เริ่มก่อนยืนยัน scope (`room-sessions-db.md` · Junior 2026-11-11 · ขึ้น anyang-dev และ anyang-staging แล้ว) · FK เดิมยังอยู่ |
 
 ## กฎทั่วไป
 
@@ -14,13 +29,16 @@ SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจ�
 - `tenant_id` อยู่ใน JWT เป็น custom claim ใส่โดย `custom_access_token_hook` ต้องเปิด hook นี้ใน Supabase (Authentication → Hooks)
 - สมัครสมาชิกแล้ว trigger `handle_new_user` สร้าง personal tenant + membership + profile ให้อัตโนมัติ
 - งานเบื้องหลัง (ingestion) ใช้ service role ซึ่งข้าม RLS จึงต้องใส่ `tenant_id` เองทุกครั้ง
+- **`planner_decisions` เป็น log ส่วนตัว** (`0010` · Junior 2026-11-30): `inputs` มี mastery ของผู้ใช้ จึงเป็นแบบ owner (select + insert · tenant + `user_id = auth.uid()`) ไม่ใช่ log ของ tenant · เขียนแล้วไม่แก้ (ไม่มี update/delete policy) · ห้องติวเขียนด้วย JWT ผู้ใช้ ไม่ใช้ service role · `previous_mode` ของ planner = `mode` ของแถวล่าสุดของ prep · `tutor_sessions.mode` เป็นข้อมูลอย่างเดียว ไม่ใช้ตัดสิน (`planner-db.md`)
 - ค่า threshold ไม่อยู่ใน DB ทั้งหมดอยู่ใน `config/learning.yaml`
-- Storage path: `{tenant_id}/{exam_prep_id}/{material_id}` และตั้ง storage policy ให้อ่านได้เฉพาะ prefix ของ tenant ตัวเอง
+- Storage path: `{tenant_id}/{exam_prep_id}/{material_id}` (uuid ล้วน ไม่มีนามสกุล) ใน bucket `materials` และตั้ง storage policy ให้อ่านได้เฉพาะ prefix ของ tenant ตัวเอง (`0008`) · ผู้ใช้ตั้ง `materials.storage_path` เองไม่ได้ (trigger ของ `0009`)
+- `tutor_sessions.scope_version_id` เป็น null ได้ (`0004` · Junior 2026-11-11): null = **session ที่เริ่มก่อนยืนยัน scope** (ทางของ demo ระหว่างที่ ingestion และ `scope/confirm` ยังไม่จริง · `specs/features/tutor/room-sessions-db.md`) · **กฎของ planner (Jam):** เมื่อ ingestion + confirm จริงแล้ว session ใหม่ต้องผูก `exam_preps.active_scope_version_id` เสมอ ถ้า prep มี scope ที่ยืนยันแล้ว และ planner ต้องรับมือ session เก่าที่เป็น null (เช่น ไม่เลือกหัวข้อจาก scope ให้ session นั้น หรือผูก version ที่ active ตอนเปิด session ครั้งถัดไป)
+- **RLS ของ `messages` กรองแค่ tenant** (`tenant_rows` ไม่ดู `user_id` · ต่างจาก `tutor_sessions` ที่เป็น `owner_rows`): พอสำหรับ tenant ส่วนตัวที่มี user เดียว · API อ่านข้อความผ่าน session ที่ RLS ของ `tutor_sessions` เห็นแล้วเท่านั้น (`room-sessions-db.md`) · **เมื่อมี tenant แบบกลุ่ม:** user ในกลุ่มเดียวกันจะอ่านข้อความของกันได้ถ้า query `messages` ตรง ต้องเปลี่ยน policy ให้ตรวจผ่าน `tutor_sessions.user_id = auth.uid()` (migration ใหม่) ก่อนเปิดกลุ่ม
 - `messages.attachment_name` คือชื่อไฟล์เดิมที่ user เห็น (เช่น "วิธีทำ.jpg") · ค่ามาจาก user จึงใช้แสดงผลอย่างเดียว **ห้ามใช้ประกอบ path ใน Storage** · `attachment_path` ตั้งชื่อด้วย uuid เสมอ · ความยาวสูงสุดคือ `config/ai.yaml` → `guards.max_attachment_name_chars` (นับเป็น grapheme cluster) ตรวจที่ API ไม่มี `CHECK` ใน SQL · ชื่อที่ยาวเกินให้ **ตัดให้สั้น ไม่ปฏิเสธ**: ตัดเป็น grapheme cluster (สระและวรรณยุกต์ไทยต้องติดกับพยัญชนะ ไม่ตัดตาม code point) และเก็บนามสกุลไฟล์ไว้ (2026-10-21 · ข้อความใน api.md จะตามมาพร้อม PR ของ api.md ข้อ 5 · guard จริงทำพร้อม endpoint uploads ใน S3)
 
 ## ERD
 
-ครบทุกตาราง (28 ตารางใน `public`) และทุก foreign key ใน `0001_init.sql`–`0003_topic_sources.sql` แบ่งเป็น 3 รูปตามกลุ่ม
+ครบทุกตาราง (28 ตารางใน `public`) และทุก foreign key ใน `0001_init.sql`–`0005_ingestion_jobs_prep.sql` แบ่งเป็น 3 รูปตามกลุ่ม (`0004` เปลี่ยนแค่ให้ `tutor_sessions.scope_version_id` เป็น null ได้ · เส้น `|o--o{` ในรูป 3 ถูกอยู่แล้ว · `0005` เพิ่ม `ingestion_jobs.exam_prep_id` ในรูป 2)
 
 วิธีอ่าน:
 
@@ -96,10 +114,12 @@ erDiagram
   exam_preps ||--o{ topics : "exam_prep_id"
   exam_preps ||--o{ scope_versions : "exam_prep_id"
   exam_preps ||--o{ scope_changes : "exam_prep_id"
+  exam_preps ||--o{ scope_messages : "exam_prep_id"
   scope_versions |o--o{ exam_preps : "active_scope_version_id"
   materials ||--o{ material_pages : "material_id"
   materials ||--o{ chunks : "material_id"
-  materials ||--o{ ingestion_jobs : "material_id"
+  materials |o--o{ ingestion_jobs : "material_id"
+  exam_preps ||--o{ ingestion_jobs : "exam_prep_id"
   materials ||--o{ past_exam_questions : "material_id"
   topics ||--o{ topic_skills : "topic_id"
   topics ||--o{ topic_chunks : "topic_id"
@@ -126,6 +146,8 @@ erDiagram
     uuid id PK
     uuid exam_prep_id FK
     text storage_path
+    text content_type
+    timestamptz uploaded_at
     text kind "sheet | slides | past_exam | notes | other"
     numeric relevance_weight
     text status
@@ -146,7 +168,8 @@ erDiagram
   }
   ingestion_jobs {
     uuid id PK
-    uuid material_id FK
+    uuid exam_prep_id FK "0005"
+    uuid material_id FK "null = step of the prep (0005)"
     text stage
     numeric progress
     text status
@@ -206,6 +229,13 @@ erDiagram
     text status "draft | confirmed"
     jsonb snapshot
   }
+  scope_messages {
+    uuid id PK
+    uuid exam_prep_id FK
+    uuid user_id FK "owner only (0013)"
+    text role "user | tutor"
+    text content
+  }
 ```
 
 ### รูป 3 · Tutoring + Progress + Logs
@@ -214,7 +244,7 @@ erDiagram
 erDiagram
   users ||--o{ tutor_sessions : "user_id"
   exam_preps ||--o{ tutor_sessions : "exam_prep_id"
-  scope_versions ||--o{ tutor_sessions : "scope_version_id"
+  scope_versions |o--o{ tutor_sessions : "scope_version_id"
   topics |o--o{ tutor_sessions : "current_topic_id"
   tutor_sessions ||--o{ messages : "session_id"
   tutor_sessions ||--o{ problems : "session_id"
@@ -230,6 +260,7 @@ erDiagram
   topics ||--o{ topic_progress : "topic_id"
   users ||--o| user_stats : "user_id"
   tutor_sessions ||--o{ planner_decisions : "session_id"
+  exam_preps ||--o{ planner_decisions : "exam_prep_id"
   tutor_sessions ||--o{ buddy_events : "session_id"
   topics |o--o{ buddy_events : "topic_id"
   messages |o--o{ buddy_events : "message_id"
@@ -282,6 +313,8 @@ erDiagram
     text answer_format
     bool verified
     text purpose "probe | verify | practice | review"
+    timestamptz ended_at "null = open"
+    int working_steps
   }
   attempts {
     uuid id PK
@@ -306,6 +339,7 @@ erDiagram
     uuid topic_id PK, FK
     uuid exam_prep_id FK
     numeric mastery
+    smallint d_max "0-3"
     text level "not_started | weak | developing | passed"
     jsonb skill_coverage
     int review_step
@@ -319,8 +353,12 @@ erDiagram
   planner_decisions {
     uuid id PK
     uuid session_id FK
+    uuid exam_prep_id FK
+    uuid user_id FK
+    text mode
     jsonb decision
     text reason_code
+    jsonb inputs
   }
   buddy_events {
     uuid id PK
@@ -357,7 +395,7 @@ FK ส่วนใหญ่เป็น `on delete cascade` (ลบแม่แ�
 | Tenancy | `tenants`, `org_units`, `memberships` | แยกข้อมูลและโควตา v1 ใช้ personal tenant ส่วน `org_units` เตรียมไว้สำหรับสถาบัน | 3.4 |
 | User | `profiles`, `tutor_profiles`, `buddy_profiles` | ข้อมูลผู้ใช้และ persona (`description_raw` ไม่เข้า prompt · ai-orchestration §2.7 ข้อ 5) | 2.7 |
 | Content | `exam_preps`, `materials`, `material_pages`, `chunks`, `ingestion_jobs` | ไฟล์ ข้อความรายหน้า chunk + vector และความคืบหน้า | 2.3 |
-| Scope | `topics`, `topic_skills`, `past_exam_questions`, `topic_chunks`, `scope_changes`, `scope_versions` | หัวข้อ ดาว skills ข้อสอบเก่ารายข้อ ประวัติการแก้ และ snapshot ที่ยืนยันแล้ว | 2.3 |
+| Scope | `topics`, `topic_skills`, `past_exam_questions`, `topic_chunks`, `scope_changes`, `scope_versions`, `scope_messages` | หัวข้อ ดาว skills ข้อสอบเก่ารายข้อ ประวัติการแก้ และ snapshot ที่ยืนยันแล้ว | 2.3 |
 | Tutoring | `tutor_sessions`, `messages`, `problems`, `attempts` | บทสนทนา โจทย์พร้อมเฉลย และผลตรวจแต่ละครั้ง | 2.2, 2.4 |
 | Progress | `topic_progress`, `user_stats` | mastery, skill coverage, รอบทวน, เวลาเฉลี่ยต่อข้อ | 2.2, 2.5 |
 | Logs | `planner_decisions`, `buddy_events`, `checker_disagreements`, `ai_calls` | อธิบายการตัดสินใจย้อนหลัง, quota buddy, ปรับ prompt, ต้นทุน | 2.5, 2.1, 2.4, 2.11 |
@@ -367,6 +405,8 @@ Golden sets ของการวัดผล AI ไม่อยู่ใน DB 
 ## สิ่งที่ยังไม่ชัด
 
 - `problems.source_ref` เป็น `uuid` ที่ไม่มี FK · `ai-orchestration.md` §3 ระบุแค่ชื่อ column ไม่ได้บอกว่าตอน `source = past_exam` หรือ `doc` ต้องชี้ไปตารางไหน (น่าจะเป็น `past_exam_questions` / `chunks` แต่ยังไม่ได้ตกลงกัน)
+- **(รอทีม · จากข้อเสนอแก้ AM-07 · PR #127)** ถ้าทีมรับ hint ladder: `attempts` ต้องเก็บจำนวน hint ต่อโจทย์ (AM-10 กลับมา active · PM-01) เช่น `hints_used smallint not null default 0` · ตอนนี้ `independent` ที่มีอยู่แล้วพอสำหรับกติกา BKT (ถูกหลัง hint ระดับสุดท้าย = `independent = false`) · migration ใหม่ทำเมื่อบันทึก `attempts` จริง (ตอนนี้ hint ladder อยู่ในเดโม่ในเครื่องที่เก็บใน memory เท่านั้น · `demo-room.md` §2 K)
+- ห้องติวบน DB เขียน `tutor_sessions` + `messages` (`room-sessions-db.md`), `problems` (`room-problems-db.md`), `attempts` + `problems.ended_at` / `working_steps` (`room-answers-db.md`) · `topic_progress` (`topic-progress-db.md` · BKT ตอนโจทย์จบ) · mastery ในเดโม่อยู่ใน memory (`demo-room.md` §2 D)
 
 ## สิ่งที่ยังรอผล PoC
 

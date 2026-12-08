@@ -24,7 +24,7 @@ from app.settings import get_settings
 
 MIGRATION = Path(__file__).resolve().parents[4] / "supabase" / "migrations" / "0001_init.sql"
 
-FIELDS = {"id", "name", "stars", "level", "review_due", "origin"}
+FIELDS = {"id", "name", "mastery_stars", "importance", "level", "review_due", "origin"}
 
 STARS_RANGE_OPEN = "stars range waits for api.md รอตัดสิน item 4 (May, PR #63)"
 
@@ -33,7 +33,8 @@ def topic(**overrides: Any) -> dict[str, Any]:
     return {
         "id": "t1",
         "name": "ตัวประกอบร่วม",
-        "stars": 2,
+        "mastery_stars": 2,
+        "importance": 2,
         "level": "weak",
         "review_due": False,
         "origin": "doc",
@@ -102,10 +103,10 @@ def test_apimd_progress_card_accepts_each_origin(origin: str) -> None:
         {"level": None},
         {"origin": "ai"},
         {"origin": None},
-        {"stars": None},  # never null: topics without importance are left out
-        {"stars": 4},
-        {"stars": -1},
-        {"stars": 2.5},
+        {"importance": None},  # never null: topics without importance are left out
+        {"importance": 4},
+        {"importance": -1},
+        {"importance": 2.5},
         {"review_due": None},
         {"extra": 1},
     ],
@@ -125,7 +126,7 @@ def test_apimd_progress_card_topic_field_required(field: str) -> None:
 
 
 def test_apimd_progress_card_three_stars_accepted() -> None:
-    assert ProgressTopic.model_validate(topic(stars=3)).stars == 3
+    assert ProgressTopic.model_validate(topic(importance=3)).importance == 3
 
 
 @pytest.mark.skip(reason=STARS_RANGE_OPEN)
@@ -167,12 +168,12 @@ def test_apimd_progress_topic_schema_fields(schemas: dict[str, Any]) -> None:
     assert schema["additionalProperties"] is False
 
 
-def test_apimd_progress_topic_stars_is_plain_integer(schemas: dict[str, Any]) -> None:
+def test_apimd_progress_topic_importance_is_plain_integer(schemas: dict[str, Any]) -> None:
     # number, not number | null, in the generated type
-    stars = schemas["ProgressTopic"]["properties"]["stars"]
-    assert stars["type"] == "integer"
-    assert "anyOf" not in stars
-    assert stars["maximum"] == 3
+    importance = schemas["ProgressTopic"]["properties"]["importance"]
+    assert importance["type"] == "integer"
+    assert "anyOf" not in importance
+    assert importance["maximum"] == 3
 
 
 def test_apimd_progress_topic_enums(schemas: dict[str, Any]) -> None:

@@ -1,4 +1,5 @@
-"""Typed settings: environment variables + config/learning.yaml + config/ai.yaml.
+"""Typed settings: environment variables + config/learning.yaml + config/ai.yaml +
+config/messages.yaml.
 
 Every threshold of the learning model and every model-routing choice lives in the
 YAML files (root CLAUDE.md rules 5 and 3). The models below mirror those files with
@@ -6,7 +7,9 @@ YAML files (root CLAUDE.md rules 5 and 3). The models below mirror those files w
 silently ignored.
 """
 
+import itertools
 import re
+import string
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal, Self
@@ -90,6 +93,29 @@ class PlannerConfig(_Strict):
     triage_days_left: int = Field(ge=0)
     final_mode_days_left: int = Field(ge=0)
     interleave_every_n_practice: int = Field(ge=1)
+    # self-rating-stars.md §2.6: a pending self-rating at or above this gets a check first
+    self_rating_check_from_stars: int = Field(ge=1)
+    self_rating_check_problems: int = Field(ge=1)
+
+
+class SelfRatingConfig(_Strict):
+    """Mastery stars 1..max_stars and the self-rating (specs/features/planner/self-rating-stars.md
+    §2.2-2.4 · learning-model.md v1.9). Broken shapes fail at startup (AC-config)."""
+
+    max_stars: int = Field(ge=2)
+    mastery_by_star: dict[int, Annotated[float, Field(ge=0, le=1)]]
+    star_band_edges: list[Annotated[float, Field(ge=0, le=1)]]
+
+    @model_validator(mode="after")
+    def _shape(self) -> Self:
+        if set(self.mastery_by_star) != set(range(1, self.max_stars + 1)):
+            raise ValueError(f"mastery_by_star needs stars 1..{self.max_stars}")
+        edges = self.star_band_edges
+        if len(edges) != self.max_stars - 1:
+            raise ValueError(f"star_band_edges needs {self.max_stars - 1} values")
+        if any(a >= b for a, b in itertools.pairwise(edges)):
+            raise ValueError("star_band_edges must be strictly ascending")
+        return self
 
 
 class OcrConfig(_Strict):
@@ -122,6 +148,21 @@ class SessionConfig(_Strict):
     context_recent_turns: int = Field(ge=1)
     token_budget: int = Field(ge=1)
     grounding_chunks: int = Field(ge=0)
+    avoid_recent_problems: int = Field(ge=0)
+
+
+class TutoringConfig(_Strict):
+    """The hint ladder (specs/features/tutor/demo-room.md §2 K)."""
+
+    max_hints_before_solution: int = Field(ge=0)
+
+
+class StagesConfig(_Strict):
+    """Problem difficulty per stage (specs/features/tutor/stage-machine.md §2.2)."""
+
+    probe_difficulty: int = Field(ge=1)
+    practice_start_difficulty: int = Field(ge=1)
+    verify_difficulty_drop: int = Field(ge=0)
 
 
 class LearningConfig(_Strict):
@@ -134,10 +175,20 @@ class LearningConfig(_Strict):
     stars: StarsConfig
     readiness: ReadinessConfig
     planner: PlannerConfig
+    self_rating: SelfRatingConfig
     ocr: OcrConfig
     checker: CheckerConfig
     buddy: BuddyConfig
     session: SessionConfig
+    tutoring: TutoringConfig
+    stages: StagesConfig
+
+    @model_validator(mode="after")
+    def _check_from_within_stars(self) -> Self:
+        # a higher value would switch the check off silently (self-review #185)
+        if self.planner.self_rating_check_from_stars > self.self_rating.max_stars:
+            raise ValueError("planner.self_rating_check_from_stars must not exceed max_stars")
+        return self
 
 
 # --- config/ai.yaml (specs/system/ai-orchestration.md §2.10) -----------------
@@ -179,6 +230,9 @@ class GatewayConfig(_Strict):
     retries: int = Field(ge=0)
     retry_backoff_seconds: float = Field(ge=0)
     max_retry_wait_seconds: float = Field(ge=0)
+    # 429 tables (gateway-rate-limit-backoff.md §2.1): one wait per retry after a 429.
+    rate_limit_waits_seconds: list[Annotated[float, Field(ge=0)]]
+    rate_limit_waits_stream_seconds: list[Annotated[float, Field(ge=0)]]
     schema_retries: int = Field(ge=0)
     circuit_breaker: CircuitBreakerConfig
 
@@ -190,7 +244,10 @@ class GuardsConfig(_Strict):
     max_material_mb: int = Field(gt=0)
     max_audio_seconds: float = Field(gt=0)
     max_attachment_name_chars: int = Field(ge=1)  # grapheme clusters, data-model.md
+    max_exam_prep_title_chars: int = Field(ge=1)  # grapheme clusters, api.md v1.14
     max_persona_text_chars: int = Field(ge=1)  # persona params that reach the prompt
+    max_topic_name_chars: int = Field(ge=1)  # grapheme clusters, scope-edit-chat.md §2.2
+    max_scope_reason_chars: int = Field(ge=1)  # grapheme clusters, scope-edit-chat.md §2.2
     answer_leak_check: bool
 
 
@@ -211,10 +268,31 @@ class EmbeddingConfig(_Strict):
     dimensions: int | None = Field(default=None, ge=1)
 
 
+class IngestionConfig(_Strict):
+    """Reading files into pages and chunks (specs/features/scope/ingestion.md §2.3)."""
+
+    min_thai_share: float = Field(ge=0, le=1)
+    render_dpi: int = Field(ge=1)
+    classify_pages: int = Field(ge=1)
+    chunk_min_tokens: int = Field(ge=1)
+    chunk_max_tokens: int = Field(ge=1)
+    chunk_max_pages: int = Field(ge=1)
+    thai_chars_per_token: float = Field(gt=0)
+    storage_read_attempts: int = Field(ge=1)
+    storage_read_backoff_s: float = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _min_below_max(self) -> "IngestionConfig":
+        if self.chunk_min_tokens > self.chunk_max_tokens:
+            raise ValueError("ingestion.chunk_min_tokens must not exceed chunk_max_tokens")
+        return self
+
+
 class AIConfig(_Strict):
     version: str
     tiers: dict[str, TierConfig]
     purposes: dict[str, PurposeConfig]
+    ingestion: IngestionConfig
     embedding: EmbeddingConfig
     gateway: GatewayConfig
     guards: GuardsConfig
@@ -314,12 +392,85 @@ class EnvSettings(BaseSettings):
     log_level: Literal["debug", "info", "warning", "error", "critical"] = "info"
 
 
+# --- config/messages.yaml (room-sessions-db.md §2.8) --------------------------------------
+
+# The placeholders each greeting template may use (spec §2.8 table).
+_GREETING_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "hello_named": frozenset({"user_name"}),
+    "hello_anonymous": frozenset(),
+    "days_left_many": frozenset({"days_left", "prep_name"}),
+    "exam_today": frozenset({"prep_name"}),
+    "exam_passed": frozenset({"prep_name"}),
+    "invite": frozenset(),
+}
+
+
+def _placeholders(template: str) -> set[str]:
+    """Field names of a str.format template; a conversion, a format spec or a positional or
+    dotted field is refused, so a template can only take plain named values."""
+    names: set[str] = set()
+    for _, name, spec, conversion in string.Formatter().parse(template):
+        if name is None:
+            continue
+        if spec or conversion or not name.isidentifier():
+            raise ValueError(f"placeholder {{{name}}} must be a plain name")
+        names.add(name)
+    return names
+
+
+class RoomGreetingConfig(_Strict):
+    hello_named: str
+    hello_anonymous: str
+    days_left_many: str
+    exam_today: str
+    exam_passed: str
+    invite: str
+
+    @model_validator(mode="after")
+    def _known_placeholders(self) -> "RoomGreetingConfig":
+        for key, allowed in _GREETING_PLACEHOLDERS.items():
+            unknown = _placeholders(getattr(self, key)) - allowed
+            if unknown:
+                raise ValueError(f"room_greeting.{key}: unknown placeholders {sorted(unknown)}")
+        return self
+
+
+class RoomTextsConfig(_Strict):
+    """Room lines that code sends (room-problems-db.md §2.3 item 7 · session-end-db.md §2.3)."""
+
+    no_problem: str = Field(min_length=1)
+    session_summary_answered: str = Field(min_length=1)
+    session_summary_empty: str = Field(min_length=1)
+    session_summary_unknown: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _known_placeholders(self) -> "RoomTextsConfig":
+        allowed = {
+            "no_problem": set(),
+            "session_summary_answered": {"answers", "right"},
+            "session_summary_empty": set(),
+            "session_summary_unknown": set(),
+        }
+        for key, names in allowed.items():
+            unknown = _placeholders(getattr(self, key)) - names
+            if unknown:
+                raise ValueError(f"room.{key}: unknown placeholders {sorted(unknown)}")
+        return self
+
+
+class MessagesConfig(_Strict):
+    version: str
+    room_greeting: RoomGreetingConfig
+    room: RoomTextsConfig
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     env: EnvSettings
     learning: LearningConfig
     ai: AIConfig
+    messages: MessagesConfig
 
 
 def _load_yaml(path: Path) -> dict:
@@ -336,6 +487,7 @@ def load_settings() -> Settings:
         env=env,
         learning=LearningConfig.model_validate(_load_yaml(env.config_dir / "learning.yaml")),
         ai=AIConfig.model_validate(_load_yaml(env.config_dir / "ai.yaml")),
+        messages=MessagesConfig.model_validate(_load_yaml(env.config_dir / "messages.yaml")),
     )
 
 

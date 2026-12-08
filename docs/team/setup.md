@@ -102,21 +102,21 @@ code .env
 | `SUPABASE_ANON_KEY` | Project Settings → **API Keys** → Publishable key (`sb_publishable_...`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → **API Keys** → Secret key (`sb_secret_...`) ⚠️ เทียบเท่ารหัส admin |
 | `DATABASE_URL` | ปุ่ม **Connect** → แท็บ Direct → **Session pooler** · แทน `[YOUR-PASSWORD]` ด้วย database password ที่ขอจากเจ้าของ repo ต่อหน้า |
-| `AUTH_REQUIRED` | ไม่ต้องแก้ ใช้ `false` ตาม `.env.example` จนกว่าหน้าเว็บจะ login และส่ง token · `true` = API ตอบ 401 ทุก request ที่ไม่มี Supabase JWT (`specs/features/platform/api-auth.md`) และต้องมี `SUPABASE_URL` + `SUPABASE_ANON_KEY` ไม่งั้น API ไม่ start |
+| `AUTH_REQUIRED` | `false` ตาม `.env.example` = request ที่ไม่มี token ได้ stub (`X-Stub`) หรือเดโม่ในเครื่องแบบไม่มี token · endpoint ที่อ่าน DB จริง (scope, ห้องติว, จบ session) ยังต้องมี token เสมอ (401 `missing_token`) · `true` = API ตอบ 401 ทุก request ที่ไม่มี Supabase JWT (`specs/features/platform/api-auth.md`) และต้องมี `SUPABASE_URL` + `SUPABASE_ANON_KEY` ไม่งั้น API ไม่ start · ตอนรัน journey ของ demo ใช้ `true` (ดู "env สำหรับ demo" ข้างล่าง) |
 | `NEXT_PUBLIC_SUPABASE_URL` | ใช้ค่าเดียวกับ `SUPABASE_URL` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ใช้ค่าเดียวกับ `SUPABASE_ANON_KEY` |
 | `CORS_ALLOW_ORIGINS` | ไม่ต้องแก้ ใช้ค่าใน `.env.example` (`http://localhost:3000`) · origin ที่ browser เรียก API ได้ ต้องตรงทุกตัวอักษร คั่นด้วย `,` ห้ามมี `*` หรือ `/` ท้าย · ถ้ารันเว็บที่ port อื่นให้เพิ่มที่นี่ |
 | `CORS_ALLOW_ORIGIN_REGEX` | ไม่ต้องแก้ · ให้ Vercel preview ของ project เรา (`anyang-<hash>-anyang4.vercel.app`) เรียก API ได้ · URL branch alias (`anyang-git-…`) เรียกไม่ได้ · ว่าง = ปิด |
 
-บรรทัดอื่น (`AI_PROVIDER=fake`, GCP, Anthropic, Sentry) ปล่อยไว้ตามเดิมก่อน
+บรรทัดอื่น (`AI_PROVIDER=fake`, GCP, Anthropic, Sentry) ปล่อยไว้ตามเดิมก่อน · **ยกเว้นตอนรัน journey ของ demo** ให้ใช้ "env สำหรับ demo" ข้างล่าง (`AI_PROVIDER=live` + GCP)
 
-**เฉพาะคนที่รัน PoC กับ Gemini จริง** (ตอนนี้คือ Jam) ให้ใส่ค่าในตารางนี้ ส่วนคนอื่นปล่อยว่างไว้ได้ · ไม่ต้องเปลี่ยน `AI_PROVIDER` เพราะ script ของ PoC สร้าง gateway แบบ live เอง · ส่วน test ใช้ fake provider เสมอ
+**คนที่รัน PoC กับ Gemini จริง หรือรัน journey ของ demo** ให้ใส่ค่าในตารางนี้ ส่วนคนอื่นปล่อยว่างไว้ได้ · ไม่ต้องเปลี่ยน `AI_PROVIDER` เพราะ script ของ PoC สร้าง gateway แบบ live เอง · ส่วน test ใช้ fake provider เสมอ
 
 | ตัวแปร | ค่า |
 |---|---|
 | `GOOGLE_CLOUD_PROJECT` | `anyang-513006` → gateway ได้ provider `vertex` (ค่า default ของ `config/ai.yaml`) · ใช้ credit ของ Free Trial · ต้องทำ ADC ข้างล่างก่อน |
 | `GOOGLE_CLOUD_LOCATION` | `global` (ค่าใน `.env.example` · Gemini 3 บน Vertex) |
-| `GEMINI_API_KEY` | ไม่ต้องใส่ถ้าใช้ Vertex · ใส่เมื่ออยากลอง model ผ่าน AI Studio: https://aistudio.google.com/apikey → **Create API key** → Copy แล้วใช้ `AI_MODEL_OVERRIDE=gemini:<model>` · ⚠️ free tier ได้ 20 request/วัน/model และ Google ใช้ prompt กับคำตอบไปพัฒนาผลิตภัณฑ์ได้ และอาจมีคนอ่าน ([Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms)) จึงห้ามส่งข้อมูลของ user จริงหรือรูปลายมือของเพื่อน (AI-07) · Vertex ไม่นำข้อมูลไป train แม้ใช้เครดิต Free Trial (`specs/features/ai/gemini-vertex.md` §10 ข้อ 5) |
+| `GEMINI_API_KEY` | ไม่ต้องใส่ถ้าใช้ Vertex · ใส่เมื่ออยากลอง model ผ่าน AI Studio: https://aistudio.google.com/apikey → **Create API key** → Copy แล้วใช้ `AI_MODEL_OVERRIDE=gemini:<model>` · ⚠️ free tier (โปรเจกต์ที่ไม่ผูก billing · P9-lite 28 พ.ย.): ใช้ `AI_MODEL_OVERRIDE=gemini:gemini-3.5-flash-lite` (15 RPM · 500 RPD · ห้องติวได้ราว 7 session 10 โจทย์/วัน · **ทีละ 1 คน** · 3 คนพร้อมกัน 5 จาก 6 session ถูกหยุดด้วย 429) · `gemini:gemini-3.5-flash` ถูกนับเป็น Gemini 3.6 Flash ได้แค่ 5 RPM · 20 RPD · ingestion ใช้ free tier ไม่ได้ (`specs/poc/reports/P9-lite.md`) · และ Google ใช้ prompt กับคำตอบไปพัฒนาผลิตภัณฑ์ได้ และอาจมีคนอ่าน ([Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms)) จึงห้ามส่งข้อมูลของ user จริงหรือรูปลายมือของเพื่อน (AI-07) · Vertex ไม่นำข้อมูลไป train แม้ใช้เครดิต Free Trial (`specs/features/ai/gemini-vertex.md` §10 ข้อ 5) |
 | `AI_MODEL_OVERRIDE` | ปกติปล่อยว่าง · ใส่เมื่ออยากลอง model อื่นแทนทุก tier เช่น `vertex:gemini-3.8-flash` |
 
 **ADC (Application Default Credentials) สำหรับ Vertex** · ทำครั้งเดียวต่อเครื่อง ไม่มี key file
@@ -126,6 +126,27 @@ code .env
 3. `gcloud auth application-default set-quota-project anyang-513006`
 4. ทดสอบ (เรียก Vertex จริง 1 ครั้ง): `cd apps/api && uv run pytest tests/integration/test_vertex_live.py -m live -s` ต้องขึ้น `1 passed` และบรรทัด `vertex smoke: model=...`
 5. ถ้าขึ้น `PERMISSION_DENIED` ให้เจ้าของ project ให้สิทธิ์ **Vertex AI User** กับบัญชีของคุณ (IAM & Admin → IAM → Grant access)
+
+**env สำหรับ demo (journey login → จบ session · D1 + D2 ใน `sprint-checklists.md`)**
+
+ใช้ Supabase cloud `anyang-dev` ไม่ต้องลง Docker · แก้ `.env` ที่ root ตามนี้ (ค่า Supabase ตามตารางข้างบน)
+
+```
+APP_ENV=local
+AUTH_REQUIRED=true
+AI_PROVIDER=live
+GOOGLE_CLOUD_PROJECT=anyang-513006
+GOOGLE_CLOUD_LOCATION=global
+AI_MODEL_OVERRIDE=
+```
+
+`AI_PROVIDER=live` เรียก Gemini ผ่าน **Vertex AI** (`_build_gateway()` ใน `apps/api/app/ai/gateway.py` · ทุก tier ใน `config/ai.yaml` ขึ้นต้น `vertex:`) · ไม่ใช้ `GEMINI_API_KEY` · ต้องมี `GOOGLE_CLOUD_PROJECT` ไม่งั้น API ตอบ AI ไม่ได้ · `AI_MODEL_OVERRIDE` ต้องว่าง (ถ้าเป็น `gemini:...` จะไปใช้ AI Studio ซึ่งห้ามใช้กับข้อมูลผู้ใช้ · AI-07)
+
+ยืนยันตัวตนกับ Vertex ด้วย ADC ตามหัวข้อ ADC ข้างบน (ทำครั้งเดียวต่อเครื่อง)
+
+- login ด้วยบัญชีของตัวเอง · เว็บยังไม่มีหน้าสมัคร (S5) จึงขอ Junior สร้างให้ใน Dashboard (Authentication → Users → **Add user**) · บัญชี demo (ถาม Junior) ใช้โชว์และอัดวิดีโออย่างเดียว ห้ามใช้ทดสอบ
+- token ของ `anyang-dev` มี claim `tenant_id` จาก custom access token hook · ถ้าได้ 401 `invalid_token`: (1) เช็คว่า `SUPABASE_URL` ใน `.env` กับ `NEXT_PUBLIC_SUPABASE_URL` ของเว็บเป็น project เดียวกัน (2) token ไม่มี `tenant_id` (login ก่อน hook เปิด หรือ project ที่ hook ปิด) → `/logout` แล้ว login ใหม่ ถ้ายังได้ ให้ Junior เช็ค hook ใน Dashboard
+- migration ใหม่ต้องให้ Junior push ขึ้น `anyang-dev` ก่อน ไม่งั้น API จะเจอคอลัมน์หรือตารางที่ยังไม่มี
 
 **2) `apps/web/.env.local` ใช้กับ frontend**
 

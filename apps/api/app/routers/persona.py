@@ -1,18 +1,34 @@
 """Persona, profile and account endpoints (specs/system/api.md v1.12 "Persona และโปรไฟล์",
 "บัญชี").
 
-Stubs until the persona_extract and persona_preview prompts and the profile tables are wired:
-they serve fixture data from app/stubs/ and send `X-Stub: true`, so May can wire S04-S06.
-Nothing is saved or deleted. Shapes and request rules are checked by
+POST /personas/extract with a token calls persona_extract and persona_preview
+(specs/features/ai/persona-extract.md); without one it keeps the stub. GET and PATCH /me/profile
+with a token read and write the `profiles` row (specs/features/platform/display-name.md); without
+one they keep the stub. The rest are stubs until
+the profile tables are wired: they serve fixture data from app/stubs/ and send `X-Stub: true`,
+so May can wire S04-S06. Nothing is saved or deleted. Shapes and request rules are checked by
 tests/unit/test_persona_api_contract.py, which the real endpoints must also pass.
 """
 
-from typing import Any
+import logging
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
+from pydantic import ValidationError
 
 from app import stubs
-from app.models.error import ErrorResponse, too_long_message, unavailable_docs
+from app.ai.call_context import ai_call_context
+from app.ai.gateway import AIProviderError, AISchemaError, Gateway, get_gateway
+from app.auth import AuthContext, get_auth
+from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError, unavailable
+from app.db.profile import ProfileRecord, ProfileRepository, get_profile_repository
+from app.domain.profile import setup_step
+from app.models.error import (
+    ErrorResponse,
+    error_response,
+    too_long_message,
+    unavailable_docs,
+)
 from app.models.persona import (
     BuddyProfile,
     BuddyProfileRequest,
@@ -20,13 +36,19 @@ from app.models.persona import (
     PersonaDraft,
     PersonaPresets,
     Profile,
+    ProfilePatch,
     ProfileRequest,
     TutorProfile,
     TutorProfileRequest,
 )
 from app.rate_limit import RATE_LIMITED_DOCS, chat_rate_limit
+from app.services.persona import UnknownPresetError, base_params, draft_persona
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["persona"])
+
+# persona-extract.md §2.6 (UC-01 E5): the web offers "ลองใหม่" and "ใช้แบบสำเร็จรูป".
+PERSONA_UNAVAILABLE = "ตอนนี้แปลงคำบรรยายไม่ได้ ลองใหม่ หรือใช้แบบสำเร็จรูปที่เลือกไว้"
 
 _NOT_SET: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "not_found: not set yet"},
@@ -61,15 +83,34 @@ async def get_presets(response: Response) -> PersonaPresets:
     },
     dependencies=[Depends(chat_rate_limit)],
 )
-async def extract_persona(body: ExtractPersonaRequest, response: Response) -> Any:
+async def extract_persona(
+    body: ExtractPersonaRequest,
+    response: Response,
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
+    gateway: Annotated[Gateway, Depends(get_gateway)],
+) -> Any:
     """Free text → params, the parts it cannot do, and a sample sentence (UM-05, UM-07).
+    What the description does not talk about comes from `base_preset_id`, or the first preset
+    of the kind. Nothing is saved.
 
-    stub — the same draft of that kind, whatever was described; no AI call
+    without a token: stub — the same draft of that kind, whatever was described; no AI call
     """
+    error = stubs.error if auth is None else error_response
     if too_long := too_long_message(body.description):
-        return stubs.error(422, "message_too_long", too_long)
-    response.headers.update(stubs.HEADERS)
-    return PersonaDraft.model_validate(stubs.personas()["drafts"][body.kind])
+        return error(422, "message_too_long", too_long)
+    try:
+        base = base_params(body.kind, body.base_preset_id)
+    except UnknownPresetError:
+        return error(422, "validation_error", f"base_preset_id is not a {body.kind} preset")
+    if auth is None:
+        response.headers.update(stubs.HEADERS)
+        return PersonaDraft.model_validate(stubs.personas()["drafts"][body.kind])
+    try:
+        with ai_call_context(tenant_id=auth.tenant_id, user_id=auth.user_id):
+            return await draft_persona(gateway, body.kind, body.description, base)
+    except (AIProviderError, AISchemaError) as failure:
+        log.warning("persona extract failed: %s", type(failure).__name__)
+        return error_response(503, "persona_unavailable", PERSONA_UNAVAILABLE)
 
 
 @router.get("/me/tutor-profile", responses=_NOT_SET)
@@ -129,14 +170,82 @@ async def put_buddy_profile(body: BuddyProfileRequest, response: Response) -> An
     )
 
 
-@router.get("/me/profile")
-async def get_profile(response: Response) -> Profile:
-    """Nickname, education level, language, auto read and how far setup got (UM-08, UC-01 E6).
+# display-name.md §2.2 item 1: the row comes from the signup trigger and is never created here.
+NO_PROFILE = "ไม่พบโปรไฟล์ของบัญชีนี้"
 
-    stub — ปาล of the room fixture, setup finished
+_PROFILE_ERRORS: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "not_found: the user has no profiles row"},
+    **unavailable_docs("db_unavailable"),
+}
+
+
+def _profile_of(record: ProfileRecord) -> Profile:
+    return Profile.model_validate(
+        {
+            "nickname": record.nickname,
+            "education_level": record.education_level,
+            "explain_language": record.explain_language,
+            "auto_read": False,  # no column yet (api.md รอตัดสิน v1.12 ข้อ 1)
+            "setup_step": setup_step(
+                has_tutor_profile=record.has_tutor_profile,
+                has_buddy_profile=record.has_buddy_profile,
+                education_level=record.education_level,
+            ),
+        }
+    )
+
+
+def _answer(read: Any) -> Any:
+    """The profile, 404 without a row, or 503 when the database fails (display-name.md §2.6)."""
+    try:
+        record = read()
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    if record is None:
+        return error_response(404, "not_found", NO_PROFILE)
+    try:
+        return _profile_of(record)
+    except ValidationError as error:
+        # free text columns with no CHECK (0001_init.sql): a value outside the API enums is an
+        # unexpected row shape, a 503 like any other database failure, never a bare 500
+        unavailable("profiles row shape", error)
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+
+
+# GET leaves 404 out of its OpenAPI docs: test_persona_api_contract.py (reviewed) fixes its
+# documented errors at 401 and 503. It still answers 404 without a row (display-name.md AC-no-row).
+@router.get("/me/profile", response_model=Profile, responses=unavailable_docs("db_unavailable"))
+def get_profile(
+    response: Response,
+    repo: Annotated[ProfileRepository | None, Depends(get_profile_repository)],
+) -> Any:
+    """Nickname, education level, language, auto read and how far setup got (UM-08, UC-01 E6).
+    The nickname comes back as stored (a Google name is not filtered), so the user can fix it.
+
+    without a token: stub — ปาล of the room fixture, setup finished
     """
-    response.headers.update(stubs.HEADERS)
-    return Profile.model_validate(stubs.personas()["profile"])
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return Profile.model_validate(stubs.personas()["profile"])
+    return _answer(repo.get)
+
+
+@router.patch("/me/profile", response_model=Profile, responses={**_INVALID, **_PROFILE_ERRORS})
+def patch_profile(
+    body: ProfilePatch,
+    response: Response,
+    repo: Annotated[ProfileRepository | None, Depends(get_profile_repository)],
+) -> Any:
+    """Change only the sent fields of the profile; for now only `nickname` (UM-08, UM-09).
+    Blank or null clears it. A refused nickname is 422 with a Thai message the web shows as
+    it is. The next session uses the new name.
+
+    without a token: stub — the fixture with the sent fields; nothing is saved
+    """
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return Profile.model_validate({**stubs.personas()["profile"], **body.changes()})
+    return _answer(lambda: repo.update(body.changes()))
 
 
 @router.put("/me/profile", responses=_INVALID)

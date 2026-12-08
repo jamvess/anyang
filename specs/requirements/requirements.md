@@ -1,10 +1,14 @@
-# Requirements (v1.3)
+# Requirements (v1.5)
 
 สรุปจาก SRS v1.0 พร้อมการเปลี่ยนแปลงหลังออกแบบ AI orchestration (30 ก.ย. 2569) ใช้ ID ในตารางนี้อ้างอิงใน feature spec, test และ PR
 
 **v1.2 (19 ต.ค. 2569 · review D1 ฝั่ง UI/UX):** ข้อ `changed` เขียนความหมายปัจจุบันในช่อง Requirement และบอกของเดิมในหมายเหตุ · CM-01 เวลาต่อวันไม่บังคับ · เพิ่ม TM-20, TM-21, NFR-A1 · อัปเดตคอลัมน์ Screen ตาม wireframe ที่แก้แล้ว (`docs/design/wireframe-s2-review.md`)
 
 **v1.3 (28 ต.ค. 2569 · learning-model v1.2):** TM-16 ผ่านต้องเคยทำถูกเองที่ระดับเป้าและใช้ mastery หลังเพดาน · PM-03 readiness ใช้ mastery_eff · ทีมตกลงในแชทกลุ่ม
+
+**v1.4 (1 ธ.ค. 2569 · advisor goals 4–5 · Junior · `specs/features/planner/self-rating-stars.md`):** ดาวที่ผู้เรียนเห็นเป็นความแม่น 1–5 ไม่ใช่ความสำคัญ (SM-03, TM-15 `changed`) · PM-08 ใหม่ ผู้เรียนให้ดาวตัวเองได้ + ความพร้อมที่ประเมินเอง
+
+**v1.5 (1 ธ.ค. 2569 · Junior · `specs/features/scope/scope-edit-chat.md` · v1.4 อยู่ใน #185):** SM-12 "เพิ่ม skill" หมายถึงเอา skill ที่ตัดไว้กลับมา ไม่มีการสร้าง skill ใหม่ · SM-06 ส่วนพิมพ์, SM-07, SM-08, SM-12 ทำงานบน DB แล้ว (ส่วนเสียงของ SM-06 ยังไม่มี)
 
 **Status:** `active` ใช้ตามเดิม · `changed` แก้ความหมายแล้ว (ช่อง Requirement เป็นความหมายปัจจุบัน หมายเหตุบอกของเดิม) · `new` เพิ่มใหม่ใน v1.1 · `deferred` เลื่อนไปหลัง pilot · `obsolete` ยกเลิก
 
@@ -46,7 +50,7 @@ Screen ID (S01–S27) อ้างอิงถึง wireframe
 |---|---|---|---|---|---|
 | SM-01 | ระบบต้อง extract topic ที่ต้องเตรียมสอบจากเอกสารที่ upload โดยใช้เฉพาะ content ในเอกสารเป็น source | Must | S12 | active |  |
 | SM-02 | ระบบต้องจัดลำดับ topic ตาม prerequisite ก่อนหลัง | Must | S12 | active |  |
-| SM-03 | ระบบต้องกำหนด importance ของแต่ละ topic เป็นดาว 1 ถึง 3 โดยดูจากความถี่ที่ปรากฏในข้อสอบเก่าและ note ที่ user เขียนกำกับไฟล์ | Must | S12 | active |  |
+| SM-03 | ระบบต้องกำหนด importance ของแต่ละ topic เป็นระดับ 0 ถึง 3 โดยดูจากความถี่ที่ปรากฏในข้อสอบเก่าและ note ที่ user เขียนกำกับไฟล์ และแสดงเป็นสีหรือป้าย ไม่ใช่ดาว | Must | S12 | changed | เดิม: แสดงเป็นดาว 1 ถึง 3 · v1.4: ดาวใช้กับความแม่น (PM-08) · การคำนวณไม่เปลี่ยน (`compute-importance.md`) |
 | SM-04 | ระบบต้องแสดง source reference ของแต่ละ topic เป็นชื่อไฟล์และเลขหน้า และให้ user กดดู text ต้นฉบับได้ | Must | S12 | active |  |
 | SM-05 | ระบบต้องเสนอ topic ที่ควรตัดออกจาก scope พร้อมเหตุผลประกอบ | Should | S12 | deferred | เลื่อนไปหลัง pilot |
 | SM-06 | ระบบต้องให้ user แก้ scope ผ่าน chat ทั้งการพิมพ์และการพูด โดยไม่ต้องหาปุ่มแก้ | Must | S13 | active |  |
@@ -55,7 +59,7 @@ Screen ID (S01–S27) อ้างอิงถึง wireframe
 | SM-09 | ระบบต้อง persist scope decision และไม่ถามซ้ำตลอดอายุของ exam prep นั้น | Must | — | active |  |
 | SM-10 | เมื่อ user ถามเรื่องที่อยู่นอก scope ระบบต้องตอบสั้นๆ แจ้งว่าอยู่นอก scope เสนอให้เพิ่มเข้า scope และดึง conversation กลับสู่ topic เดิม | Must | S20 | active |  |
 | SM-11 | ระบบต้องไม่สอนวิธีที่ไม่ปรากฏในเอกสารของ user เว้นแต่ได้รับ confirm จาก user ก่อน | Must | — | active |  |
-| SM-12 | แต่ละ topic มี skills (ประเภทโจทย์ย่อย) ที่ระบบสกัดเอง ไม่แสดงในหน้า scope แต่ user ตัดหรือเพิ่ม skill ผ่าน chat ได้ (op exclude_skill / include_skill) | Must | S13 | new | |
+| SM-12 | แต่ละ topic มี skills (ประเภทโจทย์ย่อย) ที่ระบบสกัดเอง ไม่แสดงในหน้า scope แต่ user ตัด skill หรือเอา skill ที่ตัดไว้กลับมาผ่าน chat ได้ (op exclude_skill / include_skill · ไม่มีการสร้าง skill ใหม่) | Must | S13 | changed | v1.5 · เดิม: "ตัดหรือเพิ่ม skill" · `scope-edit-chat.md` |
 
 ## TM · Tutoring
 
@@ -75,7 +79,7 @@ Screen ID (S01–S27) อ้างอิงถึง wireframe
 | TM-12 | ระบบต้องเสนอให้จบ session เมื่อครบเป้าหมาย หมดเวลาที่ตั้งไว้ หรือประเมินว่า user พร้อมแล้ว แต่ต้องไม่บังคับให้จบ | Must | S26 | active |  |
 | TM-13 | ระบบต้องให้ user ออกจากห้องติวระหว่างทางและกลับมาติวต่อจากจุดเดิมได้ | Must | S27 | active |  |
 | TM-14 | ระบบต้องไม่ generate mock exam แบบจับเวลา ให้โจทย์ทีละข้อระหว่าง chat เท่านั้น | Must | — | active |  |
-| TM-15 | ทุกครั้งที่เปิด session ระบบต้องแสดง progress card (หัวข้อ ดาว ระดับ ความพร้อม %) ที่ render จาก DB แล้วให้ tutor สรุป 2–3 ประโยคจาก facts ที่ code คำนวณ แล้วส่งโจทย์ข้อแรกทันที | Must | S15 | new | |
+| TM-15 | ทุกครั้งที่เปิด session ระบบต้องแสดง progress card (หัวข้อ ดาวความแม่น 1–5 ความสำคัญ ระดับ ความพร้อม % และความพร้อมที่ประเมินเอง %) ที่ render จาก DB แล้วให้ tutor สรุป 2–3 ประโยคจาก facts ที่ code คำนวณ แล้วส่งโจทย์ข้อแรกทันที | Must | S15 | changed | เดิม: "หัวข้อ ดาว ระดับ ความพร้อม %" (ดาว = ความสำคัญ) · v1.4 |
 | TM-16 | topic นับว่าผ่านเมื่อทุก skill ที่เคยออกสอบมี independent correct อย่างน้อย 1 ครั้ง, เคยทำถูกเองที่ระดับความยากเป้าของหัวข้อ และ mastery หลังเพดานตามความยากถึง threshold ใน config (learning-model §4) | Must | — | new | v1.3: เพิ่มระดับเป้าและเพดาน · เดิม: mastery ถึง threshold โดยไม่ดูความยาก |
 | TM-17 | topic ที่ผ่านแล้วต้องถูกนำกลับมาทวนตามรอบ spaced review ที่คำนวณจากจำนวนวันที่เหลือก่อนสอบ ถ้าทวนผิดให้ลดระดับ | Must | S15 | new | |
 | TM-18 | planner ต้องเลือก mode (normal, tight, triage, final) จากเวลาที่ต้องใช้เทียบกับเวลาที่เหลือ และบอก user เมื่อ mode เปลี่ยน | Must | S15 | new | |
@@ -111,6 +115,7 @@ Screen ID (S01–S27) อ้างอิงถึง wireframe
 | PM-04 | ระบบต้องแสดง readiness และจำนวน topic ที่ยังไม่แม่นบนหน้า home | Must | S27 | active |  |
 | PM-05 | ระบบต้อง summary ผลการติวเมื่อจบ session ในรูปแบบ chat message สั้นๆ โดยไม่ต้องมีหน้า report แยก | Must | S26 | active |  |
 | PM-06 | ข้อมูล weak topic และ progress ต้องแยกตาม exam prep ไม่นำข้อมูลข้ามรายการมารวมกัน | Must | — | active |  |
+| PM-08 | ผู้เรียนต้องให้ดาวความแม่นของตัวเองรายหัวข้อได้ 1 ถึง 5 (1 อ่อน · 5 แข็ง) ได้ทุกเมื่อ · ดาวที่ให้เป็นค่าเริ่มของ mastery ของการตอบครั้งถัดไปและไม่ทำให้ความพร้อม % ขึ้นเอง · ระบบเก็บค่ากับเวลาที่ให้ และแสดงความพร้อมที่ประเมินเอง % คู่กับความพร้อมจากการฝึก | Must | S12, S15, S24 | new | advisor goals 4–5 (1 ธ.ค. 2569) · `self-rating-stars.md` |
 | PM-07 | ระบบควรนำ weak topic จาก session ก่อนมา warm-up ในช่วงต้นของ session ถัดไป | Could | — | deferred | แทนด้วย spaced review (TM-17) |
 
 ## AI · AI platform

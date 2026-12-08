@@ -16,11 +16,16 @@ from datetime import datetime
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import (
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.domain.checker import ErrorType, Verdict
 from app.models.base import ApiModel
 from app.models.scope import ScopePatchEvent
+from app.settings import get_settings
 
 # --- REST ----------------------------------------------------------------------
 
@@ -154,16 +159,22 @@ class TokenEvent(ApiModel):
     text: str
 
 
-class ProgressTopic(ApiModel):
-    """One row of progress_card.topics (api.md v1.4).
+# config/learning.yaml self_rating.max_stars: the top of the card's mastery stars
+_MAX_STARS = get_settings().learning.self_rating.max_stars
 
-    `stars` is never null: topics whose importance is not computed yet are left out.
+
+class ProgressTopic(ApiModel):
+    """One row of progress_card.topics (api.md · self-rating-stars.md §2.5).
+
+    `mastery_stars` is how well the learner knows the topic (1..max_stars); `importance` is
+    topics.importance 0-3 (shown as a colour), never null: topics whose importance is not
+    computed yet are left out. There is no `stars`, so an old client fails loudly.
     """
 
     id: str
     name: str
-    # 0-3 as in the DB until api.md "รอตัดสิน" item 4 decides whether 0-star topics show.
-    stars: int = Field(ge=0, le=3)
+    mastery_stars: int = Field(ge=1, le=_MAX_STARS)
+    importance: int = Field(ge=0, le=3)
     level: Literal["not_started", "weak", "developing", "passed"]
     review_due: bool
     origin: Literal["doc", "user"]
@@ -174,6 +185,10 @@ class ProgressCardEvent(ApiModel):
     passed: int
     total: int
     readiness: float
+    # self-assessed readiness from the learner's ratings (self-rating-stars.md §2.4); null =
+    # no topic rated yet. Default None so cards built before it (reviewed contract tests) stay
+    # valid; the API always sends the key.
+    self_readiness: float | None = None
     topics: list[ProgressTopic]
 
 
@@ -191,7 +206,14 @@ class BuddyEvent(ApiModel):
 
 
 class DoneEvent(ApiModel):
-    pass
+    """Last event of every stream. In the room on the database, `message_ids` are the ids of
+    the tutor and buddy messages this stream saved, in stream order (api.md "SSE events" ·
+    room-sessions-db.md). Streams that save nothing (stub, demo) leave it out, so they still
+    send `{}`."""
+
+    # exclude_if, not a wrap model_serializer: a wrap serializer hides the field from the
+    # OpenAPI schema, so the web's generated DoneEvent type lost message_ids.
+    message_ids: list[UUID] | None = Field(default=None, exclude_if=lambda ids: ids is None)
 
 
 class ErrorEvent(ApiModel):
@@ -199,12 +221,18 @@ class ErrorEvent(ApiModel):
     message: str
 
 
+# 1-2 lines that are not blank (api.md v1.9 รอตัดสิน 6): the event and the AI output share
+# it, so a change cannot let the output pass and the event fail (self-review PR #136).
+SummaryLines = Annotated[
+    list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]],
+    Field(min_length=1, max_length=2),
+]
+
+
 class SessionEndEvent(ApiModel):
     """End-of-session summary (PM-05 · api.md v1.9), saved at tutor_sessions.summary."""
 
-    summary_lines: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]] = (
-        Field(min_length=1, max_length=2)
-    )
+    summary_lines: SummaryLines
 
 
 class OcrLine(ApiModel):
