@@ -13,7 +13,7 @@
 - [x] 2. 🙋 May ตัดสินเรื่องหน้าจอและ flow (ตอบผ่านตัวเลือก)
 - [x] 3. 🤖 ร่าง spec `specs/features/exam-prep/add-files-later.md` จาก `_TEMPLATE.md`: ฝั่งเว็บ (ปุ่ม "เพิ่มไฟล์" บนการ์ด S27 → S36 ใส่ไฟล์ → S11 → S37 ยืนยันเฉพาะส่วนที่เปลี่ยน) + ฝั่ง API เป็น**ข้อเสนอ รอ Junior/Jam** (อ่านเฉพาะไฟล์ใหม่, รวมหัวข้อเข้า draft ใหม่โดยไม่ซ้ำ, บอกว่าอะไรเปลี่ยนเพราะไฟล์ใหม่)
 - [x] 4. 🙋 May review spec
-- [ ] 5. 🤖 checklist: sub-bullet ใต้ข้อ "หน้าไฟล์" (CM-05 spec แล้ว รอ API) และใต้ข้อ "ห้องติว" (TM-11 หน้าเว็บพร้อม รอ API) · ร่างข้อความกลุ่มถึง Junior/Jam
+- [x] 5. 🤖 checklist: sub-bullet ใต้ข้อ "หน้าไฟล์" (CM-05 spec แล้ว รอ API) และใต้ข้อ "ห้องติว" (TM-11 หน้าเว็บพร้อม รอ API) · ร่างข้อความกลุ่มถึง Junior/Jam
 - [ ] 6. 🙋 `/work-done` (docs อย่างเดียว ไม่มีโค้ด)
 
 ## Definition of done
@@ -30,10 +30,11 @@
 
 ## Next step
 
-ขั้น 5: sub-bullet ใน checklist (CM-05, TM-11) + ข้อความกลุ่ม แล้ว `/work-done`
+May พิมพ์ `/work-done` (docs อย่างเดียว)
 
 ## Waiting on
 
+- Junior/Jam: ตัดสิน `add-files-later.md` §6, §7, §10 ข้อ 5–9 แล้วค่อยทำหน้าเว็บ CM-05 (`/spec-to-tests`)
 - Junior/Jam: TM-11 ฝั่ง API (จับ "ขอดูความคืบหน้า" แล้วส่ง `progress_card` + สรุป)
 
 ## Notes for next time
