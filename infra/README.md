@@ -103,7 +103,8 @@ curl -s -o /dev/null -D - -X OPTIONS https://api-staging-659706857266.asia-south
 
 ก่อนวัน demo:
 
-- **ภายในพฤ. 10 ธ.ค.: demo account + exam prep พร้อม** · สร้าง demo account บน `anyang-staging` · เตรียม exam prep 1 อัน (MTH10101) ที่อ่านไฟล์เสร็จแล้วและยืนยัน scope แล้ว · ingestion กับ AI จริงใช้ประมาณ 6 นาที อย่ารอวัน demo
+- **`anyang-staging` ปิดรับสมัคร** (Allow new users to sign up = off · Junior ปิดแล้ว 8 ธ.ค. · `disable_signup: true`) · สร้างบัญชีทุกตัวที่ Dashboard → Authentication → Users → **Add user** → **Create new user** + ติ๊ก **Auto Confirm User** · ถ้า demo ต้องโชว์การสมัคร ให้เปิดเฉพาะช่วงฉากนั้น แล้วปิดทันทีหลังจบ (Authentication → Sign In / Providers) · เปิดค้างไว้ = ใครก็สมัครแล้วใช้ Gemini จริงกิน credit ได้
+- **ภายในพฤ. 10 ธ.ค.: demo account + exam prep พร้อม** · สร้าง demo account บน `anyang-staging` ด้วย Add user · เตรียม exam prep 1 อัน (MTH10101) ที่อ่านไฟล์เสร็จแล้วและยืนยัน scope แล้ว · ingestion กับ AI จริงใช้ประมาณ 6 นาที อย่ารอวัน demo
 - **อ่านรูปจาก Storage บน staging ต้องใช้ได้** (คำตอบจาก canvas/รูปถ่าย) · ตอนนี้ `get_image_store` คืน `None` นอก local ทำให้ตรวจรูปเป็น stub · เป็นงานถัดไปทันทีหลัง #120
 - **วันก่อน demo: เปิด Supabase Dashboard แล้วดูว่า `anyang-staging` เป็น Active** · free tier pause project ที่ไม่มีคนใช้ (ถูก pause จริงเมื่อ 8 ธ.ค.) · ถ้า pause อยู่ กด Restore แล้วรอให้ขึ้น Healthy
 
