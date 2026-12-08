@@ -5,7 +5,7 @@
 | Owner | May |
 | Branch | `feat/scope-chat-web` |
 | Checklist item | หน้า scope: แก้ผ่านแชทแล้วรายการอัปเดตทันที + change log (SM-06, SM-07, SM-08) |
-| Status | paused · 2026-12-07 · ส่งต่อให้ Junior ลองของจริง (May ok) |
+| Status | in progress · 2026-12-08 · May ลองของจริงเอง (ไม่รอ Junior) |
 
 ## Plan
 
