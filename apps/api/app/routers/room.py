@@ -207,7 +207,12 @@ async def _db_room_state(
     session = await run_in_threadpool(_open_session, session_id, repo)
     if isinstance(session, JSONResponse):
         return session
-    return DbRoomState(gateway, repo, problems, auth, session, local=local)
+    state = DbRoomState(gateway, repo, problems, auth, session, local=local)
+    try:
+        await state.load_pending()  # storage-image-store.md §2.4 item 4
+    except DbUnavailableError:
+        return _db_unavailable()
+    return state
 
 
 async def _send_and_save(

@@ -26,7 +26,7 @@ import pytest
 from app.ai.gateway import Image
 from app.models.room import BYTES_PER_MB
 from app.services.dev_uploads import LocalImageStore
-from app.services.material_storage import StorageUnavailableError
+from app.services.material_storage import StorageUnavailableError, SupabaseMaterialStorage
 from app.services.photo_check import get_image_store
 from app.services.storage_image_store import (
     ImageTooLargeError,
@@ -137,3 +137,37 @@ def test_TM06_with_a_user_outside_local_the_store_is_supabase(tmp_path: Path) ->
 
 def test_TM06_without_a_user_outside_local_there_is_no_store(tmp_path: Path) -> None:
     assert get_image_store(False, tmp_path, None) is None
+
+
+# --- added after /code-review of #198 (Junior 2026-12-08) -------------------------------------
+
+
+class _Bucket:
+    def __init__(self, entries: list[dict]) -> None:
+        self._entries = entries
+
+    def list(self, folder: str, options: dict) -> list[dict]:
+        return self._entries
+
+
+class _Client:
+    """Only `storage.from_(bucket).list(...)`, as `SupabaseMaterialStorage.object_info` uses."""
+
+    def __init__(self, entries: list[dict]) -> None:
+        self.storage = self
+        self._bucket = _Bucket(entries)
+
+    def from_(self, bucket: str) -> _Bucket:
+        return self._bucket
+
+
+@pytest.mark.parametrize(
+    "metadata", [{"mimetype": "image/png"}, {"size": 10}, {"size": "x", "mimetype": "image/png"}]
+)
+def test_TM06_metadata_storage_cannot_read_is_a_storage_failure(metadata: dict) -> None:
+    # AC-12b · spec §2.2 item 5: 503, never 500
+    name = PATH.rsplit("/", 1)[1]
+    storage = SupabaseMaterialStorage(lambda: _Client([{"name": name, "metadata": metadata}]))
+
+    with pytest.raises(StorageUnavailableError):
+        read(SupabaseImageStore(storage))

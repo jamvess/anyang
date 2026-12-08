@@ -18,6 +18,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from app.db.errors import DbUnavailableError
 from app.main import app
 from app.models.room import BYTES_PER_MB
 from app.services.material_storage import get_material_storage
@@ -231,3 +232,34 @@ def test_TM06_without_a_token_a_photo_keeps_the_stub(client, storage: FakeStorag
     assert response.status_code == 200, response.text
     assert response.headers.get("X-Stub") == "true"
     assert storage.calls == 0
+
+
+# --- added after /code-review of #198 (Junior 2026-12-08) -------------------------------------
+
+
+def _db_down(*args, **kwargs):
+    raise DbUnavailableError("session problem")
+
+
+def test_TM06_the_open_problem_unreadable_gives_503_before_the_photo_stream(
+    room: Room, storage: FakeStorage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # AC-16 · not "no problem to answer" (spec §2.4 item 4)
+    path = upload(room, storage)
+    monkeypatch.setattr(room.problems, "session_problem", _db_down)
+
+    assert_error(send_photo(room, path), 503, "db_unavailable")
+    assert room.requests("extract_answer") == []
+
+
+def test_TM06_the_open_problem_unreadable_gives_503_before_the_confirm_stream(
+    room: Room, storage: FakeStorage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # AC-16
+    room.script(extract_answer=[preview_of(RIGHT)])
+    path = upload(room, storage)
+    parse_sse(send_photo(room, path).text)
+    monkeypatch.setattr(room.problems, "session_problem", _db_down)
+
+    assert_error(confirm(room, RIGHT), 503, "db_unavailable")
+    assert room.requests("check_answer") == []

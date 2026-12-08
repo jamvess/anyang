@@ -148,6 +148,14 @@ class DbRoomState:
                 self._ended.add(problem.problem_id)
         return problem.problem_id in self._ended
 
+    async def load_pending(self) -> None:
+        """Read the open problem now, strictly: a DB failure raises `DbUnavailableError`, so the
+        photo and confirm paths answer 503 before the stream instead of "no problem to answer"
+        (storage-image-store.md §2.4 item 4 · self-review #198)."""
+        if not self._loaded:
+            record = await run_in_threadpool(self._problems.session_problem, self._session.id)
+            self._set_pending(record)
+
     async def pending_problem(self, key: str) -> PendingProblem | None:
         if not self._loaded:
             record = await self._db(

@@ -45,7 +45,7 @@ feature นี้ทำทั้ง 3 อย่างด้วย bucket `materi
    - content type ไม่อยู่ใน `UPLOAD_CONTENT_TYPES["image"]` → ไม่ download · store ส่งสัญญาณ "ไม่ใช่รูป" → router ตอบ `422 unsupported_type` (code ที่มีอยู่แล้ว · Junior 2026-12-08 · §10 ข้อ 1)
    - ขนาดเกิน `guards.max_image_mb` × 1,048,576 → ไม่ download · store ส่งสัญญาณ "ใหญ่เกิน" → router ตอบ `422 file_too_large` (ข้อความเดียวกับการตรวจขนาดเดิม)
 4. ผ่านทั้งหมด → download → `Image(data, mime_type)` โดย `mime_type` จาก metadata · router ยังตรวจ `len(data)` ซ้ำตามเดิม (Storage อาจรายงานขนาดไม่ตรง)
-5. Storage ล้มทั้งตอนอ่าน metadata และตอน download → error แยกจาก "ไม่พบ" → router ตอบ `503 db_unavailable` **ก่อนเริ่ม SSE** · ไม่เรียก AI
+5. Storage ล้มทั้งตอนอ่าน metadata และตอน download → error แยกจาก "ไม่พบ" → router ตอบ `503 db_unavailable` **ก่อนเริ่ม SSE** · ไม่เรียก AI · metadata ที่อ่านไม่ได้ (ไม่มี `size` หรือ `mimetype`) นับเป็น Storage ล้ม ไม่ใช่ 500 (self-review #198 · Junior 2026-12-08)
 
 ### 2.3 `get_image_store` (dependency)
 
@@ -60,6 +60,7 @@ feature นี้ทำทั้ง 3 อย่างด้วย bucket `materi
 1. **รูป / canvas** (`{image_path}`, มี token, มี `ImageStore`): ตรวจ session (404, 409, 503) แล้ว `photo_events` กับ `DbRoomState` **ไม่ว่า env ไหน** (ตัดเงื่อนไข `APP_ENV=local`)
 2. **ยืนยันลายมือ** (`ocr/confirm`, มี token, มี `ImageStore`): ตรวจ session แล้ว `confirm_events` กับ `DbRoomState` ทุก env
 3. hint ladder ยังเฉพาะ `APP_ENV=local` (`room-answers-db.md` §2.2 ข้อ 2 ไม่เปลี่ยน): บน staging ตอบผิดครั้งแรก → `reveal` แล้วไปข้อต่อไป (AM-07 · `room-answers-db.md` AC-3) · ถูก → ชมแล้วไปข้อต่อไป · บันทึก `attempts` และ BKT ตามเดิม
+4. โจทย์ค้างอ่านจาก DB **ก่อนเริ่ม SSE** แบบเข้มงวด (self-review #198 · Junior 2026-12-08): อ่านไม่ได้ (DB ล่ม) → `503 db_unavailable` ไม่เรียก AI · ไม่ใช่ "ไม่มีโจทย์ให้ตอบ" (`DbRoomState` เดิมเปลี่ยน DB ล่มเป็น `None`) · ข้อความพิมพ์ยังเป็นแบบเดิมของ #131 (follow-up ของ Jam · ไม่อยู่ใน spec นี้)
 
 ### 2.5 preview ที่รอยืนยันกับหลาย instance (ชั่วคราวสำหรับ demo)
 
@@ -117,6 +118,9 @@ preview ของ `ocr_preview` ที่รอ `ocr/confirm` อยู่ใน
 - **AC-12 (TM-06)** Given Storage ล้มตอนอ่าน metadata หรือตอน download Then `503 db_unavailable` ก่อน SSE · ไม่เรียก AI · ไม่มีแถว `messages` ใหม่
 - **AC-13 (TM-06)** `get_image_store`: `APP_ENV=local` → `LocalImageStore` · ไม่ใช่ local + มีผู้ใช้ → `SupabaseImageStore` · ไม่มี token → `None` และ `send_message` `{image_path}` ตอบ stub `image_reply` เดิม
 
+- **AC-16 (TM-06 · §2.4 ข้อ 4)** Given มี token นอก local และ session เปิดอยู่ When อ่านโจทย์ค้างจาก DB ไม่ได้ (DB ล่ม) ตอนส่งรูป หรือตอน `ocr/confirm` Then `503 db_unavailable` ก่อน SSE · ไม่เรียก `extract_answer` / `check_answer`
+- **AC-12b (§2.2 ข้อ 5)** Given Storage คืนรายการของ object ที่ metadata ไม่มี `size` หรือ `mimetype` Then `StorageUnavailableError` (→ 503) ไม่ใช่ 500
+
 **หน้าเว็บ (May)**
 
 - **AC-14 (AM-02 · May)** Given การ์ดยืนยันลายมือ When กดยืนยันแล้ว API ตอบ `409` `no_pending_ocr` Then แสดงข้อความให้ส่งรูปหรือ canvas ใหม่ (ไม่ใช่ `sendFailed`) · การ์ดใบนั้นกดยืนยันซ้ำไม่ได้ · ข้อความและสถานะการ์ด May ตัดสิน (§10 ข้อ 2)
@@ -152,8 +156,8 @@ preview ของ `ocr_preview` ที่รอ `ocr/confirm` อยู่ใน
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
 | `test_storage_uploads_api.py` | unit (FastAPI + Storage ปลอม + repository ในหน่วยความจำ) | AC-1–AC-6, AC-boundary-upload |
-| `test_storage_image_store.py` | unit (`SupabaseImageStore` กับ client ปลอม) | AC-10, AC-11, AC-boundary-read, AC-12 (ส่วนของ store) |
-| `test_storage_photo_room.py` | unit (router + store ปลอม + `DbRoomState` บน repository ในหน่วยความจำ · `APP_ENV=staging`) | AC-7, AC-8, AC-9, AC-12, AC-13 |
+| `test_storage_image_store.py` | unit (`SupabaseImageStore` กับ client ปลอม) | AC-10, AC-11, AC-boundary-read, AC-12 (ส่วนของ store), AC-12b |
+| `test_storage_photo_room.py` | unit (router + store ปลอม + `DbRoomState` บน repository ในหน่วยความจำ · `APP_ENV=staging`) | AC-7, AC-8, AC-9, AC-12, AC-13, AC-16 |
 | `test_infra_max_instances.py` | unit (อ่าน `infra/cloudbuild.yaml`, `infra/deploy-staging.ps1`) | AC-15 |
 | `test_storage_image_store_db.py` | integration (Supabase local ใน CI · 2 ผู้ใช้ 2 tenant · bucket ของ `0008`) | AC-tenant |
 | (May) test ของ `ChatRoom` | unit (Vitest) | AC-14 |

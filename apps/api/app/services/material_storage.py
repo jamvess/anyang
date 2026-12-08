@@ -82,15 +82,17 @@ class SupabaseMaterialStorage:
         folder, _, name = path.rpartition("/")
         try:
             found = self._bucket().list(folder, {"search": name})
+            for item in found:
+                # A search matches by prefix; an object has metadata, a folder does not.
+                metadata = item.get("metadata")
+                if item.get("name") == name and metadata:
+                    # Inside the try: metadata it cannot read is a Storage failure (503), not
+                    # a 500 (storage-image-store.md §2.2 item 5 · self-review #198).
+                    return StoredObject(
+                        size_bytes=int(metadata["size"]), content_type=str(metadata["mimetype"])
+                    )
         except Exception as error:
             raise _unavailable("storage list", error) from error
-        for item in found:
-            # A search matches by prefix; an object has metadata, a folder does not.
-            metadata = item.get("metadata")
-            if item.get("name") == name and metadata:
-                return StoredObject(
-                    size_bytes=int(metadata["size"]), content_type=str(metadata["mimetype"])
-                )
         return None
 
     def remove(self, path: str) -> None:
