@@ -98,7 +98,7 @@ Vitest + Testing Library · `fetch` ปลอม (`NEXT_PUBLIC_API_URL` = `http:
 ## 9. Out of scope
 
 - หน้าอัปโหลด (S09) และหน้าความคืบหน้า (S11) ที่การ์ด `materials` / `processing` จะพาไป (demo ขั้น 3)
-- แก้ ลบ หรือเก็บ (archive) การเตรียมสอบ · ปุ่ม "เพิ่มไฟล์" บนการ์ด (UC-02 A9 · S5)
+- แก้ ลบ หรือเก็บ (archive) การเตรียมสอบ · ปุ่ม "เพิ่มไฟล์" บนการ์ด (UC-02 A9 · S5 · spec 8 ธ.ค. `add-files-later.md` §2.1 · รอ API)
 - ความพร้อมและหัวข้อที่ยังไม่ผ่านจริง (API ส่ง null · PM-04 หน้า home · S5)
 - หน้าตาตาม wireframe S07, S08, S27 (May ปรับทีหลัง)
 
