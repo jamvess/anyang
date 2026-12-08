@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 อ่านที่มา (requirements UM-10, api.md `DELETE /me` + รอตัดสินข้อ 6, `web-login.md` ออกจากระบบ, `settings-page.md` ของ #182, use-cases) แล้วสรุปเรื่องที่ต้องตัดสิน (ยังไม่มี wireframe ของหน้านี้)
 - [x] 2. 🙋 May ตัดสินหน้าจอและ flow (ทางเข้า, วิธียืนยัน, ข้อความ) ผ่านตัวเลือก
-- [ ] 3. 🤖 spec `specs/features/platform/delete-account.md` → 🙋 May review
-- [ ] 4. 🤖 tests จาก AC (Vitest · mock `DELETE /me` + supabase signOut) → 🙋 May review
+- [x] 3. 🤖 spec `specs/features/platform/delete-account.md` → 🙋 May review
+- [x] 4. 🤖 tests จาก AC (Vitest · mock `DELETE /me` + supabase signOut) → 🙋 May review
 - [ ] 5. 🤖 implement จน test ผ่าน · lint, typecheck, build
 - [ ] 6. 🙋 May ลองในเบราว์เซอร์กับ stub (ยังไม่ลบจริง)
 - [ ] 7. 🙋 `/work-done`
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 4: tests จาก AC-1 ถึง AC-12
+ขั้น 5: implement จน test ผ่าน
 
 ## Waiting on
 
