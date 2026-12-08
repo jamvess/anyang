@@ -62,11 +62,14 @@ class SupabaseMaterialStorage:
     client that cannot be built is 503, not 500 (as the room repository · commit 2520e5b)."""
 
     def __init__(self, client: Client | Callable[[], Client]) -> None:
-        self._client = client
+        # A client object is never callable; anything callable is the factory (self-review).
+        self._make = client if callable(client) else None
+        self._client = None if callable(client) else client
 
     def _bucket(self) -> SyncBucketProxy:
-        if not isinstance(self._client, Client):
-            self._client = self._client()
+        if self._client is None:
+            assert self._make is not None
+            self._client = self._make()
         return self._client.storage.from_(MATERIALS_BUCKET)
 
     def signed_upload_url(self, path: str) -> str:

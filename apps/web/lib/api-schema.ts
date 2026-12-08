@@ -143,7 +143,8 @@ export interface paths {
          *     `{text}` streams `tutor_reply` from the gateway (P4-lite). With `image_path` the photo is read
          *     with `extract_answer` and streams an `ocr_preview` to confirm with
          *     POST /sessions/{id}/ocr/confirm (api.md v1.7 · photo-check-in-room.md); `text` is then the
-         *     photo's caption and does not reach the model. Until Storage exists it is a stub.
+         *     photo's caption and does not reach the model. With a user the photo comes from Supabase
+         *     Storage (storage-image-store.md · local: `.local/uploads`); without a token it is a stub.
          */
         post: operations["send_message_sessions__id__messages_post"];
         delete?: never;
@@ -256,7 +257,8 @@ export interface paths {
          * @description Confirmed or edited lines of the last ocr_preview. SSE: verdict → token → done (AM-02).
          *
          *     The checker of P2 checks the confirmed lines, then `explain_check` explains the result
-         *     (photo-check-in-room.md §2.2). Until Storage exists it is a stub that checks the line count
+         *     (photo-check-in-room.md §2.2). With a user it runs on the room's DB state in every env
+         *     (storage-image-store.md §2.4); without a token it is a stub that checks the line count
          *     against the preview of the image message stub.
          */
         post: operations["confirm_ocr_sessions__id__ocr_confirm_post"];
@@ -2377,7 +2379,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description no_pending_ocr */
+            /** @description no_pending_ocr or session_already_ended */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2404,7 +2406,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;

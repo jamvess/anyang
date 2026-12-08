@@ -508,7 +508,8 @@ async def send_message(
     `{text}` streams `tutor_reply` from the gateway (P4-lite). With `image_path` the photo is read
     with `extract_answer` and streams an `ocr_preview` to confirm with
     POST /sessions/{id}/ocr/confirm (api.md v1.7 · photo-check-in-room.md); `text` is then the
-    photo's caption and does not reach the model. Until Storage exists it is a stub.
+    photo's caption and does not reach the model. With a user the photo comes from Supabase
+    Storage (storage-image-store.md · local: `.local/uploads`); without a token it is a stub.
     """
     if too_long := too_long_message(body.text):
         # Code proposed in tutor-reply-stream.md §10 item 3, pending Junior.
@@ -719,8 +720,8 @@ async def transcribe(
     "/sessions/{id}/ocr/confirm",
     response_class=EventSourceResponse,
     responses={
-        **_SSE_RESPONSE,
-        409: {"model": ErrorResponse, "description": "no_pending_ocr"},
+        **_DB_SSE_RESPONSE,
+        409: {"model": ErrorResponse, "description": "no_pending_ocr or session_already_ended"},
         422: {"model": ErrorResponse, "description": "Invalid body or ocr_lines_mismatch"},
         **RATE_LIMITED_DOCS,
     },
@@ -740,7 +741,8 @@ async def confirm_ocr(
     """Confirmed or edited lines of the last ocr_preview. SSE: verdict → token → done (AM-02).
 
     The checker of P2 checks the confirmed lines, then `explain_check` explains the result
-    (photo-check-in-room.md §2.2). Until Storage exists it is a stub that checks the line count
+    (photo-check-in-room.md §2.2). With a user it runs on the room's DB state in every env
+    (storage-image-store.md §2.4); without a token it is a stub that checks the line count
     against the preview of the image message stub.
     """
     if image_store is None:
