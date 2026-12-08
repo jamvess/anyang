@@ -13,7 +13,7 @@
 - [x] 2. 🤖 สำรวจ + เสนอ spec (Junior อนุมัติข้อ 1–6 + ทางเลือก 1 ของ preview · 2026-12-08)
 - [x] 3. 🤖 `/spec-feature` → `specs/features/check/storage-image-store.md` · แก้ `room-answers-db.md` §2.1 ข้อ 2–3 · `photo-check-in-room.md` §9 · demo checklist: ห้าม merge ตั้งแต่เช้าศุกร์
 - [ ] 4. 🙋 Junior โพสต์กลุ่ม (infra `--max-instances=1` + api.md) → 🤖 แก้ api.md "รอตัดสิน v1.7" ข้อ 1–2 ตามร่าง
-- [ ] 5. 🤖 `/spec-to-tests` → 🙋 Junior review test
+- [ ] 5. 🤖 `/spec-to-tests` (8 ธ.ค. · `bb356aa` · 22 แดง ด้วยเหตุที่ถูก + 2 ไฟล์ import ไม่ได้เพราะยังไม่มี `app.services.storage_image_store` · 5 ผ่านเพราะคุมพฤติกรรมเดิม) → 🙋 Junior review test
 - [ ] 6. 🤖 `/implement-feature`: `/uploads` จริง · `SupabaseImageStore` · `get_image_store` · `DbRoomState` ทุก env · `--max-instances=1` (`cloudbuild.yaml` + `deploy-staging.ps1`) · แถว Region ใน `infra/README.md`
 - [ ] 7. 🙋 ทดสอบบน staging หลัง merge ด้วย test account: ส่งรูป 1 ข้อ + canvas 1 ข้อ → `ocr_preview` → ยืนยัน → `verdict` · มีแถว `attempts` · object อยู่ใต้ `{tenant}/sessions/…`
 - [ ] 8. 🤖 `/work-done` · 🙋 ถาม Junior ก่อน merge (ต้องก่อนเช้าศุกร์ 11 ธ.ค.)
@@ -36,7 +36,7 @@
 
 ## Next step
 
-ข้อ 4–5: รอ Junior โพสต์กลุ่ม แล้วแก้ api.md ตามร่าง · รัน `/spec-to-tests` จาก `specs/features/check/storage-image-store.md` (AC-11 ใช้ `404` ตามข้อเสนอ §10 ข้อ 1 จนกว่า Junior จะตัดสิน) · รอ Junior review test
+รอ Junior review test 6 ไฟล์ (`bb356aa`) + ตัดสิน §10 ข้อ 1 (AC-11: 404 หรือ 422) · รอ Junior โพสต์กลุ่ม แล้วแก้ api.md ตามร่าง v1.29 · หลัง review: `/implement-feature`
 
 ## Waiting on
 
