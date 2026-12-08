@@ -77,7 +77,7 @@ flowchart TB
 |---|---|---|---|---|
 | local | `pnpm dev` | `uv run fastapi dev` | Supabase cloud `anyang-dev` (ทั้งทีมใช้ร่วมกัน · `docs/team/setup.md`) · `supabase start` (Docker) เป็นทางเลือกสำหรับลอง migration ก่อน `db push` (setup.md ไม่ให้ทุกคนลง Docker) | พัฒนา, test |
 | CI | — | pytest ใน GitHub Actions | `supabase start` ใน job `api-integration` (ใส่ migration ทุกไฟล์ใหม่ทุกครั้ง) | test รวม RLS isolation |
-| staging | Vercel production `https://anyang-amber.vercel.app` + preview ต่อ PR | Cloud Run `api-staging` (`asia-southeast1`, min 0 / max 2 instance) · `AI_PROVIDER=fake`, `AUTH_REQUIRED=false` (`infra/env/api-staging.yaml`) | Supabase `anyang-staging` (`sfapuygntxuelsxsgkay`) | demo, PoC, Alpha |
+| staging | Vercel production `https://anyang-amber.vercel.app` + preview ต่อ PR | Cloud Run `api-staging` (`asia-southeast1`, min 0 / max 1 instance ชั่วคราวถึง demo 11 ธ.ค.: preview ลายมืออยู่ในหน่วยความจำ · `storage-image-store.md` §2.5 · เดิม max 2) · `AI_PROVIDER=fake`, `AUTH_REQUIRED=false` (`infra/env/api-staging.yaml`) | Supabase `anyang-staging` (`sfapuygntxuelsxsgkay`) | demo, PoC, Alpha |
 | prod | แผน · เทอม 2 | แผน · Cloud Run `api-prod` | แผน · Supabase `anyang-prod` | Beta, Pilot |
 
 ยังไม่มี Vercel domain แยกสำหรับ staging · production ของ Vercel ชี้ไปที่ `api-staging` และ `anyang-staging` (`infra/README.md`)
