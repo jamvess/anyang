@@ -8,6 +8,8 @@ export const prepStrings = {
   empty: "ยังไม่มีการเตรียมสอบ",
   create: "สร้างการเตรียมสอบ",
   logout: "ออกจากระบบ",
+  // Small link at the bottom, not in the header (delete-account.md · UM-10).
+  deleteAccount: "ลบบัญชี",
   daysLeft: (n: number) => `อีก ${n} วัน`,
   examToday: "สอบวันนี้",
   examPassed: "สอบผ่านไปแล้ว",
