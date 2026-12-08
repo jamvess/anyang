@@ -9,10 +9,10 @@
 
 ## Plan
 
-- [ ] 1. 🤖 อ่านที่มา (UC-02 A9, wireframe S27/S36/S37, ai-orchestration §2.3.6, `ingestion.md`, `materials-db.md`, `upload-page.md`, `scope-chat-web.md` S14) แล้วสรุปคำถามที่ต้องตัดสิน
-- [ ] 2. 🙋 May ตัดสินเรื่องหน้าจอและ flow (ตอบผ่านตัวเลือก)
-- [ ] 3. 🤖 ร่าง spec `specs/features/exam-prep/add-files-later.md` จาก `_TEMPLATE.md`: ฝั่งเว็บ (ปุ่ม "เพิ่มไฟล์" บนการ์ด S27 → S36 ใส่ไฟล์ → S11 → S37 ยืนยันเฉพาะส่วนที่เปลี่ยน) + ฝั่ง API เป็น**ข้อเสนอ รอ Junior/Jam** (อ่านเฉพาะไฟล์ใหม่, รวมหัวข้อเข้า draft ใหม่โดยไม่ซ้ำ, บอกว่าอะไรเปลี่ยนเพราะไฟล์ใหม่)
-- [ ] 4. 🙋 May review spec
+- [x] 1. 🤖 อ่านที่มา (UC-02 A9, wireframe S27/S36/S37, ai-orchestration §2.3.6, `ingestion.md`, `materials-db.md`, `upload-page.md`, `scope-chat-web.md` S14) แล้วสรุปคำถามที่ต้องตัดสิน
+- [x] 2. 🙋 May ตัดสินเรื่องหน้าจอและ flow (ตอบผ่านตัวเลือก)
+- [x] 3. 🤖 ร่าง spec `specs/features/exam-prep/add-files-later.md` จาก `_TEMPLATE.md`: ฝั่งเว็บ (ปุ่ม "เพิ่มไฟล์" บนการ์ด S27 → S36 ใส่ไฟล์ → S11 → S37 ยืนยันเฉพาะส่วนที่เปลี่ยน) + ฝั่ง API เป็น**ข้อเสนอ รอ Junior/Jam** (อ่านเฉพาะไฟล์ใหม่, รวมหัวข้อเข้า draft ใหม่โดยไม่ซ้ำ, บอกว่าอะไรเปลี่ยนเพราะไฟล์ใหม่)
+- [x] 4. 🙋 May review spec
 - [ ] 5. 🤖 checklist: sub-bullet ใต้ข้อ "หน้าไฟล์" (CM-05 spec แล้ว รอ API) และใต้ข้อ "ห้องติว" (TM-11 หน้าเว็บพร้อม รอ API) · ร่างข้อความกลุ่มถึง Junior/Jam
 - [ ] 6. 🙋 `/work-done` (docs อย่างเดียว ไม่มีโค้ด)
 
@@ -25,11 +25,12 @@
 ## Decisions
 
 - 2026-12-08 · TM-11 หน้าเว็บพร้อมแล้ว (progress-card AC-9) เหลือ API จับ intent + ติวเตอร์สรุป → ฝาก Junior/Jam (May เลือก)
+- 2026-12-08 · May ตัดสินหน้าจอ (spec §10 ข้อ 1–4): ปุ่ม "เพิ่มไฟล์" เฉพาะหลังยืนยัน · S36 ใช้หน้าใส่ไฟล์เดิม · S37 ใช้หน้า S14 · การ์ดยังไปห้องติว + ป้ายลิงก์
 - 2026-12-08 · CM-05 ทำแค่ปุ่มไม่ได้ เพราะ ingestion หลังยืนยันจะได้หัวข้อซ้ำ (`ingestion.md` §2.4 ข้อ 4, 6) → เขียน spec ทั้งเส้นก่อน (May เลือก)
 
 ## Next step
 
-ขั้น 1: อ่านที่มาแล้วสรุปคำถามให้ May ตัดสิน
+ขั้น 5: sub-bullet ใน checklist (CM-05, TM-11) + ข้อความกลุ่ม แล้ว `/work-done`
 
 ## Waiting on
 
