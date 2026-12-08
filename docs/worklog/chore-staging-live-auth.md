@@ -15,15 +15,19 @@
 - [x] 4. 🙋 สร้าง secret `supabase-service-role` ใน Secret Manager (พิมพ์ค่าเองผ่าน stdin · Claude ไม่เห็นค่า)
 - [x] 5. 🤖 (หลัง Junior ok คำสั่ง) สร้าง SA `api-runtime` · `roles/aiplatform.user` ระดับ project · `roles/secretmanager.secretAccessor` เฉพาะ secret `supabase-service-role` · `cloudbuild-deployer` ได้ `roles/iam.serviceAccountUser` บน `api-runtime` (ถอดจาก default compute SA)
 - [x] 6. 🤖 `infra/README.md`: อัปเดตหัวข้อ Backend (auth เปิด, runtime SA, secret, live) + "Monday demo checklist"
-- [ ] 7. 🙋 บอกกลุ่ม (แก้ `infra/`) แล้ว merge ตามเวลาที่ตกลงในข้อ Decisions · trigger deploy เอง
-- [ ] 8. 🤖 ตรวจหลัง deploy: `/health` 200 · route ใดๆ ไม่มี token → 401 `missing_token` · token ของ demo account → ข้อความ tutor stream จาก Gemini · มีแถวใน `ai_calls` · runtime SA = `api-runtime`
+- [x] 7. 🤖 (8 ธ.ค.) worklog + `infra/README.md` ตามลำดับใหม่ · demo เป็นศุกร์ 11 ธ.ค. · demo account ดู scope อย่างเดียว · checklist ก่อนวัน demo: demo account + exam prep MTH10101 พร้อมภายในพฤ. 10 ธ.ค., อ่านรูปจาก Storage, ดู Supabase Active วันก่อน demo
+- [x] 8. 🙋 (8 ธ.ค.) ก่อน push Junior รัน SQL นับแถวใน `anyang-staging`: migration ล่าสุด `0004` · `planner_decisions` 0 · `ingestion_jobs` 0 · `materials` 0 · `exam_preps` 0 · ไม่มี test account · โพสต์กลุ่มแล้ว · Junior link → dry-run 14 ไฟล์ → Junior ok → push `0005`–`0018` ไม่มี error → `migration list` ตรงกันครบ `0001`–`0018` → Junior unlink
+- [ ] 9. 🤖 `/work-done` (CI) → 🙋 บอกกลุ่ม (แก้ `infra/`) → Junior ok → merge #120 → deploy
+- [ ] 10. 🤖 ตรวจหลัง deploy: `/health` 200 · route ใดๆ ไม่มี token → 401 `missing_token` · token ของ **test account ของ Junior** → ข้อความ tutor stream จาก Gemini · มีแถวใน `ai_calls` · runtime SA = `api-runtime` · demo account เปิดหน้า scope อย่างเดียว
+- [ ] 11. 🙋 ถอด binding เดิมของ default compute SA (Claude โชว์คำสั่ง · Junior รันเอง) · อัปเดตแถว Service account ใน `infra/README.md`
 
 ## Definition of done
 
 - `api-staging` รันด้วย `api-runtime` (ไม่ใช่ default compute SA ที่เป็น Editor)
 - ทุก endpoint นอก allowlist ตอบ 401 เมื่อไม่มี token · `AUTH_REQUIRED: "true"` ใน `infra/env/api-staging.yaml`
 - `AI_PROVIDER=live` ผ่าน Vertex · service role key มาจาก Secret Manager ไม่อยู่ในไฟล์ใน repo
-- `infra/README.md` มี Monday demo checklist (Supabase ACTIVE, เปิด demo link ก่อนประชุมให้ Cloud Run อุ่น, ทดสอบ login ด้วย demo account)
+- `infra/README.md` มี demo checklist ศุกร์ 11 ธ.ค. (Supabase ACTIVE, เปิด demo link ก่อน demo ให้ Cloud Run อุ่น, ทดสอบห้องติวด้วย test account ของ Junior, demo account ดู scope อย่างเดียว)
+- `anyang-staging` มี migration `0001`–`0018` ตรงกับ `main`
 
 ## Decisions
 
@@ -32,6 +36,9 @@
 - 2026-11-11 · merge PR นี้พร้อม PR login ของ May (ทางเลือก 1) · Claude ไม่ merge เอง ต้องถาม Junior ทุกครั้ง
 - 2026-11-11 · ลำดับงานของ Junior สำหรับวันจันทร์ (Junior ส่งกลุ่มแล้ว): 1) login + #120 2) exam prep API 3) บันทึก messages + resume 4) upload + Storage 5) ingestion (Jam เป็นเจ้าของ · Junior ช่วยเขียน DB) · ไม่ทันให้ตัดจากล่างขึ้นบน
 - 2026-11-11 · Monday demo checklist มี 3 ข้อไปก่อน · เพิ่มการซ้อม journey เต็มวันเสาร์ 15 พ.ย. เมื่อชิ้นอื่นพร้อม
+- 2026-12-08 · demo คือศุกร์ 11 ธ.ค. (S5) · push migration `0005`–`0018` ขึ้น `anyang-staging` (มี `0004` อยู่แล้ว) **ก่อน** merge #120 เพื่อให้ API เจอทุกตารางทันทีที่ auth เปิด · ก่อน push Junior นับแถวด้วย SQL แบบอ่านอย่างเดียวและโพสต์กลุ่ม · Claude หยุดโชว์ dry-run ก่อน push ทุกครั้ง
+- 2026-12-08 · demo account ใช้ดูหน้า scope เท่านั้น · ทดสอบห้องติวและ stream ด้วย test account ของ Junior (`+test`) เท่านั้น (Junior)
+- 2026-12-08 · อ่านรูปจาก Storage บน staging (canvas/รูปคำตอบ) ต้องมีใน demo ศุกร์ · เป็นงานถัดไปทันทีหลัง #120 (Junior)
 
 ## Done today (2026-11-11)
 
@@ -39,7 +46,7 @@
 
 ## Next step
 
-ข้อ 7: เมื่อ PR login ของ May พร้อม → Junior บอกกลุ่ม (แก้ `infra/`) → `git merge origin/main` ใน branch นี้ → `/work-done` → **ถาม Junior ก่อน merge #120** (merge พร้อม PR ของ May) · ข้อ 8 หลัง deploy: `/health` 200 · `curl -s -o /dev/null -w "%{http_code}" -X POST <api>/exam-preps` ได้ 401 · login demo account บน https://anyang-amber.vercel.app แล้วส่งข้อความ ต้องได้ Gemini stream · `gcloud run services describe api-staging --region=asia-southeast1 --format="value(spec.template.spec.serviceAccountName)"` = `api-runtime@…` · มีแถวใหม่ใน `ai_calls` · แล้วถอด binding เดิม: `gcloud iam service-accounts remove-iam-policy-binding 659706857266-compute@developer.gserviceaccount.com --project=anyang-513006 --member="serviceAccount:cloudbuild-deployer@anyang-513006.iam.gserviceaccount.com" --role="roles/iam.serviceAccountUser"` (Junior ok แล้ว) · อัปเดตแถว Service account ใน `infra/README.md`
+ข้อ 9: `/work-done` → CI → บอกกลุ่ม (แก้ `infra/`) → **ถาม Junior ก่อน merge #120** · ก่อนข้อ 10 Junior สร้าง test account บน `anyang-staging` เอง · ข้อ 10 คำสั่งตรวจ: `curl -s -o /dev/null -w "%{http_code}" -X POST <api>/exam-preps` ได้ 401 · login test account ของ Junior บน https://anyang-amber.vercel.app แล้วส่งข้อความ ต้องได้ Gemini stream · `gcloud run services describe api-staging --region=asia-southeast1 --format="value(spec.template.spec.serviceAccountName)"` = `api-runtime@…` · มีแถวใหม่ใน `ai_calls` · ข้อ 11: `gcloud iam service-accounts remove-iam-policy-binding 659706857266-compute@developer.gserviceaccount.com --project=anyang-513006 --member="serviceAccount:cloudbuild-deployer@anyang-513006.iam.gserviceaccount.com" --role="roles/iam.serviceAccountUser"` (Junior ok แล้ว) · **งานถัดไปทันทีหลัง #120:** `ImageStore` ที่อ่านรูปจาก Supabase Storage บน staging (canvas/รูปคำตอบ · ตอนนี้ `get_image_store` คืน `None` นอก local → ตรวจรูปเป็น stub) · ต้องมีใน demo ศุกร์ 11 ธ.ค.
 
 ## Waiting on
 

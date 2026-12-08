@@ -97,11 +97,20 @@ curl -s https://api-staging-659706857266.asia-southeast1.run.app/health
 curl -s -o /dev/null -D - -X OPTIONS https://api-staging-659706857266.asia-southeast1.run.app/health -H "Origin: https://anyang-amber.vercel.app" -H "Access-Control-Request-Method: POST" | grep -i access-control-allow-origin
 ```
 
-**Monday demo checklist** (advisor update · ทำเช้าวันประชุม ก่อนเริ่ม 30 นาที)
+**Demo checklist ศุกร์ 11 ธ.ค.** (demo S5)
+
+ก่อนวัน demo:
+
+- **ภายในพฤ. 10 ธ.ค.: demo account + exam prep พร้อม** · สร้าง demo account บน `anyang-staging` · เตรียม exam prep 1 อัน (MTH10101) ที่อ่านไฟล์เสร็จแล้วและยืนยัน scope แล้ว · ingestion กับ AI จริงใช้ประมาณ 6 นาที อย่ารอวัน demo
+- **อ่านรูปจาก Storage บน staging ต้องใช้ได้** (คำตอบจาก canvas/รูปถ่าย) · ตอนนี้ `get_image_store` คืน `None` นอก local ทำให้ตรวจรูปเป็น stub · เป็นงานถัดไปทันทีหลัง #120
+- **วันก่อน demo: เปิด Supabase Dashboard แล้วดูว่า `anyang-staging` เป็น Active** · free tier pause project ที่ไม่มีคนใช้ (ถูก pause จริงเมื่อ 8 ธ.ค.) · ถ้า pause อยู่ กด Restore แล้วรอให้ขึ้น Healthy
+
+เช้าวัน demo (ก่อนเริ่ม 30 นาที):
 
 1. **Supabase `anyang-staging` ต้อง ACTIVE** · free tier จะ pause project ที่ไม่มีคนใช้ · `npx supabase projects list` ต้องขึ้น `ACTIVE_HEALTHY` (Dashboard ขึ้น Healthy ก่อน CLI ได้) · ถ้าเป็น `INACTIVE` กด Restore ใน Dashboard แล้วรอ · ถ้า pause อยู่ login ไม่ได้ และ API ตอบ `503 auth_unavailable`
 2. **อุ่น Cloud Run** · เปิด demo link (https://anyang-amber.vercel.app) 1 ครั้งก่อนประชุม และเปิด `curl -s https://api-staging-659706857266.asia-southeast1.run.app/health` · `--min-instances=0` ทำให้ request แรกเจอ cold start ประมาณ 6 วินาที (P6-lite)
-3. **ทดสอบ login ด้วย demo account** · login บน demo link → เปิดห้องติว → ส่ง 1 ข้อความ → ต้องได้คำตอบจาก Gemini แบบ stream (ไม่ใช่ข้อความ stub) · ถ้าได้ 401 ให้ logout แล้ว login ใหม่ (token หมดอายุ)
+3. **ทดสอบห้องติวด้วย test account ของ Junior** (ไม่ใช่ demo account) · login บน demo link → เปิดห้องติว → ส่ง 1 ข้อความ → ต้องได้คำตอบจาก Gemini แบบ stream (ไม่ใช่ข้อความ stub) · ถ้าได้ 401 ให้ logout แล้ว login ใหม่ (token หมดอายุ)
+4. **demo account ใช้ดูหน้า scope เท่านั้น** · login แล้วเปิดหน้า scope ได้ · ห้ามใช้ demo account ทดสอบห้องติวหรือ stream (Junior 8 ธ.ค.)
 
 **กัน cold start ทั้งช่วง demo** (ทางเลือก) ตั้ง min instance เป็น 1 ก่อน demo · หลัง demo ตั้งกลับเป็น 0 ทันที (instance ที่เปิดค้างกิน trial credit)
 
