@@ -19,14 +19,16 @@ advisor (25 พ.ย.) ขอให้ดาวบอกว่าผู้เร�
 
 | ค่า (`importance` ของการ์ด · `stars` ของ `GET /scope`) | ป้าย | หน้าตา |
 |---|---|---|
-| 3 | **ออกบ่อย** | พื้นส้มเข้ม ตัวอักษรขาว + ขีดสัญญาณ 3 ขีด |
-| 2 | **ออกบางครั้ง** | พื้นส้มอ่อน ตัวอักษรส้มเข้ม + ขีด 2 |
-| 1 | **ไม่เคยออก** | พื้นเทา ตัวอักษรเทาเข้ม + ขีด 1 |
+| 3 | **สำคัญมาก** | พื้นส้มเข้ม ตัวอักษรขาว + ขีดสัญญาณ 3 ขีด |
+| 2 | **สำคัญปานกลาง** | พื้นส้มอ่อน ตัวอักษรส้มเข้ม + ขีด 2 |
+| 1 | **สำคัญน้อย** | พื้นเทา ตัวอักษรเทาเข้ม + ขีด 1 |
+
+**เปลี่ยน 8 ธ.ค. (May · `fix/importance-low-label`):** เดิม "ออกบ่อย / ออกบางครั้ง / ไม่เคยออก" · ระดับไม่ได้มาจากข้อสอบเก่าอย่างเดียว (ไม่มีข้อสอบเก่า → แบ่งตามจำนวนหน้า · ผู้ใช้ตั้งเอง เช่น "ไม่ค่อยออก" · `compute-importance.md` §2 ขั้น 2–3) คำเดิมจึงบอกผิดได้ · หน้าเว็บเลือกคำตามที่มาไม่ได้ (business logic) จึงใช้คำที่จริงทุกกรณี · ที่มาจริงอยู่ในเหตุผลข้างชื่อหัวข้อ · คำกลาง "สำคัญปานกลาง" ไม่ใช่ "สำคัญ" เพื่อไม่ให้เป็นส่วนของคำอื่น
 | 0 | ไม่มีป้าย (หน้า scope ใช้ป้าย "ตัดออก" เดิม) | — |
 | อื่นๆ / null | ไม่มีป้าย | — |
 
 - ป้ายบอกด้วยคำเสมอ ไม่ใช้สีอย่างเดียว (คนตาบอดสี) · ขีดสัญญาณเป็น `aria-hidden`
-- `aria-label` ของป้าย = "โอกาสออกสอบ: {คำ}"
+- `aria-label` ของป้าย = "ความสำคัญ: {คำ}"
 - ค่ามาจาก API ตรงๆ หน้าเว็บไม่คำนวณ (`apps/web/CLAUDE.md`)
 
 ### 2.2 ดาวความแม่น (`components/topics/MasteryStars.tsx` ใหม่)
@@ -57,7 +59,7 @@ advisor (25 พ.ย.) ขอให้ดาวบอกว่าผู้เร�
 
 ### 2.5 ข้อความ
 
-- `components/topics/strings.ts` (ใหม่): `importanceHigh` "ออกบ่อย" · `importanceMid` "ออกบางครั้ง" · `importanceLow` "ไม่เคยออก" · `importanceLabel(word)` "โอกาสออกสอบ: {word}" · `masteryLabel(n)` "ความแม่น {n} จาก 5 ดาว" · `masteryUnknown` "ความแม่น —" · `starOption(n)` "{n} ดาว" · `masteryLegend(name)` "ความแม่น: {name}"
+- `components/topics/strings.ts` (ใหม่): `importanceHigh` "สำคัญมาก" · `importanceMid` "สำคัญปานกลาง" · `importanceLow` "สำคัญน้อย" · `importanceLabel(word)` "ความสำคัญ: {word}" · `masteryLabel(n)` "ความแม่น {n} จาก 5 ดาว" · `masteryUnknown` "ความแม่น —" · `starOption(n)` "{n} ดาว" · `masteryLegend(name)` "ความแม่น: {name}"
 - `components/chat/strings.ts` เพิ่ม: `progressSelfReadinessLabel` "ความพร้อมที่คุณประเมิน" · `progressSelfExplain` "ความพร้อมที่คุณประเมินมาจากดาวที่คุณให้เอง ส่วนความพร้อมมาจากการทำโจทย์"
 - `components/scope/strings.ts` เพิ่ม: `rateHint` "ให้ดาวตัวเอง · 1 = ยังไม่แม่น 5 = แม่นมาก" · `rateFailed` "บันทึกดาวไม่ได้ ลองใหม่อีกครั้ง" · `rateExcluded` "หัวข้อนี้ถูกตัดออกแล้ว" · ลบ `stars`, `starsUnknown` (ไม่ใช้แล้ว)
 
@@ -68,7 +70,7 @@ advisor (25 พ.ย.) ขอให้ดาวบอกว่าผู้เร�
 | Input | `progress_card` / `GET …/progress` → `ProgressCardEvent` | `{readiness: 0.25, self_readiness: 0.4, topics: [{name: "ผลต่างกำลังสอง", mastery_stars: 3, importance: 3, level: "developing", …}]}` |
 | Input | `GET /exam-preps/{id}/scope` → `Scope` (`topics[].stars` = ความสำคัญ 0–3 เดิม) | `{topics: [{id: "t3", stars: 3, …}]}` |
 | Output | `PUT /exam-preps/{prep_id}/topics/{topic_id}/self-rating` | `{stars: 4}` → `200 ProgressTopic {mastery_stars: 4, …}` |
-| Output (จอ) | แถวการ์ด / แถว scope | "ผลต่างกำลังสอง · [ออกบ่อย] · ★★★☆☆ · กำลังดี" |
+| Output (จอ) | แถวการ์ด / แถว scope | "ผลต่างกำลังสอง · [สำคัญมาก] · ★★★☆☆ · กำลังดี" |
 
 ## 4. Acceptance criteria
 
@@ -76,7 +78,7 @@ test ทั้งหมดไม่เรียก API หรือ AI จริ
 
 **ป้ายและดาว**
 
-- **AC-1 (SM-03)** Given `importance` 3, 2, 1 Then ป้าย "ออกบ่อย", "ออกบางครั้ง", "ไม่เคยออก" ตามลำดับ · แต่ละป้ายมี `aria-label` "โอกาสออกสอบ: {คำ}" · Given 0, 4, null Then ไม่มีป้าย
+- **AC-1 (SM-03)** Given `importance` 3, 2, 1 Then ป้าย "สำคัญมาก", "สำคัญปานกลาง", "สำคัญน้อย" ตามลำดับ · แต่ละป้ายมี `aria-label` "ความสำคัญ: {คำ}" · Given 0, 4, null Then ไม่มีป้าย
 - **AC-2 (TM-15)** Given `mastery_stars` 1, 3, 5 Then ดาวเต็ม 1, 3, 5 ดวงจาก 5 และ `aria-label` "ความแม่น n จาก 5 ดาว" · Given 0 หรือ 6 Then ดาวเต็ม 0 ดวง และ "ความแม่น —"
 
 **การ์ดความคืบหน้า**

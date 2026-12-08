@@ -44,7 +44,7 @@ describe("stars and tags · self-review fixes", () => {
     );
 
     expect(getByRole("img", { name: "ความแม่น 3 จาก 5 ดาว" })).toBeTruthy();
-    expect(getByRole("img", { name: "โอกาสออกสอบ: ออกบ่อย" })).toBeTruthy();
+    expect(getByRole("img", { name: "ความสำคัญ: สำคัญมาก" })).toBeTruthy();
     container.querySelectorAll("[data-star]").forEach((s) => expect(s.getAttribute("aria-hidden")).toBe("true"));
   });
 

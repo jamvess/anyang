@@ -91,12 +91,12 @@ describe("S13 self-review fixes", () => {
 
     await send(u, "ข้อแรก"); // unknown partial patch → a quiet reload goes out
     await send(u, "ข้อสอง"); // t7 → 3 while that reload is pending
-    expect(tagOf(u.container, "t7")?.textContent).toContain("ออกบ่อย");
+    expect(tagOf(u.container, "t7")?.textContent).toContain("สำคัญมาก");
 
     await act(async () => releaseGet(json(scopeFixture))); // the old list: t7 is 2
     await settle();
 
-    expect(tagOf(u.container, "t7")?.textContent).toContain("ออกบ่อย");
+    expect(tagOf(u.container, "t7")?.textContent).toContain("สำคัญมาก");
   });
 
   it("SM06 a stream cut after a patch with no reply says the tutor cannot answer", async () => {
@@ -108,7 +108,7 @@ describe("S13 self-review fixes", () => {
     await stream.close();
     await settle();
 
-    expect(tagOf(u.container, "t7")?.textContent).toContain("ออกบ่อย");
+    expect(tagOf(u.container, "t7")?.textContent).toContain("สำคัญมาก");
     expect(messages(u.container).at(-1)).toEqual(["tutor", W.aiDown]);
   });
 
@@ -281,7 +281,7 @@ describe("S13 second self-review fixes", () => {
     await act(async () => releaseGet(json(scopeFixture))); // read before the patch: t7 is 2
     await settle();
 
-    expect(tagOf(u.container, "t7")?.textContent).toContain("ออกบ่อย");
+    expect(tagOf(u.container, "t7")?.textContent).toContain("สำคัญมาก");
   });
 
   it("SM07 a topic moved down sorts after the topic that still has its new number", async () => {
