@@ -82,9 +82,9 @@ describe("scope_patch updates the list at once (SM-07)", () => {
     await stream.push(patch("t7", { stars: 3, reason: "คุณบอกว่าอาจารย์เน้นมาก" }));
 
     // before done
-    expect(tagOf(u.container, "t7")?.textContent).toContain("ออกบ่อย");
+    expect(tagOf(u.container, "t7")?.textContent).toContain("สำคัญมาก");
     const line = changeLine(u.container, "t7")!.textContent!;
-    expect(line).toContain("ออกบางครั้ง → ออกบ่อย");
+    expect(line).toContain("สำคัญปานกลาง → สำคัญมาก");
     expect(line).toContain(W.justNow);
     expect(item(u.container, "t7").textContent).toContain("คุณบอกว่าอาจารย์เน้นมาก");
     expect(["t1", "t2", "t3", "t5", "t9"].map((id) => tagOf(u.container, id)?.textContent)).toEqual(otherTags);
@@ -103,7 +103,7 @@ describe("scope_patch updates the list at once (SM-07)", () => {
     expect(tagOf(u.container, "t2")).toBeNull();
     expect(item(u.container, "t2").textContent).toContain("ตัดออก");
     expect(rowIds(u.container).at(-1)).toBe("t2");
-    expect(changeLine(u.container, "t2")!.textContent).toContain("ออกบ่อย → ตัดออก");
+    expect(changeLine(u.container, "t2")!.textContent).toContain("สำคัญมาก → ตัดออก");
   });
 
   // AC-11
@@ -151,7 +151,7 @@ describe("scope_patch updates the list at once (SM-07)", () => {
     expect(rowIds(u.container)).toContain("t10");
     expect(item(u.container, "t10").textContent).toContain("หาค่า x จากสมการกำลังสอง");
     expect(item(u.container, "t10").textContent).toContain("นอกเอกสาร");
-    expect(tagOf(u.container, "t10")?.textContent).toContain("ออกบางครั้ง");
+    expect(tagOf(u.container, "t10")?.textContent).toContain("สำคัญปานกลาง");
     expect(changeLine(u.container, "t10")!.textContent).toContain("เพิ่มเมื่อสักครู่");
   });
 
@@ -188,7 +188,7 @@ describe("scope_patch updates the list at once (SM-07)", () => {
     await send(u, "การจัดกลุ่มเน้นมาก");
     await send(u, "เอ๊ะ ไม่ใช่ ไม่ค่อยออก");
 
-    expect(changeLine(u.container, "t7")!.textContent).toContain("ออกบ่อย → ไม่เคยออก");
+    expect(changeLine(u.container, "t7")!.textContent).toContain("สำคัญมาก → สำคัญน้อย");
   });
 });
 
@@ -199,7 +199,7 @@ describe("no logic in the page (AC-33)", () => {
     await send(u, "เอากำลังสามขึ้นก่อน");
 
     expect(rowIds(u.container)[0]).toBe("t9");
-    expect(tagOf(u.container, "t9")?.textContent).toContain("ไม่เคยออก");
+    expect(tagOf(u.container, "t9")?.textContent).toContain("สำคัญน้อย");
   });
 
   it("SM07 an importance patch does not change the order", async () => {
@@ -209,6 +209,6 @@ describe("no logic in the page (AC-33)", () => {
     await send(u, "กำลังสามออกบ่อย");
 
     expect(rowIds(u.container)).toEqual(before);
-    expect(tagOf(u.container, "t9")?.textContent).toContain("ออกบ่อย");
+    expect(tagOf(u.container, "t9")?.textContent).toContain("สำคัญมาก");
   });
 });

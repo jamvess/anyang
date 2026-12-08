@@ -93,10 +93,10 @@ describe("S14 change summary (SM-08)", () => {
     const list = changeRows(u.container);
     expect(list).toHaveLength(2);
     expect(list[0]).toContain("การจัดกลุ่ม");
-    expect(list[0]).toContain("ออกบางครั้ง → ออกบ่อย");
+    expect(list[0]).toContain("สำคัญปานกลาง → สำคัญมาก");
     expect(list[0]).toContain("เพราะคุณบอกว่าอาจารย์เน้นมาก");
     expect(list[1]).toContain("กำลังสาม");
-    expect(list[1]).toContain("ไม่เคยออก → ไม่เอา");
+    expect(list[1]).toContain("สำคัญน้อย → ไม่เอา");
     expect(list[1]).toContain("เพราะคุณบอกว่าไม่ต้องเรียน");
   });
 
@@ -104,10 +104,10 @@ describe("S14 change summary (SM-08)", () => {
   it.each([
     ["rename", { op: "rename", before: { name: "ลิมิต" }, after: { name: "ลิมิตและความต่อเนื่อง" } }, "ลิมิต → ลิมิตและความต่อเนื่อง"],
     ["reorder", { op: "reorder", before: { order: 4 }, after: { order: 1 } }, "ข้อ 4 → ข้อ 1"],
-    ["add_topic", { op: "add_topic", before: null, after: { name: "อนุพันธ์ย่อย", importance: 3 } }, "เพิ่มหัวข้อใหม่ · ออกบ่อย"],
+    ["add_topic", { op: "add_topic", before: null, after: { name: "อนุพันธ์ย่อย", importance: 3 } }, "เพิ่มหัวข้อใหม่ · สำคัญมาก"],
     ["exclude_skill", { op: "exclude_skill", before: { skill_name: "โจทย์ปัญหา" }, after: { skill_name: "โจทย์ปัญหา" } }, "ไม่เอาโจทย์แบบ โจทย์ปัญหา"],
     ["include_skill", { op: "include_skill", before: { skill_name: "โจทย์ปัญหา" }, after: { skill_name: "โจทย์ปัญหา" } }, "เอาโจทย์แบบ โจทย์ปัญหา กลับมา"],
-    ["include", { op: "include", before: { importance: 0 }, after: { importance: 2 } }, "ไม่เอา → ออกบางครั้ง"],
+    ["include", { op: "include", before: { importance: 0 }, after: { importance: 2 } }, "ไม่เอา → สำคัญปานกลาง"],
   ])("SM08 shows %s", async (_op, over, text) => {
     const u = await open({ [CHANGES]: () => json([change(over)]) });
 
@@ -161,7 +161,7 @@ describe("S14 change summary (SM-08)", () => {
     expect(u.getByText("ขอบเขตสุดท้าย · 3 หัวข้อ")).toBeTruthy();
     const final = finalRows(u.container);
     expect(final.map((r) => r.getAttribute("data-final-topic"))).toEqual(["t1", "t2", "t7"]);
-    expect(final[1].querySelector("[data-importance]")?.textContent).toContain("ออกบ่อย");
+    expect(final[1].querySelector("[data-importance]")?.textContent).toContain("สำคัญมาก");
   });
 });
 

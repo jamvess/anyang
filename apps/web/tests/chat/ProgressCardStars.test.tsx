@@ -35,10 +35,10 @@ describe("ProgressCard · mastery stars and importance", () => {
     const { getByRole } = render(<ProgressCard card={CARD} />);
 
     expect(rows(getByRole("group"))).toEqual([
-      { name: "ตัวประกอบร่วม", tag: "ไม่เคยออก", stars: 5, label: "ความแม่น 5 จาก 5 ดาว", level: "ผ่าน" },
-      { name: "ผลต่างกำลังสอง", tag: "ออกบ่อย", stars: 3, label: "ความแม่น 3 จาก 5 ดาว", level: "กำลังดี" },
-      { name: "กำลังสองสมบูรณ์", tag: "ออกบางครั้ง", stars: 1, label: "ความแม่น 1 จาก 5 ดาว", level: "ยังไม่เริ่ม" },
-      { name: "แยกตัวประกอบพหุนามดีกรีสอง", tag: "ออกบ่อย", stars: 2, label: "ความแม่น 2 จาก 5 ดาว", level: "อ่อน" },
+      { name: "ตัวประกอบร่วม", tag: "สำคัญน้อย", stars: 5, label: "ความแม่น 5 จาก 5 ดาว", level: "ผ่าน" },
+      { name: "ผลต่างกำลังสอง", tag: "สำคัญมาก", stars: 3, label: "ความแม่น 3 จาก 5 ดาว", level: "กำลังดี" },
+      { name: "กำลังสองสมบูรณ์", tag: "สำคัญปานกลาง", stars: 1, label: "ความแม่น 1 จาก 5 ดาว", level: "ยังไม่เริ่ม" },
+      { name: "แยกตัวประกอบพหุนามดีกรีสอง", tag: "สำคัญมาก", stars: 2, label: "ความแม่น 2 จาก 5 ดาว", level: "อ่อน" },
     ]);
   });
 

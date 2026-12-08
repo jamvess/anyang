@@ -13,15 +13,15 @@ afterEach(cleanup);
 
 describe("ImportanceTag", () => {
   it.each([
-    [3, "ออกบ่อย"],
-    [2, "ออกบางครั้ง"],
-    [1, "ไม่เคยออก"],
+    [3, "สำคัญมาก"],
+    [2, "สำคัญปานกลาง"],
+    [1, "สำคัญน้อย"],
   ])("SM03 importance %s is the tag %s, labelled for screen readers (AC-1)", (value, word) => {
     const { container } = render(<ImportanceTag value={value} />);
 
     const tag = container.querySelector<HTMLElement>("[data-importance]")!;
     expect(tag.textContent).toBe(word);
-    expect(tag.getAttribute("aria-label")).toBe(`โอกาสออกสอบ: ${word}`);
+    expect(tag.getAttribute("aria-label")).toBe(`ความสำคัญ: ${word}`);
   });
 
   it.each([[0], [4], [null]])("SM03 importance %s shows no tag (AC-1)", (value) => {
