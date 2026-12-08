@@ -8,8 +8,8 @@ repositories are the fakes of room-answers-db (#132); SymPy is real; APP_ENV is 
 Interfaces these tests expect (to be built by /implement-feature):
 - the photo and confirm paths use `DbRoomState` in every env when there is a token and an
   `ImageStore` (room-answers-db.md §2.1 items 2-3 as changed by this spec)
-- `ImageTooLargeError` → `422 file_too_large`, `StorageUnavailableError` → `503 db_unavailable`,
-  both before the SSE starts
+- `ImageTooLargeError` → `422 file_too_large`, `NotAnImageError` → `422 unsupported_type`,
+  `StorageUnavailableError` → `503 db_unavailable`, all before the SSE starts
 """
 
 import json
@@ -171,13 +171,16 @@ def test_AM01_no_object_at_the_path_is_not_found_and_no_ai_runs(
     assert room.requests("extract_answer") == []
 
 
-def test_TM21_an_object_that_is_not_an_image_is_not_found(room: Room, storage: FakeStorage) -> None:
-    # AC-11 · 404 per spec §10 item 1 (proposal, pending Junior)
+def test_TM21_an_object_that_is_not_an_image_is_unsupported(
+    room: Room, storage: FakeStorage
+) -> None:
+    # AC-11 · spec §10 item 1 (Junior 2026-12-08): 422 unsupported_type, nothing downloaded
     path = f"{USER.tenant_id}/sessions/{room.session_id}/{uuid.uuid4()}.png"
     storage.put(path, b"OggS", "audio/webm")
 
-    assert_error(send_photo(room, path), 404, "not_found")
+    assert_error(send_photo(room, path), 422, "unsupported_type")
     assert storage.downloads == []
+    assert room.requests("extract_answer") == []
 
 
 @pytest.mark.parametrize(

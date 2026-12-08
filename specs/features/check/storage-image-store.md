@@ -6,7 +6,7 @@
 | Requirements | TM-06 (ตอบด้วยรูป), AM-01 (อ่านลายมือ), AM-02 (ยืนยันก่อนตรวจ), TM-21 (ขนาดและชนิดไฟล์จาก config), SA-06 (isolation), AI-07 (ไม่ส่งข้อมูลจริงผ่าน free tier) |
 | Owner | Junior |
 | Reviewer | Junior (spec + test) · May ดู AC-14 (หน้าเว็บ) |
-| Status | draft 2026-12-08 · ขอบเขตอนุมัติแล้ว (Junior 2026-12-08 ข้อ 1–6 + ทางเลือก 1 ของ preview) |
+| Status | approved 2026-12-08 (Junior · spec + test · §10 ข้อ 1 = `422 unsupported_type`) |
 | Related system spec | `photo-check-in-room.md` §2.1, §2.4, §9 · `room-answers-db.md` §2.1, §2.2 ข้อ 8 · `room-sessions-db.md` §2.7 · `materials-db.md` §2.2 (signed URL ด้วย JWT ของผู้ใช้) · api.md "ห้องติว" `POST /sessions/{id}/uploads` + "รอตัดสิน v1.7" ข้อ 1–2 · migration `0008` (bucket `materials` + storage policy) · `infra/README.md` |
 
 ## 1. Context
@@ -42,7 +42,7 @@ feature นี้ทำทั้ง 3 อย่างด้วย bucket `materi
 2. store ตรวจ path ซ้ำด้วยรูปแบบของ upload (`upload_path_ok` · uuid / `sessions` / uuid / ชื่อไฟล์) → ไม่ผ่าน → `None`
 3. อ่าน **metadata ก่อน** (ขนาดและ content type ที่ Storage บันทึก · แบบ `object_info` ของ materials):
    - ไม่มี object → `None` → router ตอบ `404 not_found` (เดิม)
-   - content type ไม่อยู่ใน `UPLOAD_CONTENT_TYPES["image"]` → `None` → `404 not_found` (ไม่ใช่รูปที่ `/uploads` ให้อัปโหลด · ดู §10 ข้อ 1)
+   - content type ไม่อยู่ใน `UPLOAD_CONTENT_TYPES["image"]` → ไม่ download · store ส่งสัญญาณ "ไม่ใช่รูป" → router ตอบ `422 unsupported_type` (code ที่มีอยู่แล้ว · Junior 2026-12-08 · §10 ข้อ 1)
    - ขนาดเกิน `guards.max_image_mb` × 1,048,576 → ไม่ download · store ส่งสัญญาณ "ใหญ่เกิน" → router ตอบ `422 file_too_large` (ข้อความเดียวกับการตรวจขนาดเดิม)
 4. ผ่านทั้งหมด → download → `Image(data, mime_type)` โดย `mime_type` จาก metadata · router ยังตรวจ `len(data)` ซ้ำตามเดิม (Storage อาจรายงานขนาดไม่ตรง)
 5. Storage ล้มทั้งตอนอ่าน metadata และตอน download → error แยกจาก "ไม่พบ" → router ตอบ `503 db_unavailable` **ก่อนเริ่ม SSE** · ไม่เรียก AI
@@ -89,7 +89,7 @@ preview ของ `ocr_preview` ที่รอ `ocr/confirm` อยู่ใน
 | Input (`/uploads`) | `UploadRequest` `{kind, content_type, file_name, size_bytes}` (เดิม) | `{"kind": "image", "content_type": "image/png", "file_name": "canvas.png", "size_bytes": 48211}` |
 | Output (`/uploads`) | `UploadTicket` `{upload_url, path}` · ไม่มี `X-Stub` | `{"upload_url": "https://<ref>.supabase.co/storage/v1/object/upload/sign/materials/<tenant>/sessions/<session>/<uuid>.png?token=…", "path": "<tenant>/sessions/<session>/<uuid>.png"}` |
 | Input (store) | `path: str` | `<tenant>/sessions/<session>/<uuid>.png` |
-| Output (store) | `Image(data: bytes, mime_type: str)` \| `None` \| "ใหญ่เกิน" \| Storage ล้ม | `Image(b"\x89PNG…", "image/png")` |
+| Output (store) | `Image(data: bytes, mime_type: str)` \| `None` \| "ใหญ่เกิน" \| "ไม่ใช่รูป" \| Storage ล้ม | `Image(b"\x89PNG…", "image/png")` |
 | Input/Output (ส่งรูป, ยืนยัน) | เดิมตาม `photo-check-in-room.md` §3 | SSE `ocr_preview` · `verdict` |
 
 ## 4. Acceptance criteria
@@ -112,7 +112,7 @@ preview ของ `ocr_preview` ที่รอ `ocr/confirm` อยู่ใน
 - **AC-8 (AM-02, AM-07)** Given AC-7 แล้ว When `ocr/confirm` ด้วยบรรทัดเดิม Then `verdict` มาก่อน `token` · มีแถว `attempts` 1 แถวของโจทย์ค้าง · ตอบผิดครั้งแรก → `reveal` (ไม่มี hint ladder นอก local) แล้ว `problem` ข้อใหม่
 - **AC-9 (SA-06)** When `image_path` ของ session อื่น หรือ tenant อื่น หรือมี `..` Then `404 not_found` · Storage ไม่ถูกเรียก · `extract_answer` ไม่ถูกเรียก
 - **AC-10 (AM-01)** Given ไม่มี object ที่ path นั้น Then `404 not_found` · download ไม่ถูกเรียก · ไม่เรียก AI
-- **AC-11 (TM-21)** Given metadata มี content type `audio/webm` ที่ path ของรูป Then `404 not_found` · download ไม่ถูกเรียก
+- **AC-11 (TM-21)** Given metadata มี content type `audio/webm` ที่ path ของรูป Then `422 unsupported_type` · download ไม่ถูกเรียก · ไม่เรียก AI
 - **AC-boundary-read (TM-21)** Given metadata size = M × 1,048,576 − 1 และ = M × 1,048,576 → download และได้ `ocr_preview` · = M × 1,048,576 + 1 → `422 file_too_large` · download ไม่ถูกเรียก · ไม่เรียก AI
 - **AC-12 (TM-06)** Given Storage ล้มตอนอ่าน metadata หรือตอน download Then `503 db_unavailable` ก่อน SSE · ไม่เรียก AI · ไม่มีแถว `messages` ใหม่
 - **AC-13 (TM-06)** `get_image_store`: `APP_ENV=local` → `LocalImageStore` · ไม่ใช่ local + มีผู้ใช้ → `SupabaseImageStore` · ไม่มี token → `None` และ `send_message` `{image_path}` ตอบ stub `image_reply` เดิม
@@ -138,10 +138,10 @@ preview ของ `ocr_preview` ที่รอ `ocr/confirm` อยู่ใน
 | Endpoint / event | Request | Response |
 |---|---|---|
 | `POST /sessions/{id}/uploads` | เดิม | เดิม `{upload_url, path}` · **มี token นอก local: URL จริงของ Storage ไม่มี `X-Stub`** · error ใหม่ของ endpoint นี้ที่มีอยู่แล้วในระบบ: `404 not_found`, `409 session_already_ended`, `503 db_unavailable` |
-| `POST /sessions/{id}/messages` `{image_path}` | เดิม | เดิม · มี token นอก local: ใช้ `ImageStore` จริงและ `DbRoomState` · `503 db_unavailable` ก่อน SSE เมื่อ Storage ล้ม |
+| `POST /sessions/{id}/messages` `{image_path}` | เดิม | เดิม · มี token นอก local: ใช้ `ImageStore` จริงและ `DbRoomState` · `503 db_unavailable` ก่อน SSE เมื่อ Storage ล้ม · `422 unsupported_type` เมื่อ object ไม่ใช่รูป (code เดิมของ `/uploads`) |
 | `POST /sessions/{id}/ocr/confirm` | เดิม | เดิม · มี token นอก local: `DbRoomState` |
 
-ไม่มี field ใหม่ ไม่มี error code ใหม่ · api.md "รอตัดสิน v1.7" ข้อ 1–2 เปลี่ยนเป็น "ตัดสินแล้ว" (§11)
+ไม่มี field ใหม่ ไม่มี error code ใหม่ของระบบ (`unsupported_type` มีแล้ว · ใช้เพิ่มกับ `/messages`) · api.md "รอตัดสิน v1.7" ข้อ 1–2 เปลี่ยนเป็น "ตัดสินแล้ว" (§11)
 
 ## 7. AI calls
 
@@ -168,7 +168,7 @@ preview ของ `ocr_preview` ที่รอ `ocr/confirm` อยู่ใน
 
 ## 10. Open questions
 
-1. **content type ใน metadata ไม่ใช่รูป (AC-11):** เสนอ `404 not_found` (ถือว่าไม่ใช่รูปที่ `/uploads` ให้อัปโหลด) · ทางเลือก `422 unsupported_type` (มีใน api.md ของ `/uploads` แล้ว แต่ยังไม่อยู่ใน error ของ `/messages`) · Junior ตัดสิน
+1. ~~**content type ใน metadata ไม่ใช่รูป (AC-11)**~~ **ตัดสินแล้ว (Junior 2026-12-08):** `422 unsupported_type` (code ที่มีอยู่แล้วของ `/uploads`) · api.md v1.29 เพิ่ม code นี้ใน error ของ `/messages` `{image_path}`
 2. **(May) ข้อความและสถานะการ์ดเมื่อ 409 `no_pending_ocr`:** เสนอข้อความ "รูปนี้หมดเวลายืนยันแล้ว ส่งรูปใหม่อีกครั้งนะ" และการ์ดเป็นสถานะเดียวกับ "ถ่ายใหม่" · May ตัดสิน (หน้าจอและ flow เป็นของ May ตาม `roles.md`)
 3. **อายุของ signed upload URL:** ใช้ค่า default ของ Supabase (2 ชั่วโมง · ใช้ได้ครั้งเดียว) แบบเดียวกับ materials · ไม่มี key ใน config · เสนอคงไว้
 4. **รูปเก่าและการลบบัญชี:** รูปใน `{tenant}/sessions/…` อยู่ตลอด · `delete-account.md` (UM-10 · #196) ยังไม่พูดถึง Storage · ต้องเช็คว่า API ลบบัญชีลบ object ใต้ prefix ของ tenant ด้วย (Junior · S6)

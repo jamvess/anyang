@@ -10,6 +10,8 @@ Interfaces these tests expect (to be built by /implement-feature):
   (`SupabaseMaterialStorage` gains `download`)
 - `app.services.storage_image_store.ImageTooLargeError`, raised when the metadata is over
   `guards.max_image_mb` (nothing is downloaded)
+- `app.services.storage_image_store.NotAnImageError`, raised when the stored type is not an
+  accepted image (nothing is downloaded · spec §10 item 1: 422 unsupported_type)
 - a Storage failure raises `app.services.material_storage.StorageUnavailableError`
 - `get_image_store(local, upload_dir, storage)`: local → `LocalImageStore`, a storage →
   `SupabaseImageStore`, none → None
@@ -26,7 +28,11 @@ from app.models.room import BYTES_PER_MB
 from app.services.dev_uploads import LocalImageStore
 from app.services.material_storage import StorageUnavailableError
 from app.services.photo_check import get_image_store
-from app.services.storage_image_store import ImageTooLargeError, SupabaseImageStore
+from app.services.storage_image_store import (
+    ImageTooLargeError,
+    NotAnImageError,
+    SupabaseImageStore,
+)
 from app.settings import get_settings
 from tests.unit.storage_fakes import FakeStorage
 
@@ -76,12 +82,13 @@ def test_SA06_a_path_that_is_not_an_upload_path_never_reaches_storage(path: str)
     assert storage.calls == 0
 
 
-def test_TM21_an_object_that_is_not_an_image_is_none_and_not_downloaded() -> None:
-    # AC-11 · 404 per spec §10 item 1 (proposal, pending Junior)
+def test_TM21_an_object_that_is_not_an_image_is_refused_and_not_downloaded() -> None:
+    # AC-11 · spec §10 item 1 (Junior 2026-12-08): 422 unsupported_type at the router
     storage = FakeStorage()
     storage.put(PATH, b"OggS", "audio/webm")
 
-    assert read(SupabaseImageStore(storage)) is None
+    with pytest.raises(NotAnImageError):
+        read(SupabaseImageStore(storage))
     assert storage.downloads == []
 
 

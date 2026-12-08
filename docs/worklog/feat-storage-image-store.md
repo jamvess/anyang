@@ -12,8 +12,8 @@
 - [x] 1. 🤖 `docs/team/sprint-checklists.md`: model ของ `embed` ตรวจแล้ว (`gemini-embedding-2` · ok) · commit แรก
 - [x] 2. 🤖 สำรวจ + เสนอ spec (Junior อนุมัติข้อ 1–6 + ทางเลือก 1 ของ preview · 2026-12-08)
 - [x] 3. 🤖 `/spec-feature` → `specs/features/check/storage-image-store.md` · แก้ `room-answers-db.md` §2.1 ข้อ 2–3 · `photo-check-in-room.md` §9 · demo checklist: ห้าม merge ตั้งแต่เช้าศุกร์
-- [ ] 4. 🙋 Junior โพสต์กลุ่ม (infra `--max-instances=1` + api.md) → 🤖 แก้ api.md "รอตัดสิน v1.7" ข้อ 1–2 ตามร่าง
-- [ ] 5. 🤖 `/spec-to-tests` (8 ธ.ค. · `bb356aa` · 22 แดง ด้วยเหตุที่ถูก + 2 ไฟล์ import ไม่ได้เพราะยังไม่มี `app.services.storage_image_store` · 5 ผ่านเพราะคุมพฤติกรรมเดิม) → 🙋 Junior review test
+- [x] 4. 🙋 Junior โพสต์กลุ่ม (infra + api.md · 8 ธ.ค.) → 🤖 api.md v1.29: "รอตัดสิน v1.7" ข้อ 1–2 ตัดสินแล้ว + error ของ `/uploads` และ `/messages` `{image_path}`
+- [x] 5. 🤖 `/spec-to-tests` (8 ธ.ค. · `bb356aa` · 22 แดง ด้วยเหตุที่ถูก + 2 ไฟล์ import ไม่ได้เพราะยังไม่มี `app.services.storage_image_store` · 5 ผ่านเพราะคุมพฤติกรรมเดิม) → 🙋 Junior review แล้ว ok (8 ธ.ค.) · §10 ข้อ 1 = `422 unsupported_type` → แก้ spec + 2 test ตามที่ Junior สั่ง
 - [ ] 6. 🤖 `/implement-feature`: `/uploads` จริง · `SupabaseImageStore` · `get_image_store` · `DbRoomState` ทุก env · `--max-instances=1` (`cloudbuild.yaml` + `deploy-staging.ps1`) · แถว Region ใน `infra/README.md`
 - [ ] 7. 🙋 ทดสอบบน staging หลัง merge ด้วย test account: ส่งรูป 1 ข้อ + canvas 1 ข้อ → `ocr_preview` → ยืนยัน → `verdict` · มีแถว `attempts` · object อยู่ใต้ `{tenant}/sessions/…`
 - [ ] 8. 🤖 `/work-done` · 🙋 ถาม Junior ก่อน merge (ต้องก่อนเช้าศุกร์ 11 ธ.ค.)
@@ -32,7 +32,8 @@
 - 2026-12-08 · preview ที่รอยืนยันอยู่ในหน่วยความจำ → `--max-instances=1` ชั่วคราวสำหรับ demo ศุกร์ · เก็บ preview ใน DB เป็น follow-up หลังศุกร์ ผูกกับการ scale หลายผู้ใช้ (Junior)
 - 2026-12-08 · ห้าม merge เข้า `main` ตั้งแต่เช้าศุกร์จนจบ demo (Junior)
 - 2026-12-08 · api.md เป็นไฟล์กลาง: ร่างก่อน Junior โพสต์กลุ่มแล้วจึงแก้ (Junior)
-- 2026-12-08 · หน้าเว็บเมื่อ `409 no_pending_ocr` (AC-14) เป็นของ May · Junior ถามเอง
+- 2026-12-08 · หน้าเว็บเมื่อ `409 no_pending_ocr` (AC-14) เป็นของ May · Junior บอก May แล้ว
+- 2026-12-08 · object ที่ path รูปแต่ไม่ใช่รูป → `422 unsupported_type` (code เดิม · spec §10 ข้อ 1 · Junior)
 
 ## Next step
 
