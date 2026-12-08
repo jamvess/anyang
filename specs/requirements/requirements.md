@@ -27,7 +27,7 @@ Screen ID (S01–S27) อ้างอิงถึง wireframe
 | UM-07 | ระบบต้อง preview ตัวอย่างประโยคที่ได้จาก description ให้ user ดูก่อน save | Should | S05 | changed | เดิมรวมการทดลองฟังเสียงด้วย ซึ่งเลื่อนไปหลัง pilot · ประโยคตัวอย่างมาจาก `persona_preview` (ai-orchestration 2.7) |
 | UM-08 | ระบบต้องให้ user ตั้งชื่อเล่น ระดับการศึกษา และภาษาที่ใช้อธิบาย | Must | S06 | active |  |
 | UM-09 | ระบบต้องให้ user แก้ persona และ setting ได้ตลอดเวลาหลังสมัครสมาชิก | Must | ยังไม่มีหน้าจอ | active | ต้องเพิ่มหน้าตั้งค่าใน wireframe (D6 · S4) |
-| UM-10 | ระบบต้องให้ user ลบ account และข้อมูลทั้งหมดของตัวเองได้ | Must | ยังไม่มีหน้าจอ | active | ต้องเพิ่มในหน้าตั้งค่าใน wireframe (D6 · S4) |
+| UM-10 | ระบบต้องให้ user ลบ account และข้อมูลทั้งหมดของตัวเองได้ | Must | `/settings/delete-account` (`specs/features/platform/delete-account.md` · PR #196) | active | หน้าเว็บทำงานกับ stub แล้ว · ลบจริงรอ `DELETE /me` (Junior) · ลิงก์ท้ายหน้าแรก ย้ายไปหน้าตั้งค่าหลัง #182 |
 
 ## CM · Content & exam prep
 
