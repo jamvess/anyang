@@ -5,10 +5,15 @@ import { createClient } from "@/lib/supabase";
 
 /**
  * Signed in already: go on to `target` at once (web-login.md §2.1 item 6 · web-signup.md §2.1 item 7).
- * Shared by the login and sign-up forms (self-review PR #144).
+ * Shared by the login and sign-up forms (self-review PR #144). `enabled` false skips it.
  */
-export function useRedirectIfSignedIn(target: string, navigate: (href: string) => void) {
+export function useRedirectIfSignedIn(
+  target: string,
+  navigate: (href: string) => void,
+  enabled = true,
+) {
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     (async () => {
       try {
@@ -21,5 +26,5 @@ export function useRedirectIfSignedIn(target: string, navigate: (href: string) =
     return () => {
       alive = false;
     };
-  }, [navigate, target]);
+  }, [navigate, target, enabled]);
 }

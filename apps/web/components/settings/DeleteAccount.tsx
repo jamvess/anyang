@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { deleteStrings as t } from "./deleteStrings";
@@ -22,8 +22,9 @@ export function DeleteAccount({ navigate }: { navigate: (href: string) => void }
   // Set at once, so a second click or Enter before a re-render sends nothing (AC-8).
   const sending = useRef(false);
 
-  // Next shows this page again with its old state: start clean each time (AC-11).
-  useEffect(() => {
+  // Next shows this page again with its old state: start clean each time (AC-11). Before paint,
+  // so the old message does not flash (self-review).
+  useLayoutEffect(() => {
     if (sending.current) return;
     setText("");
     setResult(null);
@@ -52,7 +53,8 @@ export function DeleteAccount({ navigate }: { navigate: (href: string) => void }
     }
     // 401: apiFetch is on its way to the login page; the button stays locked (AC-10).
     if (res.status === 401) return;
-    if (!res.ok) {
+    // Only 204 means deleted (api.md); another 2xx (e.g. a 202 job) is not "done" (self-review).
+    if (res.status !== 204) {
       unlock("failed");
       return;
     }
@@ -67,6 +69,9 @@ export function DeleteAccount({ navigate }: { navigate: (href: string) => void }
     } catch {
       // Go to the login page all the same (AC-6).
     }
+    // Clean for the next visit: Next keeps this page hidden with its state (self-review).
+    setText("");
+    unlock(null);
     navigate("/login?deleted=1");
   }
 

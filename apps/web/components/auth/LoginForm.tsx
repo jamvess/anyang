@@ -33,8 +33,9 @@ export function LoginForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Signed in already: go on at once (§2.1 item 6).
-  useRedirectIfSignedIn(target, navigate);
+  // Signed in already: go on at once (§2.1 item 6). Not after a delete: a sign-out that failed
+  // leaves a dead session, and going on would hide the notice (§2.1 item 9 · self-review).
+  useRedirectIfSignedIn(target, navigate, !deleted);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
