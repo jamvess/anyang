@@ -62,6 +62,11 @@ from app.services.dev_uploads import (
     image_mime,
     upload_path_ok,
 )
+from app.services.material_storage import (
+    MaterialStorage,
+    StorageUnavailableError,
+    get_material_storage,
+)
 from app.services.photo_check import (
     NO_PENDING_PROBLEM,
     ImageStore,
@@ -78,6 +83,7 @@ from app.services.room_state import (
     get_room_state,
     room_key,
 )
+from app.services.storage_image_store import ImageTooLargeError, NotAnImageError
 from app.services.tutor_turn import NO_PROBLEM
 from app.settings import get_settings
 
@@ -515,9 +521,8 @@ async def send_message(
         if image_store is None:  # no Storage yet (photo-check-in-room.md §2.4)
             return stubs.stream("image_reply")
         state = room_state
-        # Local only until Storage (room-answers-db.md §2.1 item 2): elsewhere the ImageStore
-        # is a test double and the session may have no row.
-        if local and auth is not None and repo is not None and problems is not None:
+        # Every env with a user (storage-image-store.md §2.4 · room-answers-db.md §2.1 item 2).
+        if auth is not None and repo is not None and problems is not None:
             db_state = await _db_room_state(session_id, auth, repo, problems, gateway, local)
             if isinstance(db_state, JSONResponse):
                 return db_state
@@ -582,10 +587,17 @@ async def _photo_message(
     if pending is None:
         # UC-04 E9 before an intent router exists (spec §10 item 4 · proposal pending Junior).
         return _sse(_no_pending_problem())
-    image = await image_store.read(image_path)
+    max_mb = get_settings().ai.guards.max_image_mb
+    try:
+        image = await image_store.read(image_path)
+    except NotAnImageError:  # storage-image-store.md §2.2 item 3 · §10 item 1
+        return error_response(422, "unsupported_type", "The upload is not an accepted image")
+    except ImageTooLargeError:  # by its metadata, nothing downloaded
+        return error_response(422, "file_too_large", f"image is over {max_mb} MB")
+    except StorageUnavailableError:  # down is not "not found" (spec §2.2 item 5)
+        return _db_unavailable()
     if image is None:
         return error_response(404, "not_found", "No such upload in this session")
-    max_mb = get_settings().ai.guards.max_image_mb
     if len(image.data) > max_mb * BYTES_PER_MB:  # the browser's size_bytes is checked again
         return error_response(422, "file_too_large", f"image is over {max_mb} MB")
     caption = f" {text}" if text else ""
@@ -607,7 +619,8 @@ _STUB_TRANSCRIPT = "สองเอ็กซ์ลบห้า คูณ สอ�
     "/sessions/{id}/uploads",
     response_model=UploadTicket,  # errors return a JSONResponse, so the return type is Any
     responses={
-        **_ERRORS,
+        **_DB_ERRORS,
+        409: {"model": ErrorResponse, "description": "session_already_ended"},
         422: {
             "model": ErrorResponse,
             "description": "Invalid body, unsupported_type or file_too_large",
@@ -621,12 +634,14 @@ async def create_upload(
     response: Response,
     auth: Annotated[AuthContext | None, Depends(get_auth)],
     local: Annotated[bool, Depends(get_local_mode)],
+    repo: Repo,
+    storage: Annotated[MaterialStorage | None, Depends(get_material_storage)],
 ) -> Any:
     """Signed upload URL for one image or audio file (TM-06, TM-07, TM-21).
 
-    stub — the URL is not a real Storage URL until the endpoint talks to Supabase Storage.
-    On a local machine an image gets a URL of this API, so the photo really arrives
-    (demo-room.md §2 A).
+    With a user outside APP_ENV=local: a real signed URL of Supabase Storage, asked with the
+    user's JWT, once the session is checked (storage-image-store.md §2.1). On a local machine
+    an image gets a URL of this API (demo-room.md §2 A). Without a token it is a stub.
     """
     content_type = bare_content_type(body.content_type)
     if content_type not in UPLOAD_CONTENT_TYPES[body.kind]:
@@ -640,6 +655,15 @@ async def create_upload(
     path = f"{stubs.tenant_of(auth)}/sessions/{session_id}/{uuid4()}.{ext}"
     if local and body.kind == "image":
         return UploadTicket(upload_url=f"{request.base_url}dev/uploads/{path}", path=path)
+    if not local and auth is not None and repo is not None and storage is not None:
+        session = await run_in_threadpool(_open_session, session_id, repo)
+        if isinstance(session, JSONResponse):
+            return session
+        try:
+            url = await run_in_threadpool(storage.signed_upload_url, path)
+        except StorageUnavailableError:
+            return _db_unavailable()
+        return UploadTicket(upload_url=url, path=path)
     response.headers.update(stubs.HEADERS)
     return UploadTicket(upload_url=f"{stubs.STORAGE_URL}/{path}", path=path)
 
@@ -728,7 +752,8 @@ async def confirm_ocr(
         return stubs.stream("ocr_confirm")
 
     call_context = AICallContext(auth.tenant_id, auth.user_id) if auth else None
-    if local and auth is not None and repo is not None and problems is not None:  # §2.1 item 3
+    # Every env with a user (storage-image-store.md §2.4 · room-answers-db.md §2.1 item 3).
+    if auth is not None and repo is not None and problems is not None:
         db_state = await _db_room_state(session_id, auth, repo, problems, gateway, local)
         if isinstance(db_state, JSONResponse):
             return db_state

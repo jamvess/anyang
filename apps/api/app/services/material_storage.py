@@ -8,6 +8,7 @@ the database (`503 db_unavailable` · spec §10 item 3); details stay in the log
 """
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated, Protocol
 
@@ -15,7 +16,7 @@ from fastapi import Depends
 from storage3._sync.file_api import SyncBucketProxy
 from supabase import Client
 
-from app.auth import get_optional_user_db
+from app.auth import AuthContext, get_auth, get_user_db
 from app.request_context import get_request_id
 from app.services.ingestion import MATERIALS_BUCKET
 
@@ -43,6 +44,10 @@ class MaterialStorage(Protocol):
 
     def remove(self, path: str) -> None: ...
 
+    def download(self, path: str) -> bytes:
+        """The object's bytes (room photos · storage-image-store.md §2.2)."""
+        ...
+
 
 def _unavailable(what: str, error: Exception) -> StorageUnavailableError:
     log.warning(
@@ -52,10 +57,16 @@ def _unavailable(what: str, error: Exception) -> StorageUnavailableError:
 
 
 class SupabaseMaterialStorage:
-    def __init__(self, client: Client) -> None:
+    """``client`` may be a function that builds it: then it is built on first use, inside the
+    error handling, so a request that never touches Storage needs no Supabase settings and a
+    client that cannot be built is 503, not 500 (as the room repository · commit 2520e5b)."""
+
+    def __init__(self, client: Client | Callable[[], Client]) -> None:
         self._client = client
 
     def _bucket(self) -> SyncBucketProxy:
+        if not isinstance(self._client, Client):
+            self._client = self._client()
         return self._client.storage.from_(MATERIALS_BUCKET)
 
     def signed_upload_url(self, path: str) -> str:
@@ -85,10 +96,16 @@ class SupabaseMaterialStorage:
         except Exception as error:
             raise _unavailable("storage remove", error) from error
 
+    def download(self, path: str) -> bytes:
+        try:
+            return self._bucket().download(path)
+        except Exception as error:
+            raise _unavailable("storage download", error) from error
+
 
 def get_material_storage(
-    db: Annotated[Client | None, Depends(get_optional_user_db)],
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
 ) -> MaterialStorage | None:
-    """Storage for this user, or None without a user (the router serves the stub). Shares the
-    request's client with `get_material_repository`."""
-    return None if db is None else SupabaseMaterialStorage(db)
+    """Storage for this user, or None without a user (the router serves the stub). The client
+    is built on first use (the room resolves this dependency for every message)."""
+    return None if auth is None else SupabaseMaterialStorage(lambda: get_user_db(auth))

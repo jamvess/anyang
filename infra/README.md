@@ -59,7 +59,7 @@ gcloud artifacts repositories create anyang --repository-format=docker --locatio
 | | |
 |---|---|
 | URL | https://api-staging-659706857266.asia-southeast1.run.app (`/health`, `/docs`) · อีกชื่อของ service เดียวกัน: `https://api-staging-ws54gmdazq-as.a.run.app` |
-| Region | `asia-southeast1` · `--min-instances=0` `--max-instances=2` `--concurrency=40` `--timeout=600` |
+| Region | `asia-southeast1` · `--min-instances=0` `--max-instances=1` (ชั่วคราวถึง demo ศุกร์ 11 ธ.ค.: preview ลายมือที่รอยืนยันอยู่ในหน่วยความจำ · `storage-image-store.md` §2.5 · follow-up เก็บใน DB แล้วกลับเป็น 2) `--concurrency=40` `--timeout=600` |
 | Env | `infra/env/api-staging.yaml` (ไม่มี secret) · `APP_ENV=staging`, `AUTH_REQUIRED=true`, `SUPABASE_URL` + `SUPABASE_ANON_KEY` ของ `anyang-staging`, `AI_PROVIDER=live`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=global`, CORS ของ Vercel production + localhost + regex ของ preview |
 | Secret | `SUPABASE_SERVICE_ROLE_KEY` ← `supabase-service-role:latest` (`--set-secrets`) · ใช้โดย writer ของ `ai_calls` (`ai-calls-log.md` §5 · ใส่ `tenant_id` เองเสมอ) และ ingestion (อ่าน Storage, เขียน chunks และ topics) |
 | Runtime SA | `api-runtime@anyang-513006.iam.gserviceaccount.com` (`--service-account`) |
