@@ -6,12 +6,12 @@
 | Requirements | PM-08 (เสนอใน #185 · ผู้เรียนให้ดาวตัวเอง), TM-15 (การ์ดความคืบหน้า), SM-03 (ความสำคัญ · แสดงเป็นป้ายแทนดาว), PM-03 (ความพร้อม) |
 | Owner | May |
 | Reviewer | May (spec + test) · Junior ดูย้อนหลัง (`self-rating-stars.md` · API ที่หน้านี้ใช้) |
-| Status | approved 2026-12-02 (May ok spec · §10 ใช้ข้อเสนอทุกข้อ · อนุมัติแก้ test ที่ review แล้วตามข้อ 4) |
+| Status | approved 2026-12-02 (May ok spec · §10 ใช้ข้อเสนอทุกข้อ · อนุมัติแก้ test ที่ review แล้วตามข้อ 4) · แก้ 8 ธ.ค. คำบนป้ายความสำคัญ §2.1 + AC-1 (May · #195) |
 | Related system spec | `specs/features/planner/self-rating-stars.md` (#185 · §2.1 `PUT …/self-rating`, §2.3 `mastery_stars`, §2.4 `self_readiness`, §2.5 การ์ด) · `api.md` v1.26 · `specs/features/tutor/progress-card.md` · `specs/features/scope/scope-review.md` · canvas ที่ทีมโอเค (https://claude.ai/artifact/Qs7CuQrZ72abmbTcp773hu · 1 ธ.ค.) · `apps/web/CLAUDE.md` |
 
 ## 1. Context
 
-advisor (25 พ.ย.) ขอให้ดาวบอกว่าผู้เรียนเก่งหรืออ่อนในหัวข้อนั้น 1–5 ดาว ให้ผู้เรียนจิ้มดาวเองได้ เริ่มที่ 1 ดาว และให้ความสำคัญ (โอกาสออกสอบ) เป็นเครื่องหมายอื่นที่ไม่ใช่ดาว · Junior ทำ API ใน #185: `progress_card.topics[]` เปลี่ยน `stars` (ความสำคัญ 0–3) เป็น `mastery_stars` (ความแม่น 1–5) + `importance` (0–3) และเพิ่ม `self_readiness` · `PUT /exam-preps/{prep_id}/topics/{topic_id}/self-rating` ให้ดาวตัวเอง · เป็น **breaking change** หน้าเว็บต้องเปลี่ยนใน deploy เดียวกัน · feature นี้แก้การ์ดความคืบหน้าและหน้า scope ตามแบบใน canvas
+advisor (25 พ.ย.) ขอให้ดาวบอกว่าผู้เรียนเก่งหรืออ่อนในหัวข้อนั้น 1–5 ดาว ให้ผู้เรียนจิ้มดาวเองได้ เริ่มที่ 1 ดาว และให้ความสำคัญ (advisor เรียกว่าโอกาสออกสอบ · คำบนป้ายดู §2.1) เป็นเครื่องหมายอื่นที่ไม่ใช่ดาว · Junior ทำ API ใน #185: `progress_card.topics[]` เปลี่ยน `stars` (ความสำคัญ 0–3) เป็น `mastery_stars` (ความแม่น 1–5) + `importance` (0–3) และเพิ่ม `self_readiness` · `PUT /exam-preps/{prep_id}/topics/{topic_id}/self-rating` ให้ดาวตัวเอง · เป็น **breaking change** หน้าเว็บต้องเปลี่ยนใน deploy เดียวกัน · feature นี้แก้การ์ดความคืบหน้าและหน้า scope ตามแบบใน canvas
 
 ## 2. Behavior
 
@@ -22,10 +22,10 @@ advisor (25 พ.ย.) ขอให้ดาวบอกว่าผู้เร�
 | 3 | **สำคัญมาก** | พื้นส้มเข้ม ตัวอักษรขาว + ขีดสัญญาณ 3 ขีด |
 | 2 | **สำคัญปานกลาง** | พื้นส้มอ่อน ตัวอักษรส้มเข้ม + ขีด 2 |
 | 1 | **สำคัญน้อย** | พื้นเทา ตัวอักษรเทาเข้ม + ขีด 1 |
-
-**เปลี่ยน 8 ธ.ค. (May · `fix/importance-low-label`):** เดิม "ออกบ่อย / ออกบางครั้ง / ไม่เคยออก" · ระดับไม่ได้มาจากข้อสอบเก่าอย่างเดียว (ไม่มีข้อสอบเก่า → แบ่งตามจำนวนหน้า · ผู้ใช้ตั้งเอง เช่น "ไม่ค่อยออก" · `compute-importance.md` §2 ขั้น 2–3) คำเดิมจึงบอกผิดได้ · หน้าเว็บเลือกคำตามที่มาไม่ได้ (business logic) จึงใช้คำที่จริงทุกกรณี · ที่มาจริงอยู่ในเหตุผลข้างชื่อหัวข้อ · คำกลาง "สำคัญปานกลาง" ไม่ใช่ "สำคัญ" เพื่อไม่ให้เป็นส่วนของคำอื่น
 | 0 | ไม่มีป้าย (หน้า scope ใช้ป้าย "ตัดออก" เดิม) | — |
 | อื่นๆ / null | ไม่มีป้าย | — |
+
+**เปลี่ยน 8 ธ.ค. (May · `fix/importance-low-label`):** เดิม "ออกบ่อย / ออกบางครั้ง / ไม่เคยออก" · ระดับไม่ได้มาจากข้อสอบเก่าอย่างเดียว (ไม่มีข้อสอบเก่า → แบ่งตามจำนวนหน้า · ผู้ใช้ตั้งเอง เช่น "ไม่ค่อยออก" · `compute-importance.md` §2 ขั้น 2–3) คำเดิมจึงบอกผิดได้ · หน้าเว็บเลือกคำตามที่มาไม่ได้ (business logic) จึงใช้คำที่จริงทุกกรณี · ที่มาจริงอยู่ในเหตุผลข้างชื่อหัวข้อ · คำกลาง "สำคัญปานกลาง" ไม่ใช่ "สำคัญ" เพื่อไม่ให้เป็นส่วนของคำอื่น
 
 - ป้ายบอกด้วยคำเสมอ ไม่ใช้สีอย่างเดียว (คนตาบอดสี) · ขีดสัญญาณเป็น `aria-hidden`
 - `aria-label` ของป้าย = "ความสำคัญ: {คำ}"
@@ -133,7 +133,7 @@ test ทั้งหมดไม่เรียก API หรือ AI จริ
 
 1. **จำนวนดาวสูงสุด 5 ในหน้าเว็บ:** API ไม่ส่ง `max_stars` มา · ข้อเสนอ: ใช้ค่าคงที่ของการแสดงผล `MASTERY_STARS_MAX = 5` ในหน้าเว็บ (แบบ `MAX_STARS = 3` เดิม) · ถ้าวันหนึ่ง config เปลี่ยน ต้องแก้สองที่ · ทางอื่น: ขอ Junior ส่ง `max_stars` ใน `ProgressCardEvent`
 2. **หน้า scope ไม่รู้ดาวที่เคยให้:** `GET /scope` ไม่ส่ง self-rating และ `GET …/progress` ตอบ `409` ก่อนยืนยัน scope · เปิดหน้าใหม่จึงเห็น ★ ทุกหัวข้อแม้เคยให้แล้ว · ข้อเสนอ: รอบนี้ยอมรับ (ให้ดาวครั้งเดียวก่อนยืนยัน · ค่าล่าสุดชนะ) แล้วขอ Junior เพิ่ม `self_rating` ใน `GET /scope` topics ใน PR ถัดไป · ทางอื่น: ย้ายการให้ดาวไปที่การ์ดความคืบหน้า (หลังยืนยัน อ่านค่าได้)
-3. **กล่อง "ควรเน้นต่อ"** ใน canvas: การตัดสินว่าหัวข้อไหนควรเน้น (ออกบ่อยแต่ดาวน้อย) เป็น business logic ต้องมาจาก API · ข้อเสนอ: ไม่ทำรอบนี้ ขอ Junior/Jam ส่ง `focus_topic_ids` ทีหลัง
+3. **กล่อง "ควรเน้นต่อ"** ใน canvas: การตัดสินว่าหัวข้อไหนควรเน้น (สำคัญมากแต่ดาวน้อย) เป็น business logic ต้องมาจาก API · ข้อเสนอ: ไม่ทำรอบนี้ ขอ Junior/Jam ส่ง `focus_topic_ids` ทีหลัง
 4. **test ที่ review แล้วที่ต้องแก้** (May ต้องอนุมัติ): `ProgressCard.test.tsx` (AC-2 "ดาวเต็ม 1, 3, 2, 3" อ่าน `stars`) · `ScopeReview.test.tsx` ("SM03 fills stars from the API with a star label", "stars %s shows no filled star and a dash label", "SM03 the page shows the API's stars even when the reason disagrees", ตัวที่นับ `[aria-label="0 ดาว"]`) · fixture `tests/fixtures/sse/room_session_start.txt` (`stars` → `mastery_stars` + `importance`) ซึ่ง `ChatRoomStream.test.tsx`, `ChatRoomProblemHistory.test.tsx`, `RoomPageHttp.test.tsx`, `RoomPageSessionEnd.test.tsx` ใช้ · ข้อเสนอ: แก้เฉพาะส่วนที่อ่าน `stars` ให้อ่านป้าย/ดาวแบบใหม่ ไม่แตะส่วนอื่น
 
 ## 11. Spec changes needed
