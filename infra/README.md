@@ -40,10 +40,10 @@ gcloud artifacts repositories create anyang --repository-format=docker --locatio
     ```
 
 - Cloud Build trigger: ทำแล้ว 29 ต.ค. (PR #83) · ดูหัวข้อ "Deploy อัตโนมัติ" ด้านล่าง
-- service account ของ Cloud Build: ทำแล้ว 29 ต.ค. (`cloudbuild-deployer` · ยังไม่มีสิทธิ์อ่าน secret เพราะยังไม่ใช้)
+- service account ของ Cloud Build: ทำแล้ว 29 ต.ค. (`cloudbuild-deployer` · ไม่ต้องมีสิทธิ์อ่าน secret เพราะ runtime SA `api-runtime` เป็นคนอ่าน secret ตอนรัน)
 - Supabase project ใหม่ (เช่น `anyang-staging`): `npx supabase login` → `npx supabase link --project-ref <ref>` → `npx supabase db push --remote --dry-run` → `npx supabase db push --remote` แล้วเปิด Custom Access Token hook ใน Dashboard (Authentication → Hooks) แล้ว `npx supabase unlink` (ถ้าลืมว่ายัง link อยู่ `db push` ครั้งหน้าจะลงผิด project) · `anyang-dev` ทำแล้ว
   - ⚠️ CLI เวอร์ชันที่ใช้อยู่ (เจอ 9 พ.ย.) ใช้ local stack เป็นค่า default: `db push`, `migration list`, `db query` ต้องใส่ `--remote` ไม่อย่างนั้นจะยิงไปที่ `127.0.0.1:54322` แล้วล้ม (ไม่แตะ project ที่ link ไว้) · ถ้า agent เป็นคนรัน CLI จะขอ `--yes` ให้ใส่หลังจาก Junior ok dry-run แล้วเท่านั้น
-  - migration ที่ขึ้นแล้ว (9 พ.ย. · PR #116): `anyang-dev` `0001`–`0003` · `anyang-staging` `0001`–`0003` · เช็คด้วย `npx supabase migration list --remote` · ทั้งสอง project เปิด RLS ครบทุกตาราง public
+  - migration ที่ขึ้นแล้ว (8 ธ.ค.): `anyang-dev` `0001`–`0018` · `anyang-staging` `0001`–`0018` (push `0005`–`0018` เมื่อ 8 ธ.ค. ก่อน merge #120) · เช็คด้วย `npx supabase migration list --remote` · ทั้งสอง project เปิด RLS ครบทุกตาราง public
   - `anyang-staging` อยู่บน free tier ไม่มีคนใช้นานจะถูก pause (`INACTIVE`) · กด Restore ใน Dashboard แล้วรอ `npx supabase projects list` ขึ้น `ACTIVE_HEALTHY` ก่อน link (Dashboard อาจขึ้น Healthy ก่อน · ช่วงนั้น CLI ยังรายงาน `COMING_UP`)
   - `anyang-staging` ทำแล้ว 21 ต.ค.: ref `sfapuygntxuelsxsgkay` · region `ap-southeast-1` (Singapore ใกล้ Cloud Run `asia-southeast1`) · `0001` + `0002` · RLS ครบ 27 ตาราง · hook เปิดแล้ว · `test_SA06_tenant_isolation` ผ่าน · Auth Site URL: `https://anyang-amber.vercel.app` (`anyang-dev` ยังเป็น `http://localhost:3000` เพราะใช้ local อย่างเดียว) · Auth Redirect URLs: `http://localhost:3000/**`, `https://anyang-*-anyang4.vercel.app/**` (glob ของ Supabase หลวมกว่า CORS regex · ต้องทบทวนตอนทำ `anyang-prod`)
 - ให้สิทธิ์ Jam เป็น Vertex AI User เพื่อใช้ Gemini บนเครื่องด้วย `gcloud auth application-default login` (ไม่ต้องดาวน์โหลด key file)
@@ -52,6 +52,8 @@ gcloud artifacts repositories create anyang --repository-format=docker --locatio
 
 > ⚠️ ห้ามตั้ง `AI_PROVIDER: live` คู่กับ `AUTH_REQUIRED: "false"` · URL เป็น public (`--allow-unauthenticated`) คนนอกเรียกแล้วกิน credit ได้
 >
+> ⚠️ auth อย่างเดียวไม่พอกัน credit: ถ้า `anyang-staging` เปิดรับสมัคร ใครก็สมัครแล้วได้ JWT ไปเรียก Gemini ได้ (ingestion และแชท scope ไม่มี limit ต่อผู้ใช้) · เช็คด้วย `curl -s https://sfapuygntxuelsxsgkay.supabase.co/auth/v1/settings -H "apikey: <anon key>"` ต้องได้ `"disable_signup":true`
+>
 > **ตั้งแต่ PR #120 (merge พร้อมหน้า login ของ May):** `AUTH_REQUIRED: "true"` · ทุก endpoint นอก allowlist (`/health`, `/docs`, `/redoc`, `/openapi.json`) ต้องมี `Authorization: Bearer <Supabase JWT>` ไม่มีได้ `401 missing_token` (`specs/features/platform/api-auth.md`) · `AI_PROVIDER: live` บน Vertex · runtime SA `api-runtime` · service role key จาก Secret Manager · หน้าเว็บที่ไม่ส่ง token จะได้ 401 ทุก request
 
 | | |
@@ -59,10 +61,10 @@ gcloud artifacts repositories create anyang --repository-format=docker --locatio
 | URL | https://api-staging-659706857266.asia-southeast1.run.app (`/health`, `/docs`) · อีกชื่อของ service เดียวกัน: `https://api-staging-ws54gmdazq-as.a.run.app` |
 | Region | `asia-southeast1` · `--min-instances=0` `--max-instances=2` `--concurrency=40` `--timeout=600` |
 | Env | `infra/env/api-staging.yaml` (ไม่มี secret) · `APP_ENV=staging`, `AUTH_REQUIRED=true`, `SUPABASE_URL` + `SUPABASE_ANON_KEY` ของ `anyang-staging`, `AI_PROVIDER=live`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=global`, CORS ของ Vercel production + localhost + regex ของ preview |
-| Secret | `SUPABASE_SERVICE_ROLE_KEY` ← `supabase-service-role:latest` (`--set-secrets`) · ใช้แค่ writer ของ `ai_calls` |
+| Secret | `SUPABASE_SERVICE_ROLE_KEY` ← `supabase-service-role:latest` (`--set-secrets`) · ใช้โดย writer ของ `ai_calls` (`ai-calls-log.md` §5 · ใส่ `tenant_id` เองเสมอ) และ ingestion (อ่าน Storage, เขียน chunks และ topics) |
 | Runtime SA | `api-runtime@anyang-513006.iam.gserviceaccount.com` (`--service-account`) |
-| ตอนนี้ตอบอะไร | `/health` · ข้อความในห้องติวตอบด้วย Gemini จริง (`tutor_reply`) · endpoint อื่นยังเป็น stub ที่คืน fixture (`X-Stub: true`) |
-| **Demo link** | https://anyang-amber.vercel.app/preps/00000000-0000-4000-8000-000000000001/room · ห้องติวบน Vercel production ที่ stream คำตอบ stub จาก `api-staging` (ตรวจใน Network แล้ว 28 ต.ค.) |
+| ตอนนี้ตอบอะไร | `/health` · ทุก endpoint ที่มี token ใช้ DB จริง (`anyang-staging`) + Gemini จริง: exam prep, อัปโหลด, ingestion, scope, ห้องติว · ยังเป็น stub: ตรวจคำตอบจากรูป (`get_image_store` คืน `None` นอก local · งานถัดไปหลัง #120) |
+| **Demo link** | https://anyang-amber.vercel.app · login แล้วเลือก exam prep MTH10101 ของ demo account (เตรียมภายในพฤ. 10 ธ.ค. · ดู Demo checklist) · prep fixture `00000000-…-0001` ใช้ไม่ได้แล้วเพราะไม่มีใน `anyang-staging` |
 
 **Deploy อัตโนมัติ** (P6-lite · ตั้งแล้ว 29 ต.ค.)
 
@@ -72,7 +74,7 @@ gcloud artifacts repositories create anyang --repository-format=docker --locatio
 | รันเมื่อ | push เข้า `main` (`^main$`) ที่แก้ `apps/api/**`, `config/**`, `prompts/**` หรือ `infra/**` (แก้ `infra/README.md` ก็ deploy ใหม่ · ไม่เสียหาย) |
 | ทำอะไร | `infra/cloudbuild.yaml`: build `apps/api/Dockerfile` → push `asia-southeast1-docker.pkg.dev/anyang-513006/anyang/api:$COMMIT_SHA` → `gcloud run deploy api-staging` ด้วย flag และ `env/api-staging.yaml` ชุดเดียวกับสคริปต์มือ |
 | GitHub | connection 2nd gen `github-anyang` (`asia-southeast1`) · repository `anyang` → `jamvess/anyang` · Jam ต่อไว้ (ต้องใช้ admin ของ repo) |
-| Service account | `cloudbuild-deployer@anyang-513006.iam.gserviceaccount.com` · `roles/run.admin` (project · ต้องใช้ตั้ง `allUsers` ของ `--allow-unauthenticated`) · `roles/artifactregistry.writer` (เฉพาะ repo `anyang`) · `roles/logging.logWriter` (project · build ใช้ `CLOUD_LOGGING_ONLY`) · `roles/iam.serviceAccountUser` (เฉพาะบน runtime SA `api-runtime` · 11 พ.ย.) · ⚠️ ยังมี binding เดิมบน `659706857266-compute@…` ไว้ rollback · ถอดหลัง deploy ด้วย `api-runtime` ผ่าน (`docs/worklog/chore-staging-live-auth.md` ข้อ 8) |
+| Service account | `cloudbuild-deployer@anyang-513006.iam.gserviceaccount.com` · `roles/run.admin` (project · ต้องใช้ตั้ง `allUsers` ของ `--allow-unauthenticated`) · `roles/artifactregistry.writer` (เฉพาะ repo `anyang`) · `roles/logging.logWriter` (project · build ใช้ `CLOUD_LOGGING_ONLY`) · `roles/iam.serviceAccountUser` (เฉพาะบน runtime SA `api-runtime` · 11 พ.ย.) · ⚠️ ยังมี binding เดิมบน `659706857266-compute@…` ไว้ rollback · ถอดหลัง deploy ด้วย `api-runtime` ผ่าน (คำสั่งอยู่ในหัวข้อ "After merge" ของ PR #120) |
 | ดู build | https://console.cloud.google.com/cloud-build/builds;region=asia-southeast1?project=anyang-513006 หรือ `gcloud builds list --region=asia-southeast1 --limit=5` |
 | ดูว่า deploy commit ไหน | `gcloud run services describe api-staging --region=asia-southeast1 --format="value(spec.template.spec.containers[0].image)"` · tag = commit SHA |
 
