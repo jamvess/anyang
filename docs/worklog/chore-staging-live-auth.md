@@ -5,7 +5,7 @@
 | Owner | Junior |
 | Branch | `chore/staging-live-auth` |
 | Checklist item | เตรียม staging สำหรับ demo รวม |
-| Status | paused · 2026-11-11 · รอ PR login ของ May |
+| Status | in progress · 2026-12-08 |
 
 ## Plan
 
@@ -43,7 +43,7 @@
 
 ## Waiting on
 
-- May: หน้า login ที่ส่ง `Authorization: Bearer` ทุก fetch/SSE (`api-auth.md` §10 ข้อ 1) · ถ้า merge #120 ก่อน ห้องติวบน Vercel จะได้ 401
+- ~~May: หน้า login ที่ส่ง `Authorization: Bearer` ทุก fetch/SSE (`api-auth.md` §10 ข้อ 1) · ถ้า merge #120 ก่อน ห้องติวบน Vercel จะได้ 401~~ · merge แล้วใน #138 (16 พ.ย.) · ไม่ต้องรอแล้ว (8 ธ.ค.)
 - Junior: สร้าง demo account ใน `anyang-staging` (ใช้ในข้อ 8 และ Monday checklist)
 
 ## Notes for next time
