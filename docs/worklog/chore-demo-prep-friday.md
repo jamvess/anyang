@@ -5,7 +5,7 @@
 | Owner | Junior |
 | Branch | `chore/demo-prep-friday` |
 | Checklist item | journey ของ demo บน staging: merge #120 · Storage + migration ขึ้น `anyang-staging` · `ImageStore` ที่อ่านรูปจาก Storage (demo ในเครื่องใช้ `.local/uploads`) · วัด TTFT บน staging (P4-lite) |
-| Status | paused · 2026-12-08 |
+| Status | in progress · 2026-12-09 |
 
 ## Plan
 
@@ -24,6 +24,8 @@
 
 - 2026-12-08 · #198 merge แล้ว (`1fb4b62`) · deploy ผ่าน: revision `api-staging-00066-dfp`, max instances 1, SA `api-runtime`, `/health` 200
 - 2026-12-08 · ไม่มีการ link Supabase ในเครื่อง (`supabase/.temp/project-ref` ไม่มี)
+- 2026-12-08 · Junior ทดสอบ canvas บน staging ผ่าน: `ocr_preview` ถูก · ยืนยัน → `verdict` + คำอธิบาย stream (เหลือตรวจ SQL ของขั้น 7)
+- 2026-12-09 · ลำดับวันนี้ (Junior): (a) SQL ขั้น 7 → (b) แผนวัด TTFT + ต้นทุน P4-lite บน staging → (c) รูปจากมือถือ (ไม่บังคับ) → (d) audit checklist ของ Junior (ยังไม่แก้ไฟล์) → (e) `self_rating` ใน `GET /scope` · demo account + MTH10101 ทำพฤ. 10 ธ.ค.
 
 ## Next step
 
