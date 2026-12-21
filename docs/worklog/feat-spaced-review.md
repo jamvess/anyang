@@ -1,0 +1,40 @@
+# ทบทวนตามรอบ (spaced review · TM-17)
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `feat/spaced-review` |
+| Checklist item | buddy ตามกฎของ code (TM-05) · ทบทวนตามรอบ (TM-17) · Park (TM-19) |
+| Status | in progress · 2026-12-21 |
+
+## Plan
+
+- [ ] 1. 🤖 `/spec-feature TM-17` → `specs/features/planner/spaced-review.md` · สูตรจาก `learning-model.md` §3 และ `ai-orchestration.md` §2.5.5 · ค่าจาก `config/learning.yaml` `spacing:` · PR นี้: (ก) `domain/spacing.py` ฟังก์ชันล้วน (ข) ตั้งรอบใน `topic_progress.review_step` / `next_review_at` ตอนหัวข้อผ่าน และตอนตอบโจทย์ทวน · PR ถัดไป: planner หยิบหัวข้อที่ถึงรอบ (สูงสุด `review_slots_at_session_start` ข้อตอนต้น session) และห้องติวให้โจทย์ทวน
+- [ ] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
+- [ ] 3. 🤖 `/spec-to-tests` · ตัวอย่างในตาราง learning-model §3 (เหลือ 7, 12, 30, 60 วัน) เป็น test แบบ table-driven
+- [ ] 4. 🙋 Jam review test
+- [ ] 5. 🤖 `/implement-feature` จน test เขียว
+- [ ] 6. 🤖 `/code-review` → 🙋 `/work-done`
+
+## Definition of done
+
+- TM-17 ส่วนตั้งรอบ: หัวข้อที่ผ่านได้รอบทวนตามสูตร `learning-model.md` §3 (gap 1, 3, 6, … หยุดเมื่อเกิน 20% ของวันที่เหลือ → Final mode) · ทวนผิด → `developing` และเริ่มรอบใหม่
+- ไม่มีตัวเลขในโค้ด ทุกค่าอ่านจาก `config/learning.yaml` `spacing:`
+- test ผ่าน · ruff + pytest + CI ผ่าน · PR merge แล้ว
+
+## Decisions
+
+- 2026-12-21 · ไม่ต้องมี migration: `topic_progress.review_step` และ `next_review_at` มีตั้งแต่ `0001` (index `(exam_prep_id, next_review_at)` ด้วย)
+- 2026-12-21 · แบ่ง 2 PR: PR นี้ = สูตร + บันทึกรอบ · PR ถัดไป = planner และห้องติวใช้รอบที่ตั้งไว้ (PR เล็ก review ง่าย · ตั้งรอบไว้ก่อนโดยยังไม่มีใครอ่านไม่ทำให้อะไรพัง)
+
+## Next step
+
+ขั้น 1: รัน `/spec-feature TM-17`
+
+## Waiting on
+
+ไม่มี
+
+## Notes for next time
+
+- 
