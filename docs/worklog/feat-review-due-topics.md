@@ -1,0 +1,40 @@
+# planner หยิบหัวข้อที่ถึงรอบทบทวน · ห้องติวให้โจทย์ review (TM-17 ครึ่งหลัง)
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `feat/review-due-topics` |
+| Checklist item | buddy ตามกฎของ code (TM-05) · ทบทวนตามรอบ (TM-17) · Park (TM-19) · ทำเฉพาะส่วน TM-17 ที่เหลือ (planner หยิบหัวข้อที่ถึงรอบ + โจทย์ review) |
+| Status | in progress · 2026-12-21 |
+
+## Plan
+
+- [ ] 1. 🤖 `/spec-feature` → `specs/features/planner/review-due.md` · planner หยิบหัวข้อที่ `next_review_at` ≤ วันนี้ ก่อนหัวข้อค้าง (ai-orchestration §2.5.3 ข้อ 1) สูงสุด `spacing.review_slots_at_session_start` ข้อต่อ session (หัวข้อละ 1 โจทย์) · `reason_code` ใหม่ `review_due` + ข้อความใน `focus` · ห้องติวสร้างโจทย์ `purpose = review` ที่ความยากเป้าหมาย (ไม่ใช้โจทย์ค้างเดิม) · นับ slot ที่ใช้แล้วจากโจทย์ review ของ session · ไม่มี migration (`purpose = 'review'` และ `next_review_at` มีแล้ว) · นอก scope: Final mode (ทวน ★★★ อยู่แล้ว), interleaving (Could), backfill หัวข้อ passed ที่ไม่มีรอบ (spaced-review §9)
+- [ ] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
+- [ ] 3. 🤖 `/spec-to-tests`
+- [ ] 4. 🙋 Jam review test
+- [ ] 5. 🤖 `/implement-feature` จน test เขียว
+- [ ] 6. 🤖 `/code-review` → 🙋 `/work-done`
+
+## Definition of done
+
+- หัวข้อที่ถึงรอบ (`next_review_at` ≤ วันนี้ ตาม Bangkok) ได้โจทย์ `purpose = review` ก่อนงานอื่นตอนต้น session ไม่เกิน `review_slots_at_session_start` ข้อ หัวข้อละ 1 โจทย์
+- ตอบโจทย์ review แล้วรอบถัดไปตั้งตาม #201 (ถูก → รอบ k+1 · ผิด → ลด mastery และล้างรอบ) โดยไม่ต้องแก้โค้ดส่วนนั้น
+- คำทักบอกเหตุผล "ถึงรอบทบทวน" (TM-02) · decision บันทึกใน `planner_decisions` · ไม่มีตัวเลขในโค้ด
+- test ผ่าน · ruff + pytest + CI ผ่าน · PR merge แล้ว
+
+## Decisions
+
+- 2026-12-21 · ทำ TM-17 ครึ่งหลังต่อจาก #202 เพราะ planner อยู่ในห้องติวแล้ว · buddy (TM-05) และ Park (TM-19) แยก PR
+
+## Next step
+
+ขั้น 1: `/spec-feature` สำหรับ `specs/features/planner/review-due.md`
+
+## Waiting on
+
+ไม่มี
+
+## Notes for next time
+
+- …
