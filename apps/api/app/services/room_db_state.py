@@ -23,7 +23,7 @@ from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
 from app.auth import AuthContext
 from app.db.errors import DbUnavailableError
-from app.db.room import RoomRepository, SessionRecord
+from app.db.room import PrepRecord, RoomRepository, SessionRecord
 from app.db.room_problems import (
     ProblemRecord,
     ProblemRepository,
@@ -32,7 +32,9 @@ from app.db.room_problems import (
 )
 from app.domain.bkt import record_attempt
 from app.domain.checker import CheckResult
+from app.domain.exam_prep import bangkok_today
 from app.domain.room import text_latex_of
+from app.domain.spacing import NO_ROUND, ReviewSchedule, after_attempt
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
 from app.services import room_db, room_problems
@@ -47,7 +49,7 @@ from app.services.room_state import (
     _memory_state,
     saved_conversation,
 )
-from app.settings import get_settings
+from app.settings import LearningConfig, get_settings
 
 log = logging.getLogger(__name__)
 
@@ -88,9 +90,12 @@ class DbRoomState:
         local: bool,
         open_problem: ProblemRecord | None = None,
         student_text: str | None = None,
+        now: datetime | None = None,
     ) -> None:
         """``student_text`` is the message the student typed in this request: saved as `user`
-        whatever it starts with, so typing `(ยืนยันคำตอบ)` does not hide it (self-review)."""
+        whatever it starts with, so typing `(ยืนยันคำตอบ)` does not hide it (self-review).
+        ``now`` is the request's clock (`get_now`): review rounds count days from its date in
+        Bangkok (spaced-review.md §2.2)."""
         self._gateway = gateway
         self._repo = repo
         self._problems = problems
@@ -98,6 +103,7 @@ class DbRoomState:
         self._session = session
         self._local = local
         self._student_text = student_text
+        self._now = now
         # The pending problem once read; the router may already have it.
         self._pending: PendingProblem | None = None
         self._loaded = False
@@ -220,10 +226,12 @@ class DbRoomState:
         topic_id = UUID(str(pending.topic_id))
         prep_id = self._session.exam_prep_id
         failed = object()  # a read that failed: no write from a wrong start (§2.3 item 2)
-        # Two reads at once: they run before the tutor speaks (self-review PR #135).
-        row, topics = await asyncio.gather(
+        # Reads at once: they run before the tutor speaks (self-review PR #135). The prep is for
+        # its exam date (spaced-review.md §2.2): without it the rounds stay as they are (§2.3 3).
+        row, topics, prep = await asyncio.gather(
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
             self._db("topics", lambda: self._problems.list_topics(prep_id), None),
+            self._db("prep", lambda: self._repo.get_prep(prep_id), None),
         )
         if row is failed or topics is None:
             return
@@ -235,16 +243,21 @@ class DbRoomState:
         topic = next((t for t in topics if t.id == topic_id), None)
         stars = (topic.importance or 0) if topic else 0
         correct_n = facts.correct_n if facts else 0
+        level, rounds = self._rounds(
+            facts, room_problems.topic_level(after, stars, cfg), pending, is_correct, prep, cfg
+        )
         fields = {
             "tenant_id": self._auth.tenant_id,
             "user_id": self._auth.user_id,
             "exam_prep_id": prep_id,
             "topic_id": topic_id,
             "mastery": after.mastery,
-            "level": room_problems.topic_level(after, stars, cfg),
+            "level": level,
             "attempts_n": after.attempts,
             "correct_n": correct_n + is_correct,
             "d_max": after.d_max,
+            "review_step": rounds.step,  # spaced-review.md §2.3 item 1
+            "next_review_at": rounds.next_review_at,
             # the database sets it to its own now() (0015); sent for the fakes of the tests
             "last_seen_at": datetime.now(UTC),
             # what this step was computed from: a newer rating refuses the write (0015). The
@@ -255,6 +268,31 @@ class DbRoomState:
         }
         await self._db(
             "save topic progress", lambda: self._problems.save_topic_progress(**fields), None
+        )
+
+    def _rounds(
+        self,
+        facts: ProgressFacts | None,
+        level: str,
+        pending: PendingProblem,
+        is_correct: bool,
+        prep: PrepRecord | None,
+        cfg: LearningConfig,
+    ) -> tuple[str, ReviewSchedule]:
+        """The level to write and the review rounds after a counted attempt (spaced-review.md
+        §2.2), from the level the formula gives. No exam date: rounds as stored (§2.3 item 3)."""
+        current = ReviewSchedule(facts.review_step, facts.next_review_at) if facts else NO_ROUND
+        if prep is None:
+            return level, current
+        return after_attempt(
+            was=facts.level if facts else "not_started",
+            now=level,
+            review=pending.purpose == "review",
+            is_correct=is_correct,
+            current=current,
+            today=bangkok_today(self._now or datetime.now(UTC)),
+            exam_date=prep.exam_date,
+            cfg=cfg.spacing,
         )
 
     async def record_answer(

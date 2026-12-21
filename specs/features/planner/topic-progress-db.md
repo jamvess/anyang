@@ -30,7 +30,7 @@
 
 ### 2.3 บันทึก (repository · JWT ของผู้ใช้ · RLS `owner_rows`)
 
-1. upsert แถว `topic_progress` ตาม primary key (`user_id`, `topic_id`): `tenant_id`, `user_id` จาก token · `exam_prep_id` ของ session · `topic_id` · `mastery` · `level` · `attempts_n` · `correct_n` · `d_max` (คอลัมน์ใหม่ §5) · `last_seen_at` = ตอนนี้ · คอลัมน์อื่น (`stage`, `skill_coverage`, `error_counts`, `fail_streak`, review, park) ไม่แตะ
+1. upsert แถว `topic_progress` ตาม primary key (`user_id`, `topic_id`): `tenant_id`, `user_id` จาก token · `exam_prep_id` ของ session · `topic_id` · `mastery` · `level` · `attempts_n` · `correct_n` · `d_max` (คอลัมน์ใหม่ §5) · `last_seen_at` = ตอนนี้ · `review_step`, `next_review_at` ตาม `spaced-review.md` §2.2 (เพิ่ม 21 ธ.ค. 2569 · TM-17) · คอลัมน์อื่น (`stage`, `skill_coverage`, `error_counts`, `fail_streak`, park) ไม่แตะ
 2. อ่านหรือเขียนไม่ได้ (DB ล่ม) → log แล้วไปต่อ (ผลตรวจและคำอธิบายอยู่บนจอแล้ว · แบบ `room-answers-db.md` §2.3 ข้อ 4)
 3. แยกตาม exam prep (PM-06): หัวข้อเป็นของ prep เดียว (`topics.exam_prep_id`) จึงไม่ปนข้าม prep
 4. **self-rating (2026-12-01):** upsert นี้ไม่แตะ `self_rating`, `self_rated_at` · เขียน `last_seen_at` ใหม่จึงจบ pending · โจทย์เช็คของดาวสูงที่ตอบถูกครบ → ห้องติวเขียน `self_checked_at = now()` **หลัง** upsert นี้ (ต่อเข้าห้องพร้อม planner · `specs/features/planner/self-rating-stars.md` §2.6)
@@ -90,7 +90,7 @@ fake room repository + fake problem repository (เพิ่ม `topic_progress`
 
 - จบ session + สรุป (demo ขั้น 9) · การ์ดกลาง session (TM-11 · S5)
 - `GET /exam-preps/{id}/progress` จริง และหน้า home (PM-04 · S5)
-- skill coverage (`skill_coverage` · `topic_skills` · SM-12), `error_counts`, `fail_streak`, spaced review, Park (bkt-mastery §9)
+- skill coverage (`skill_coverage` · `topic_skills` · SM-12), `error_counts`, `fail_streak`, Park (bkt-mastery §9) · spaced review ทำแล้วใน `spaced-review.md`
 - mode ของ planner (ใช้ `normal` ตาม #131)
 
 ## 10. Open questions

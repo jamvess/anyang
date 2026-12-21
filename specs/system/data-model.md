@@ -342,7 +342,7 @@ erDiagram
     smallint d_max "0-3"
     text level "not_started | weak | developing | passed"
     jsonb skill_coverage
-    int review_step
+    int review_step "k of the booked review round, 0 = none (spaced-review.md)"
     date next_review_at
   }
   user_stats {

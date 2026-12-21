@@ -13,7 +13,7 @@
 - [x] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
 - [x] 3. 🤖 `/spec-to-tests` · ตัวอย่างในตาราง learning-model §3 (เหลือ 7, 12, 30, 60 วัน) เป็น test แบบ table-driven
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 `/implement-feature` จน test เขียว
+- [x] 5. 🤖 `/implement-feature` จน test เขียว
 - [ ] 6. 🤖 `/code-review` → 🙋 `/work-done`
 
 ## Definition of done
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 5: `/implement-feature specs/features/planner/spaced-review.md` จน test ของ spaced review เขียว
+ขั้น 6: `/code-review` บน PR #201 แล้ว `/work-done`
 
 ## Waiting on
 
@@ -38,4 +38,5 @@
 
 ## Notes for next time
 
-- 
+- implement 21 ธ.ค.: 2 รอบ red → green (domain `spacing.py` · room state + repository) · `now` ของ request (`get_now`) ส่งเข้า `DbRoomState` จาก route ข้อความ รูป และ confirm
+- integration test ใหม่รันในเครื่องไม่ได้ (ไม่มี Docker) · ดูผลจาก CI
