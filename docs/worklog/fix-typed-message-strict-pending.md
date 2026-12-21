@@ -28,7 +28,7 @@
 
 ## Next step
 
-ขั้น 6: `/code-review` บน PR #200 แล้ว `/work-done`
+Jam พิมพ์ `/work-done` (`/code-review` medium 21 ธ.ค.: ไม่เจอปัญหาสำคัญ)
 
 ## Waiting on
 
