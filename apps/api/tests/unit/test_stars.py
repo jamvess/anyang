@@ -1,18 +1,17 @@
 """compute_importance: topic stars 0-3 and signal_r (specs/features/scope/compute-importance.md).
 
 Thresholds come from config/learning.yaml -> stars through get_settings(); a test that needs
-another value changes it with model_copy. Star levels (0-3) and exam weights in the inputs are
-data, not thresholds (spec §4).
+another value changes it with model_copy. Star levels (0-3) in the inputs are data, not
+thresholds (spec §4). Every past exam counts the same: there are no exam weights (§10 item 12).
 """
 
 import pytest
 
-from app.domain.stars import ExamIn, TopicImportance, TopicIn, compute_importance
+from app.domain.stars import TopicImportance, TopicIn, compute_importance
 from app.settings import StarsConfig, get_settings
 
 REASON_EXCLUDED = "ตัดออกตามที่แจ้ง"
 REASON_NOT_SEEN = "ไม่พบในข้อสอบเก่า"
-REASON_ONLY_ZERO_WEIGHT = "พบเฉพาะในข้อสอบที่ไม่ได้ใช้คิดดาว"
 REASON_NO_PAST_EXAM = "ไม่มีข้อสอบเก่า จึงประเมินจากจำนวนหน้าในชีท"
 
 
@@ -58,35 +57,33 @@ def cfg() -> StarsConfig:
 
 
 @pytest.fixture
-def two_same(cfg: StarsConfig) -> list[ExamIn]:
-    """Two past exams from the same instructor (the setup of AC-1, AC-2, AC-5 to AC-13b)."""
-    return [ExamIn("m1", cfg.weight_same_instructor), ExamIn("m2", cfg.weight_same_instructor)]
+def two_exams() -> list[str]:
+    """Two past exams (the setup of AC-1, AC-2, AC-5 to AC-13b)."""
+    return ["m1", "m2"]
 
 
 # --- with past exams -----------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("second_exam", "seen_in", "expected_stars", "expected_reason"),
+    ("n_exams", "seen_in", "expected_stars", "expected_reason"),
     [
-        pytest.param("same", {"m1", "m2"}, 3, seen(2, 2), id="AC-1 seen in both"),
-        pytest.param("same", {"m1"}, 2, seen(1, 2), id="AC-2 seen in one"),
-        pytest.param("other", {"m1"}, 3, seen(1, 2), id="AC-3 only the same-instructor exam"),
-        pytest.param("other", {"m2"}, 2, seen(1, 2), id="AC-4 only the other-instructor exam"),
+        pytest.param(2, {"m1", "m2"}, 3, seen(2, 2), id="AC-1 seen in both of two"),
+        pytest.param(2, {"m1"}, 2, seen(1, 2), id="AC-2 seen in one of two"),
+        pytest.param(3, {"m1", "m3"}, 3, seen(2, 3), id="AC-3 seen in two of three"),
+        pytest.param(3, {"m2"}, 2, seen(1, 3), id="AC-4 seen in one of three"),
     ],
 )
 def test_SM03_signal_and_stars_from_past_exams(
     cfg: StarsConfig,
-    second_exam: str,
+    n_exams: int,
     seen_in: set[str],
     expected_stars: int,
     expected_reason: str,
 ) -> None:
-    # m1 is always from the same instructor; m2 from the same or another one.
-    second_weight = getattr(cfg, f"weight_{second_exam}_instructor")
-    exams = [ExamIn("m1", cfg.weight_same_instructor), ExamIn("m2", second_weight)]
-    weight = {e.material_id: e.weight for e in exams}
-    expected_r = sum(weight[m] for m in seen_in) / sum(weight.values())
+    # Every exam counts the same: r = exams the topic is seen in ÷ all exams.
+    exams = [f"m{k}" for k in range(1, n_exams + 1)]
+    expected_r = len(seen_in) / n_exams
 
     [result] = compute_importance([topic("t1")], exams, {("t1", m) for m in seen_in}, cfg)
 
@@ -96,7 +93,7 @@ def test_SM03_signal_and_stars_from_past_exams(
     assert result.reason == expected_reason
 
 
-def test_SM03_direct_prerequisite_of_three_star(cfg: StarsConfig, two_same: list[ExamIn]) -> None:
+def test_SM03_direct_prerequisite_of_three_star(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-5: B is a direct prerequisite of A (★★★) and never seen.
     # AC-6: C is a prerequisite of B only, so it is not lifted (one level, not transitive).
     topics = [
@@ -104,7 +101,7 @@ def test_SM03_direct_prerequisite_of_three_star(cfg: StarsConfig, two_same: list
         topic("b", name="ลิมิต", prereq_ids=["c"]),
         topic("c", name="ฟังก์ชัน"),
     ]
-    result = by_id(compute_importance(topics, two_same, {("a", "m1"), ("a", "m2")}, cfg))
+    result = by_id(compute_importance(topics, two_exams, {("a", "m1"), ("a", "m2")}, cfg))
 
     assert result["a"].importance == 3
     assert result["b"].importance == cfg.prerequisite_of_three_star_gets
@@ -114,28 +111,28 @@ def test_SM03_direct_prerequisite_of_three_star(cfg: StarsConfig, two_same: list
     assert result["c"].reason == REASON_NOT_SEEN
 
 
-def test_SM03_never_seen_gets_one_star(cfg: StarsConfig, two_same: list[ExamIn]) -> None:
+def test_SM03_never_seen_gets_one_star(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-7
     topics = [topic("a"), topic("x")]
-    result = by_id(compute_importance(topics, two_same, {("a", "m1"), ("a", "m2")}, cfg))
+    result = by_id(compute_importance(topics, two_exams, {("a", "m1"), ("a", "m2")}, cfg))
 
     assert result["x"].importance == 1
     assert result["x"].reason == REASON_NOT_SEEN
     assert result["x"].signal_r == 0
 
 
-def test_SM03_seen_prerequisite_keeps_exam_reason(cfg: StarsConfig, two_same: list[ExamIn]) -> None:
+def test_SM03_seen_prerequisite_keeps_exam_reason(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-8: B is a prerequisite of A (★★★) but was itself seen in 1 of 2 exams.
     topics = [topic("a", prereq_ids=["b"]), topic("b")]
     appearances = {("a", "m1"), ("a", "m2"), ("b", "m1")}
-    result = by_id(compute_importance(topics, two_same, appearances, cfg))
+    result = by_id(compute_importance(topics, two_exams, appearances, cfg))
 
     assert result["b"].importance == 2
     assert result["b"].reason == seen(1, 2)
 
 
 def test_SM03_prerequisite_reason_names_first_three_star_topic(
-    cfg: StarsConfig, two_same: list[ExamIn]
+    cfg: StarsConfig, two_exams: list[str]
 ) -> None:
     # AC-9: A1 comes before A2 in the input; their ids sort the other way round, so the
     # test fails if the code picks by id instead of input order.
@@ -145,7 +142,7 @@ def test_SM03_prerequisite_reason_names_first_three_star_topic(
         topic("t1", name="A2", prereq_ids=["b"]),
     ]
     appearances = {("t9", "m1"), ("t9", "m2"), ("t1", "m1"), ("t1", "m2")}
-    result = by_id(compute_importance(topics, two_same, appearances, cfg))
+    result = by_id(compute_importance(topics, two_exams, appearances, cfg))
 
     assert result["t9"].importance == 3
     assert result["t1"].importance == 3
@@ -155,10 +152,10 @@ def test_SM03_prerequisite_reason_names_first_three_star_topic(
 # --- excluded and user-set stars -----------------------------------------------------
 
 
-def test_SM03_excluded_gets_zero_but_keeps_signal(cfg: StarsConfig, two_same: list[ExamIn]) -> None:
+def test_SM03_excluded_gets_zero_but_keeps_signal(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-10
     [result] = compute_importance(
-        [topic("a", excluded=True)], two_same, {("a", "m1"), ("a", "m2")}, cfg
+        [topic("a", excluded=True)], two_exams, {("a", "m1"), ("a", "m2")}, cfg
     )
 
     assert result.importance == 0
@@ -167,17 +164,17 @@ def test_SM03_excluded_gets_zero_but_keeps_signal(cfg: StarsConfig, two_same: li
 
 
 def test_SM03_excluded_topic_does_not_lift_its_prerequisites(
-    cfg: StarsConfig, two_same: list[ExamIn]
+    cfg: StarsConfig, two_exams: list[str]
 ) -> None:
     # AC-11
     topics = [topic("a", excluded=True, prereq_ids=["b"]), topic("b")]
-    result = by_id(compute_importance(topics, two_same, {("a", "m1"), ("a", "m2")}, cfg))
+    result = by_id(compute_importance(topics, two_exams, {("a", "m1"), ("a", "m2")}, cfg))
 
     assert result["b"].importance == 1
     assert result["b"].reason == REASON_NOT_SEEN
 
 
-def test_SM09_user_stars_and_reason_are_kept(cfg: StarsConfig, two_same: list[ExamIn]) -> None:
+def test_SM09_user_stars_and_reason_are_kept(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-12: stars and reason stay, signal_r is computed again (readiness % uses it).
     [result] = compute_importance(
         [
@@ -188,7 +185,7 @@ def test_SM09_user_stars_and_reason_are_kept(cfg: StarsConfig, two_same: list[Ex
                 current_reason="user: อาจารย์ไม่เน้น",
             )
         ],
-        two_same,
+        two_exams,
         {("a", "m1"), ("a", "m2")},
         cfg,
     )
@@ -199,7 +196,7 @@ def test_SM09_user_stars_and_reason_are_kept(cfg: StarsConfig, two_same: list[Ex
 
 
 def test_SM09_user_three_star_lifts_its_prerequisites(
-    cfg: StarsConfig, two_same: list[ExamIn]
+    cfg: StarsConfig, two_exams: list[str]
 ) -> None:
     # AC-13: A was never seen but the user set ★★★, so B (prerequisite, never seen) is lifted.
     # Another topic is seen so the exams count and the past-exam rules apply.
@@ -215,7 +212,7 @@ def test_SM09_user_three_star_lifts_its_prerequisites(
         topic("b"),
         topic("z"),
     ]
-    result = by_id(compute_importance(topics, two_same, {("z", "m1")}, cfg))
+    result = by_id(compute_importance(topics, two_exams, {("z", "m1")}, cfg))
 
     assert result["a"].importance == 3
     assert result["a"].reason == "user: อาจารย์บอกว่าออกแน่"
@@ -223,13 +220,11 @@ def test_SM09_user_three_star_lifts_its_prerequisites(
     assert result["b"].reason == basis_of("อินทิกรัล")
 
 
-def test_SM09_user_source_without_stars_is_computed(
-    cfg: StarsConfig, two_same: list[ExamIn]
-) -> None:
+def test_SM09_user_source_without_stars_is_computed(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-13b
     [result] = compute_importance(
         [topic("a", importance_source="user", current_importance=None)],
-        two_same,
+        two_exams,
         {("a", "m1"), ("a", "m2")},
         cfg,
     )
@@ -249,54 +244,24 @@ EPS = 0.001  # spec AC-boundary: r = 0.5 is exact in float
     ids=["above", "equal", "below"],
 )
 def test_SM03_three_star_boundary(
-    cfg: StarsConfig, two_same: list[ExamIn], min_r: float, expected_stars: int
+    cfg: StarsConfig, two_exams: list[str], min_r: float, expected_stars: int
 ) -> None:
-    # AC-boundary: two equal weights, seen in one, so r = 0.5.
+    # AC-boundary: two exams, seen in one, so r = 0.5.
     boundary_cfg = cfg.model_copy(update={"three_star_min_r": min_r})
-    [result] = compute_importance([topic("a")], two_same, {("a", "m1")}, boundary_cfg)
+    [result] = compute_importance([topic("a")], two_exams, {("a", "m1")}, boundary_cfg)
 
     assert result.signal_r == 0.5
     assert result.importance == expected_stars
 
 
-def test_SM03_prerequisite_stars_from_config(cfg: StarsConfig, two_same: list[ExamIn]) -> None:
+def test_SM03_prerequisite_stars_from_config(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-config: the setup of AC-5 with prerequisite_of_three_star_gets = 1.
     one_star_cfg = cfg.model_copy(update={"prerequisite_of_three_star_gets": 1})
     topics = [topic("a", name="อนุพันธ์", prereq_ids=["b"]), topic("b")]
-    result = by_id(compute_importance(topics, two_same, {("a", "m1"), ("a", "m2")}, one_star_cfg))
+    result = by_id(compute_importance(topics, two_exams, {("a", "m1"), ("a", "m2")}, one_star_cfg))
 
     assert result["b"].importance == 1
     assert result["b"].reason == basis_of("อนุพันธ์")
-
-
-def test_SM03_zero_total_weight_means_no_past_exam(cfg: StarsConfig) -> None:
-    # AC-zero-weight: both exams weigh 0 → no-past-exam rules, signal_r = page share.
-    exams = [ExamIn("m1", 0.0), ExamIn("m2", 0.0)]
-    topics = [topic("a", page_count=6), topic("b", page_count=2)]
-    result = by_id(compute_importance(topics, exams, {("a", "m1"), ("b", "m2")}, cfg))
-
-    assert result["a"].signal_r == pytest.approx(6 / 8)
-    assert result["b"].signal_r == pytest.approx(2 / 8)
-    # n = 2: rank 0 < 2/3 → ★★★, rank 1 < 4/3 → ★★
-    assert result["a"].importance == 3
-    assert result["b"].importance == 2
-    assert result["a"].reason == REASON_NO_PAST_EXAM
-    assert result["b"].reason == REASON_NO_PAST_EXAM
-
-
-def test_SM03_zero_weight_exam_is_not_counted(cfg: StarsConfig) -> None:
-    # AC-weight-zero-one
-    exams = [ExamIn("m1", 1.0), ExamIn("m2", 0.0)]
-    topics = [topic("x"), topic("y")]
-    appearances = {("x", "m2"), ("y", "m1"), ("y", "m2")}
-    result = by_id(compute_importance(topics, exams, appearances, cfg))
-
-    assert result["x"].signal_r == 0
-    assert result["x"].importance == 1
-    assert result["x"].reason == REASON_ONLY_ZERO_WEIGHT
-    assert result["y"].signal_r == pytest.approx(1.0)
-    assert result["y"].importance == 3
-    assert result["y"].reason == seen(1, 1)
 
 
 # --- no past exam --------------------------------------------------------------------
@@ -383,30 +348,12 @@ def test_SM03_no_past_exam_ignores_prerequisites(cfg: StarsConfig) -> None:
 # --- general -------------------------------------------------------------------------
 
 
-def test_SM03_output_keeps_input_order(cfg: StarsConfig, two_same: list[ExamIn]) -> None:
+def test_SM03_output_keeps_input_order(cfg: StarsConfig, two_exams: list[str]) -> None:
     # AC-order: every topic comes back once, in input order, whatever its stars.
     topics = [topic("z"), topic("a", prereq_ids=["z"]), topic("m", excluded=True), topic("b")]
     appearances = {("a", "m1"), ("a", "m2"), ("b", "m1")}
-    result = compute_importance(topics, two_same, appearances, cfg)
+    result = compute_importance(topics, two_exams, appearances, cfg)
 
     assert [r.topic_id for r in result] == ["z", "a", "m", "b"]
-    assert compute_importance([], two_same, set(), cfg) == []
+    assert compute_importance([], two_exams, set(), cfg) == []
     assert compute_importance([], [], set(), cfg) == []
-
-
-# --- added after /code-review (8 Nov) · not in spec §8 ------------------------------
-
-
-def test_SM03_signal_r_does_not_depend_on_exam_order(cfg: StarsConfig) -> None:
-    # Spec §1 (reproducible): weights like 0.1, 0.2, 0.3 are not exact in binary. Adding them
-    # one by one (+=) gives 0.6000000000000001 in this order and 0.6 in the other, so r would
-    # depend on the exam order. (Python 3.12 sum() is already compensated; the code uses
-    # math.fsum, which is exactly rounded.)
-    exams = [ExamIn("m1", 0.1), ExamIn("m2", 0.2), ExamIn("m3", 0.3), ExamIn("m4", 0.4)]
-    appearances = {("a", "m1"), ("a", "m2"), ("a", "m3")}
-
-    results = [
-        compute_importance([topic("a")], order, appearances, cfg)[0].signal_r
-        for order in (exams, exams[::-1])
-    ]
-    assert results[0] == results[1] == 0.6

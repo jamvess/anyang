@@ -41,7 +41,7 @@ from app.domain.ingestion import (
     resolve_sources,
     thai_share,
 )
-from app.domain.stars import ExamIn, TopicIn, compute_importance
+from app.domain.stars import TopicIn, compute_importance
 from app.models.exam_prep import MATERIAL_CONTENT_TYPES
 from app.models.room import UPLOAD_CONTENT_TYPES, bare_content_type
 from app.models.scope import Ingestion, IngestionFile, IngestionStep
@@ -136,7 +136,7 @@ def _text_layer(deps: IngestionDeps, data: bytes) -> list[str]:
 
 
 async def classify_material(material_id: UUID, deps: IngestionDeps) -> None:
-    """A1: kind, confidence and the weight of a past exam; the user confirms them in S10.
+    """A1: kind and confidence; the user confirms them in S10.
 
     Never leaves the file at "uploaded": every step, the database ones too, ends in "failed"
     that /retry can take again (spec §2.2 item 5 · seen in #151)."""
@@ -148,7 +148,6 @@ async def classify_material(material_id: UUID, deps: IngestionDeps) -> None:
     if material is None:
         log.warning("classify: material %s not found", material_id)
         return
-    settings = get_settings()
     job = {
         "tenant_id": material.tenant_id,
         "exam_prep_id": material.exam_prep_id,
@@ -178,9 +177,6 @@ async def classify_material(material_id: UUID, deps: IngestionDeps) -> None:
         log.exception("ingestion: classify of %s failed", material.id)
         await _fail_file(deps, material, "classify", TRY_AGAIN, f"classify: {error!r}")
         return
-    stars = settings.learning.stars
-    other = result.kind == "past_exam" and result.other_instructor
-    weight = stars.weight_other_instructor if other else stars.weight_same_instructor
     try:
         await _db(
             deps.store.update_material,
@@ -188,7 +184,6 @@ async def classify_material(material_id: UUID, deps: IngestionDeps) -> None:
             {
                 "kind": result.kind,
                 "kind_confidence": result.confidence,
-                "relevance_weight": weight,
                 "status": "classified",
                 "error": None,
             },
@@ -671,7 +666,7 @@ async def _write_scope(
                 )
                 for t in sorted(merged.topics, key=lambda t: t.order)
             ],
-            [ExamIn(str(e.id), e.relevance_weight) for e in exams],
+            [str(e.id) for e in exams],
             appearances,
             get_settings().learning.stars,
         )

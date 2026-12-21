@@ -3,7 +3,6 @@
   "classify_material": {
     "kind": "sheet",
     "confidence": 0.8,
-    "other_instructor": false,
     "reason": "คำตอบทดสอบของโหมด fake"
   },
   "vision_extract": {

@@ -28,7 +28,7 @@ from app.domain.scope_edit import (
     plan_edit,
     with_importance,
 )
-from app.domain.stars import ExamIn, compute_importance
+from app.domain.stars import compute_importance
 from app.settings import get_settings
 
 GUARDS = get_settings().ai.guards
@@ -36,7 +36,7 @@ STARS = get_settings().learning.stars
 NEW_ID = uuid.uuid4()
 
 EXAM_1, EXAM_2 = str(uuid.uuid4()), str(uuid.uuid4())
-EXAMS = [ExamIn(EXAM_1, STARS.weight_same_instructor), ExamIn(EXAM_2, STARS.weight_same_instructor)]
+EXAMS = [EXAM_1, EXAM_2]
 
 BASICS = EditTopic(uuid.uuid4(), "พื้นฐาน", 1, 1, "computed", "ไม่เคยออก", "draft", "doc")
 LIMIT = EditTopic(

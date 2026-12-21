@@ -8,7 +8,7 @@ test in test_ingestion_documents.py.
 Interfaces these tests expect (to be built by /implement-feature):
 - `app.db.ingestion.InMemoryIngestionStore`: `add_prep(tenant_id) -> UUID`,
   `add_material(prep_id, *, file_name, kind, storage_path, user_note=None, status="confirmed",
-  kind_confirmed=True, relevance_weight=1.0) -> UUID`, `add_topic(prep_id, *, name, origin)`,
+  kind_confirmed=True) -> UUID`, `add_topic(prep_id, *, name, origin)`,
   `rows(table) -> list[dict]` (copies,
   DB column names), `fail_writes_to(table)` (the next write to that table raises
   `DbUnavailableError`)
@@ -32,7 +32,7 @@ from app.ai.gateway import Gateway
 from app.ai.providers.base import EmbedRequest, EmbedResponse
 from app.ai.providers.fake import FakeProvider
 from app.db.ingestion import InMemoryIngestionStore
-from app.domain.stars import ExamIn, TopicIn, compute_importance
+from app.domain.stars import TopicIn, compute_importance
 from app.services.ingestion import (
     IngestionDeps,
     IngestionRunner,
@@ -209,12 +209,11 @@ def mapping(*rows: tuple[str, str | None, str]) -> str:
     )
 
 
-def classified(kind: str, confidence: float = 0.82, other_instructor: bool = False) -> str:
+def classified(kind: str, confidence: float = 0.82) -> str:
     return json.dumps(
         {
             "kind": kind,
             "confidence": confidence,
-            "other_instructor": other_instructor,
             "reason": "ดูจากหัวกระดาษ",
         },
         ensure_ascii=False,
@@ -477,10 +476,7 @@ async def test_SM03_stars_come_from_compute_importance():
             TopicIn("A", "ลิมิต", [], False, "computed", None, None, 1),
             TopicIn("B", "อนุพันธ์", [], False, "computed", None, None, 1),
         ],
-        [
-            ExamIn(str(exam_a), STARS.weight_same_instructor),
-            ExamIn(str(exam_b), STARS.weight_same_instructor),
-        ],
+        [str(exam_a), str(exam_b)],
         {("A", str(exam_a)), ("A", str(exam_b)), ("B", str(exam_a))},
         STARS,
     )
@@ -490,22 +486,6 @@ async def test_SM03_stars_come_from_compute_importance():
         assert topics[name]["importance_reason"] == want.reason
         assert topics[name]["importance_source"] == "computed"
     assert topics["ลิมิต"]["importance"] == 3
-
-
-async def test_SM03_an_exam_of_another_instructor_counts_with_its_weight():
-    # AC-13
-    world = World(
-        {
-            "classify_material": [classified("past_exam", other_instructor=True)],
-        }
-    )
-    exam = world.add(
-        "midterm.pdf", "past_exam", [JUNK_PAGE], status="uploaded", kind_confirmed=False
-    )
-
-    await classify_material(exam, world.deps)
-
-    assert world.rows("materials", id=exam)[0]["relevance_weight"] == STARS.weight_other_instructor
 
 
 async def test_SM03_no_past_exam_uses_page_terciles_and_no_map():
@@ -665,7 +645,7 @@ async def test_SM01_no_sheet_fails_the_scope_without_calling_the_model():
 # --- classify · AC-21, AC-22
 
 
-async def test_CM06_classify_writes_kind_confidence_and_weight():
+async def test_CM06_classify_writes_kind_and_confidence():
     # AC-21
     world = World({"classify_material": [classified("past_exam", 0.82)]})
     exam = world.add(
@@ -681,7 +661,7 @@ async def test_CM06_classify_writes_kind_confidence_and_weight():
 
     row = world.rows("materials", id=exam)[0]
     assert (row["kind"], row["kind_confidence"], row["status"]) == ("past_exam", 0.82, "classified")
-    assert row["relevance_weight"] == STARS.weight_same_instructor
+    assert "relevance_weight" not in row
     [request] = world.requests("classify_material")
     assert "mid term.pdf" in request.prompt
     assert "ข้อสอบปีที่แล้ว" in request.prompt
@@ -761,13 +741,6 @@ async def test_CM07_reading_a_file_again_drops_its_old_failed_stage():
 
     jobs = {j["stage"]: j["status"] for j in world.rows("ingestion_jobs", material_id=sheet)}
     assert jobs == {"classify": "done", "extract": "done", "chunk": "done", "embed": "done"}
-
-
-async def test_SM03_a_weight_of_zero_stays_zero():
-    world = World({})
-    exam = world.add("midterm.pdf", "past_exam", [JUNK_PAGE], relevance_weight=0.0)
-
-    assert world.store.get_material(exam).relevance_weight == 0.0
 
 
 async def test_SM01_retry_does_not_wait_for_the_job():

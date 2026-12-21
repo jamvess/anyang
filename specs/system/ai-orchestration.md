@@ -1,4 +1,6 @@
-# AI Orchestration Design (v1.10)
+# AI Orchestration Design (v1.11)
+
+**v1.11 (8 ธ.ค. 2569 · Jam):** ข้อสอบเก่าทุกชุดนับเท่ากันในสูตรดาว (§2.3.5) · A1 ไม่คืน `other_instructor` และ code ไม่ใช้ `materials.relevance_weight` แล้ว (ลบ column ใน migration `0019` หลัง deploy) (`specs/features/scope/compute-importance.md` §10 ข้อ 12)
 
 ฉบับ markdown สำหรับ repo ของเอกสาร AI Orchestration Design v1.0 (30 ก.ย. 2569) พร้อมการแก้ v1.1: เกณฑ์ mastery 0.95, ระดับอ่อน 0.5, ความพร้อม = Σ(r × mastery) ÷ Σr, spaced review ตาม Cepeda/SM-2, เพดาน 10 ข้อ/skill/วัน, จำนวนข้อต่อ skill จำลองจาก BKT, circuit breaker ตาม Resilience4j · v1.2 (26 ต.ค. 2569): ระดับเป้าตามดาวและ mode + เพดาน mastery ตามระดับยากสุดที่ทำถูกเอง (learning-model.md §4) · v1.3 (28 ต.ค. 2569): §2.4.3 กฎเทียบรายบรรทัดของ SymPy service (`specs/features/check/sympy-service.md`) · v1.4 (31 ต.ค. 2569): ผล PoC P1 P2 P3 ใน §2.3.3, §2.3.7 (A2b แทน A2 สำหรับ PDF สแกน), §2.10 (model ของแต่ละ tier) และ §3.6 · v1.5 (31 ต.ค. 2569): ผล P3a บน Vertex ใน §2.3.7, §2.10, §3.6 (tier main, small · prompt A5/A6 v2) · v1.6 (31 ต.ค. 2569): §2.11 call ที่ไม่มี tenant ลงแค่ log (`ai-calls-log.md`) · v1.8 (9 พ.ย. 2569): purpose `open_session` (main) และ `typed_answer` (small · ชั่วคราวแทน `route_intent` + `normalize_math`) · `tutor_reply` v2 รู้โจทย์และบทสนทนา (`demo-room.md`) · v1.7 (8 พ.ย. 2569): purpose `explain_check` (tier main) ใน §2.2 ตาราง call ต่อ turn, §2.10 และตาราง purpose (`photo-check-in-room.md`) · v1.9 (22 พ.ย. 2569): §2.7 persona จากคำบรรยาย (preset ตั้งต้น · `voice_id` จาก preset · preview ไม่เห็นคำบรรยาย) และ §2.10 fallback ของ persona (`persona-extract.md`) · v1.10 (30 พ.ย. 2569 · Junior · บอก Jam): §2.5.7 และ §3.2 `planner_decisions` มี `exam_prep_id`, `user_id` · อ่านได้เฉพาะเจ้าของ · `previous_mode` จากแถวล่าสุดของ prep (`planner-db.md`)
 
@@ -100,7 +102,7 @@ AI ไม่ได้ตอบจากเอกสารอย่างเด�
 | ขั้น | Input | Output | เขียนลงที่ |
 |---|---|---|---|
 | 1 · Upload (S09) | ไฟล์ + note รายไฟล์ | ไฟล์อยู่ใน Storage | Storage `materials/{tenant}/{exam_prep}/{id}`<br>แถวใหม่ใน `materials` (status `uploaded`) |
-| 2 · Classify | ชื่อไฟล์ + 3 หน้าแรก + note | `kind`, `confidence`, `relevance_weight` | `materials` |
+| 2 · Classify | ชื่อไฟล์ + 3 หน้าแรก + note | `kind`, `confidence` | `materials` |
 | 3 · Confirm (S10) | ค่าที่ AI เดา | `kind` ที่ยืนยันแล้ว แล้วเริ่ม job | `materials.kind_confirmed` |
 | 4 · Ingest | ไฟล์เต็ม | ข้อความรายหน้า, chunk + vector, ข้อสอบเก่าแยกรายข้อ | `material_pages`, `chunks`, `past_exam_questions` |
 | 5 · Topics | chunk ทุกไฟล์ + ข้อสอบรายข้อ + note | หัวข้อที่เรียงลำดับแล้ว + skills + ดาว + ที่มา | `topics`, `topic_skills`, `topic_chunks`, `past_exam_questions.topic_id` |
@@ -151,8 +153,7 @@ AI ไม่ได้ตอบจากเอกสารอย่างเด�
 
 ### 2.3.5 สูตรดาว (code คำนวณ ไม่ให้ AI เดา)
 
-- `w` = น้ำหนักของข้อสอบเก่าแต่ละชุด ค่าปกติ 1.0 ถ้า note บอกว่าคนละอาจารย์ให้ 0.5 (ได้ค่าจากขั้น 2)
-- `r` = ผลรวม `w` ของชุดที่หัวข้อนี้ออก ÷ ผลรวม `w` ทั้งหมด
+- `r` = จำนวนชุดข้อสอบเก่าที่หัวข้อนี้ออก ÷ จำนวนชุดทั้งหมด (ทุกชุดนับเท่ากัน · v1.11)
 - ★★★ เมื่อ `r ≥ 0.6`
 - ★★ เมื่อ `0 < r < 0.6` หรือเป็นพื้นฐาน (prerequisite) ของหัวข้อ ★★★
 - ★ เมื่อไม่เคยออกเลย
@@ -183,7 +184,7 @@ LLM ไม่แตะ database โดยตรง แต่คืน JSON ใ�
 
 | # | Call | Tier | Output schema | ความถี่ |
 |---|---|---|---|---|
-| A1 | `classify_material` | small | `{kind, confidence, other_instructor, reason}` (v1.6 · AI บอกแค่ว่าข้อสอบเป็นของอาจารย์คนละคน · code เลือก `relevance_weight` จาก `stars.weight_*` · `ingestion.md` §2.2) | 1 ครั้ง/ไฟล์ |
+| A1 | `classify_material` | small | `{kind, confidence, reason}` (v1.11 · `classify_material/v2` · `ingestion.md` §2.2) | 1 ครั้ง/ไฟล์ |
 | A2 | `vision_extract` | vision | `{text, latex_blocks, notes}` | เฉพาะไฟล์รูป (PDF สแกนใช้ A2b) |
 | A2b | `vision_extract_pages` | vision | `{pages: [{page, text}], notes}` | 1 ครั้ง/ไฟล์สแกน (ทุกหน้าใน call เดียว · เพิ่มใน PoC P3) |
 | A3 | `embed` | embed | vector | 1 ครั้ง/chunk |
@@ -222,7 +223,7 @@ A5: `pages` เป็นช่วง `"start-end"` ตามป้าย `[p.N]`
 
 ### 2.3.9 การตัดสินใจเชิงออกแบบ
 
-1. **แยก classify ก่อน ingest** เพราะประเภทไฟล์กำหนดวิธี chunk (ข้อสอบเก่าต้องตัดรายข้อ) และกำหนดน้ำหนักข้อสอบ
+1. **แยก classify ก่อน ingest** เพราะประเภทไฟล์กำหนดวิธี chunk (ข้อสอบเก่าต้องตัดรายข้อ) และบอกว่าไฟล์ใดเป็นข้อสอบเก่าที่ใช้คิดดาว
 2. **AI ให้สัญญาณ ส่วน code คำนวณดาว** ผลทำซ้ำได้ อธิบายได้ และเขียน test ได้
 3. **มีตาราง** `topic_chunks` ตอนติว tutor ดึงเนื้อหาตามหัวข้อก่อน แล้วใช้ vector search เป็นตัวเสริม เป็นกลไกหลักในการคุม scope
 4. **AI ไม่เขียน database เอง** ทุกการแก้ต้องผ่าน action ใน whitelist
@@ -793,7 +794,7 @@ Auto-read: client ขอ TTS ทีละประโยคที่ stream จ�
 
 | ID | Call | Flow | Tier | Output |
 |---|---|---|---|---|
-| A1 | `classify_material` | 2.3 | small | kind, confidence, other_instructor, reason |
+| A1 | `classify_material` | 2.3 | small | kind, confidence, reason |
 | A2 | `vision_extract` | 2.3 | vision | text, latex_blocks ของไฟล์รูปเดี่ยว (PDF สแกนใช้ A2b) |
 | A2b | `vision_extract_pages` | 2.3 | vision | text ทุกหน้าของไฟล์สแกนใน call เดียว (PoC P3) |
 | A3 | `embed` | 2.3 | embed | vector |
@@ -832,7 +833,7 @@ Auto-read: client ขอ TTS ทีละประโยคที่ stream จ�
 | `profiles` | user_id, nickname, education_level, explain_language | 2.2, 2.7 |
 | `tutor_profiles`, `buddy_profiles` | user_id, description_raw, params, version, enabled (buddy) | 2.7 |
 | `exam_preps` | subject, exam_date, daily_minutes, active_scope_version_id | 2.3, 2.5 |
-| `materials` | exam_prep_id, storage_path, kind, kind_confidence, kind_confirmed, user_note, relevance_weight, status, error | 2.3 |
+| `materials` | exam_prep_id, storage_path, kind, kind_confidence, kind_confirmed, user_note, status, error | 2.3 |
 | `material_pages` | material_id, page_no, text, extract_method | 2.3 |
 | `chunks` | material_id, page_from, page_to, text, content_hash, embedding | 2.3 |
 | `past_exam_questions` | material_id, q_no, page_no, text, topic_id, skill_id, trap, reference_answer | 2.3 |

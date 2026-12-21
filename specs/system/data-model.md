@@ -149,7 +149,7 @@ erDiagram
     text content_type
     timestamptz uploaded_at
     text kind "sheet | slides | past_exam | notes | other"
-    numeric relevance_weight
+    numeric relevance_weight "unused since #199 · dropped in 0019"
     text status
   }
   material_pages {

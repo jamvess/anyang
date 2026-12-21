@@ -23,7 +23,7 @@ from tests.unit.test_ai_calls_log import (
 
 PURPOSE = "classify_material"
 INPUT = {"file_name": "sheet-03.pdf", "pages_text": "[p.1]\nลิมิต", "user_note": "ไม่มี"}
-VALID = '{"kind": "sheet", "confidence": 0.9, "other_instructor": false, "reason": "ชีท"}'
+VALID = '{"kind": "sheet", "confidence": 0.9, "reason": "ชีท"}'
 
 
 @pytest.fixture(autouse=True)

@@ -6,7 +6,7 @@
 | Requirements | SM-01, SM-03, SM-04, CM-06, CM-07, AI-08, SA-06 |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูส่วน DB และตัวรัน job (§10) |
-| Status | approved 2026-11-13 (Jam · §10 ข้อ 1–5 ตามข้อเสนอ · ข้อ 1–3 เป็นของ Junior ใช้ข้อเสนอไปก่อนเพื่อให้ทัน demo · Junior ดูย้อนหลัง) · 17 พ.ย. §2.2 ข้อ 5 + AC-29 ถึง AC-34 (PR #154 · classify ไม่ค้าง) · §2.5 ข้อ 3 + AC-35 ถึง AC-39 (PR #156 · ชนิดไฟล์จาก `content_type`) · §2.7 ข้อ 4 + AC-40 ถึง AC-43 (PR #162 · โหมด fake) |
+| Status | approved 2026-11-13 (Jam · §10 ข้อ 1–5 ตามข้อเสนอ · ข้อ 1–3 เป็นของ Junior ใช้ข้อเสนอไปก่อนเพื่อให้ทัน demo · Junior ดูย้อนหลัง) · 17 พ.ย. §2.2 ข้อ 5 + AC-29 ถึง AC-34 (PR #154 · classify ไม่ค้าง) · §2.5 ข้อ 3 + AC-35 ถึง AC-39 (PR #156 · ชนิดไฟล์จาก `content_type`) · §2.7 ข้อ 4 + AC-40 ถึง AC-43 (PR #162 · โหมด fake) · **8 ธ.ค. 2569: ตัดน้ำหนักข้อสอบ** (`compute-importance.md` §10 ข้อ 12 · A1 เป็น `classify_material/v2` ไม่มี `other_instructor` · ลบ AC-13 · แก้ AC-21 · migration `0019`) |
 | Related system spec | ai-orchestration.md §2.3.2–2.3.9 · api.md v1.11 `Ingestion` · data-model.md รูป 2 · `compute-importance.md` · PoC `specs/poc/reports/P3.md` · `docs/team/sprint-checklists.md` ⭐ demo ขั้น 4 |
 
 ## 1. Context
@@ -25,8 +25,8 @@ demo end to end (23 พ.ย.) ต้องให้ไฟล์ที่ผู�
 ### 2.2 ขั้น A1 · classify (CM-06)
 
 1. input: ชื่อไฟล์ที่ทำความสะอาดแล้ว (§2.5 ข้อ 1) · ข้อความ text layer ของ `ingestion.classify_pages` หน้าแรกในรูป `[p.N]` (ไม่เรียก vision ตอน classify เพื่อให้เร็วและถูก · ไฟล์สแกนจึงพึ่งชื่อไฟล์และ note เป็นหลัก · แก้ 13 พ.ย. ตอนเขียน test) · `user_note` (ไม่มี → `ไม่มี`)
-2. `classify_material/v1` คืน `{kind, confidence, other_instructor, reason}` · `kind` ∈ `sheet | slides | past_exam | notes | other` · `other_instructor` = note หรือเนื้อหาบอกว่าข้อสอบชุดนี้เป็นของอาจารย์คนละคน
-3. code เขียน `materials.kind`, `kind_confidence = confidence`, `relevance_weight` = `stars.weight_other_instructor` ถ้า `kind = past_exam` และ `other_instructor` ไม่งั้น `stars.weight_same_instructor` (AI ไม่ให้ตัวเลขน้ำหนักเอง · CLAUDE.md ข้อ 1) · `status = 'classified'` · ผู้ใช้ยืนยัน/แก้ใน S10 (ของ Junior + May)
+2. `classify_material/v2` คืน `{kind, confidence, reason}` · `kind` ∈ `sheet | slides | past_exam | notes | other`
+3. code เขียน `materials.kind`, `kind_confidence = confidence` · `status = 'classified'` · ข้อสอบเก่าทุกชุดนับเท่ากันตอนคิดดาว (`compute-importance.md` §10 ข้อ 12) · ผู้ใช้ยืนยัน/แก้ใน S10 (ของ Junior + May)
 4. AI ล้มหลัง retry ของ gateway → `status = 'failed'`, `error` = ข้อความสั้นสำหรับผู้ใช้ (§2.6 `error`)
 5. **ไม่มีทางค้างที่ `uploaded`** (เพิ่ม 17 พ.ย. · PR #154 · เจอใน #151: อ่านแถวด้วย service role key ผิด → ไฟล์ค้าง "AI กำลังดูไฟล์…" ตลอด · `/uploaded` ซ้ำได้ `409` และ `/retry` รับแต่ `failed`):
    1. ทุกขั้นหลังรับงานอยู่ในทางล้มเดียวกัน: อ่านแถว `materials` · ตั้ง job `running` · อ่านไฟล์ · เรียก A1 · เขียนผล · ล้มขั้นไหน → job `failed` (ถ้ารู้ tenant) + `materials.status = 'failed'` + `error` = "อ่านไฟล์นี้ไม่สำเร็จ ลองใหม่ได้" (ไฟล์ที่เปิดไม่ได้ยังใช้ข้อความของตัวเองตามเดิม) · `/retry` ลองใหม่ได้ (§2.1 ข้อ 3)
@@ -99,13 +99,13 @@ demo end to end (23 พ.ย.) ต้องให้ไฟล์ที่ผู�
 
 ### 2.8 สิ่งที่ code ตัดสิน · สิ่งที่ AI ทำ
 
-AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หัวข้อ และการจับคู่ในรูป schema ที่ตรวจแล้ว (AI-05) · code ตัดสิน: วิธีอ่าน, chunk, น้ำหนักข้อสอบ, การแปลง key/id, การตัด source ที่ผิด, ดาว, สถานะ · AI ไม่เขียน DB (CLAUDE.md ข้อ 2)
+AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หัวข้อ และการจับคู่ในรูป schema ที่ตรวจแล้ว (AI-05) · code ตัดสิน: วิธีอ่าน, chunk, การแปลง key/id, การตัด source ที่ผิด, ดาว, สถานะ · AI ไม่เขียน DB (CLAUDE.md ข้อ 2)
 
 ## 3. Inputs and outputs
 
 | | Type / schema | ตัวอย่าง |
 |---|---|---|
-| Input | `materials` ของ prep (`kind_confirmed`, `kind`, `storage_path`, `file_name`, `user_note`, `relevance_weight`) + ไฟล์ใน Storage | ชีท 4 ไฟล์ + ข้อสอบ 2 ไฟล์ของ MTH10101 (`evals/topics/mth10101/raw/`) |
+| Input | `materials` ของ prep (`kind_confirmed`, `kind`, `storage_path`, `file_name`, `user_note`) + ไฟล์ใน Storage | ชีท 4 ไฟล์ + ข้อสอบ 2 ไฟล์ของ MTH10101 (`evals/topics/mth10101/raw/`) |
 | Output (DB) | `material_pages`, `chunks`, `past_exam_questions`, `ingestion_jobs`, `topics`, `topic_skills`, `topic_sources` · `materials.status` | หัวข้อ "ลิมิต" ★★★ `signal_r` 1.0 · source `sheet-02.pdf` หน้า 3–9 |
 | Output (API) | `Ingestion` ของ api.md | `{"scope_ready": false, "files": [{"material_id": "…", "file_name": "sheet-01.pdf", "status": "done", "detail": "14 หน้า", "error": null}], "steps": [{"label": "หาหัวข้อและลำดับการเรียน", "status": "running"}]}` |
 
@@ -132,7 +132,7 @@ AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หั�
 - **AC-10 (SM-01, SM-04)** Given ชีท 2 + ข้อสอบ 1 ที่ `ready` When ขั้นรวม Then A5 2 ครั้ง (key `f1`, `f2`), A6 1 ครั้ง, A7 1 ครั้ง · `topics` ตามผล A6 (`order_index`, `prereq_ids` เป็น id ใหม่) · `topic_sources` ชี้ `material_id` ที่ถูกตาม key · `topic_skills` มี `common_mistakes`
 - **AC-11 (SM-04)** source ที่ key ไม่รู้จัก หรือ `page_from` เกินจำนวนหน้า → ไม่มีแถวนั้น · `page_to` เกิน → ตัดเหลือหน้าสุดท้าย
 - **AC-12 (SM-03)** ข้อสอบ 2 ชุด หัวข้อ A ถูก map จากทั้ง 2 ชุด → ★★★ `signal_r` 1.0 · หัวข้อ B 1 ชุด → ★★ · เท่ากับผลของ `compute_importance` กับ input เดียวกัน · `importance_source = 'computed'`
-- **AC-13 (SM-03)** ข้อสอบที่ classify ได้ `other_instructor` → `relevance_weight = stars.weight_other_instructor` และดาวคิดด้วยน้ำหนักนั้น
+- ~~**AC-13 (SM-03)**~~ ลบ 8 ธ.ค. 2569: ไม่มีน้ำหนักข้อสอบแล้ว (`compute-importance.md` §10 ข้อ 12)
 - **AC-14 (SM-03)** ไม่มีข้อสอบเก่า → ไม่เรียก A7 · ดาวแบบ page terciles · `steps` ไม่มีขั้น "เทียบกับข้อสอบเก่า"
 - **AC-15** A6 บอก `excluded_by_note` → หัวข้อ `status = 'excluded'`, ★ 0
 - **AC-16** A7 คืน `topic_id` null พร้อม `note` → `past_exam_questions.topic_id` null, `map_note` = note · q_id ที่หายจากผล → `map_note` null · `topic_skills.exam_freq` นับเฉพาะข้อที่ map มา
@@ -143,7 +143,7 @@ AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หั�
 
 **classify**
 
-- **AC-21 (CM-06)** A1 คืน `{kind: "past_exam", confidence: 0.82, other_instructor: false}` → `materials.kind = past_exam`, `kind_confidence = 0.82`, `relevance_weight = weight_same_instructor`, `status = 'classified'` · input มีชื่อไฟล์ที่ทำความสะอาดแล้ว, ข้อความ `classify_pages` หน้าแรก และ note
+- **AC-21 (CM-06)** A1 คืน `{kind: "past_exam", confidence: 0.82}` → `materials.kind = past_exam`, `kind_confidence = 0.82`, `status = 'classified'` · input มีชื่อไฟล์ที่ทำความสะอาดแล้ว, ข้อความ `classify_pages` หน้าแรก และ note
 - **AC-22 (CM-06)** A1 ล้ม → `status = 'failed'` + error
 
 **classify ไม่ค้าง** (§2.2 ข้อ 5 · PR #154 · AC-28 เป็นของ #152 · repository ในหน่วยความจำห่อด้วยตัวที่ทำให้ method ที่เลือกล้ม 1 ครั้ง)
@@ -192,7 +192,7 @@ AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หั�
 | Table | Column / index / policy | เพิ่ม / แก้ |
 |---|---|---|
 | `ingestion_jobs` | `material_id` null ได้ + `exam_prep_id uuid not null references exam_preps(id) on delete cascade` · แถวของขั้นรวม (`topics`, `stars`) มี `material_id` null · RLS เดิม | **แก้ · migration `0005` · รอ Junior** (api.md รอตัดสิน ข้อ 1 เสนอไว้แล้ว · §10 ข้อ 1) |
-| `materials` | ไม่เปลี่ยน · ใช้ `status`, `error`, `kind`, `kind_confidence`, `relevance_weight` ที่มี | — |
+| `materials` | ใช้ `status`, `error`, `kind`, `kind_confidence` ที่มี · ไม่อ่านและไม่เขียน `relevance_weight` แล้ว (ไม่มีน้ำหนักข้อสอบ · `compute-importance.md` §10 ข้อ 12) | **เลิกใช้ 8 ธ.ค. 2569 (#199) · ลบ column ด้วย migration `0019` ใน PR ถัดไป หลัง API ของ #199 deploy** |
 | `material_pages`, `chunks`, `past_exam_questions`, `topics`, `topic_skills`, `topic_sources` | ไม่เปลี่ยน · เขียนครั้งแรก | — |
 
 ## 6. API / SSE changes
@@ -208,7 +208,7 @@ AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หั�
 
 | Purpose | Tier | Output schema | Prompt file |
 |---|---|---|---|
-| `classify_material` (A1 · **ใหม่**) | small | `ClassifyMaterialResult {kind, confidence, other_instructor, reason}` (**แก้จาก** `relevance_weight` ใน ai-orchestration §2.3.7) | `prompts/classify_material/v1.md` (ใหม่ · input `file_name`, `pages_text`, `user_note`) |
+| `classify_material` (A1) | small | `ClassifyMaterialResult {kind, confidence, reason}` (v2 · 8 ธ.ค. 2569 ตัด `other_instructor`) | `prompts/classify_material/v2.md` (input `file_name`, `pages_text`, `user_note`) |
 | `vision_extract_pages` (A2b) | vision | `VisionExtractPagesResult` | `vision_extract_pages/v1` |
 | `vision_extract` (A2) | vision | `VisionExtractResult` | `vision_extract/v1` |
 | `split_past_exam` (A4) | small | `SplitPastExamResult` | `split_past_exam/v1` |
@@ -255,7 +255,7 @@ AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หั�
 1. **(Junior) migration `0005`:** `ingestion_jobs.material_id` null ได้ + `exam_prep_id` สำหรับแถวของขั้นรวม · ข้อเสนอเดิมของ api.md รอตัดสิน ข้อ 1 · Junior ok แล้ว Jam เขียน migration ใน PR นี้ได้ (demo ในเครื่องใช้ `db reset` · ขึ้น dev/staging เป็นของ Junior) · ทางสำรองถ้าไม่ ok: เก็บสถานะขั้นรวมไว้ในแถว stage `topics` / `stars` ของทุกไฟล์
 2. **(Junior) ตัวรัน job:** demo ใช้ `asyncio` task ใน process ของ API (§2.7) · บน Cloud Run ต้องเปิด CPU ตลอดเวลา หรือแยกเป็น Cloud Run Job / Cloud Tasks · ตัดสินใน S5 ตอนทำ journey บน staging
 3. **ตอบแล้ว (Junior 2026-11-17 · `materials-db.md` §2.2):** bucket ชื่อ `materials` (ตรงกับ `MATERIALS_BUCKET`) · path ตาม `storage_path` · migration `0008` · `SupabaseMaterialFiles` ของ Jam ใช้ได้เลย · `IngestionRunner.classify(material_id)` เพิ่มใน PR นั้นให้ `/uploaded` เรียก · คำถามเดิม: **(Junior) `MaterialFiles` บน Storage:** ใครเขียนตัวที่อ่าน Supabase Storage · ข้อเสนอ: Jam เขียนใน PR นี้ (service role อ่าน bucket ของ demo ขั้น 3) แล้ว Junior ดูย้อนหลัง · ชื่อ bucket ตามที่ Junior ตั้ง
-4. **(Jam · prompt) A1 คืน `other_instructor` แทน `relevance_weight`:** ให้ code เลือกน้ำหนักจาก config (CLAUDE.md ข้อ 1, 5) · แก้ตาราง ai-orchestration §2.3.7 (§11)
+4. **(Jam · prompt) A1 คืน `other_instructor` แทน `relevance_weight`:** ให้ code เลือกน้ำหนักจาก config (CLAUDE.md ข้อ 1, 5) · แก้ตาราง ai-orchestration §2.3.7 (§11) · **เลิกใช้ 8 ธ.ค. 2569:** ไม่มีน้ำหนักข้อสอบแล้ว A1 จึงไม่คืน `other_instructor` (`classify_material/v2`)
 5. **(Jam · ผลรันจริงอยู่ใน §8: ★★★ 9/12 · ลองหลัง demo) `material_kind` ของ A5 = `materials.kind`** (`sheet`, `slides`, `notes`, `other`) · P3 ส่ง `lecture` / `exercise` ตามที่รู้จากชื่อไฟล์ · kind ใน DB ไม่มี "แบบฝึกหัด" · ข้อเสนอ: ส่ง `materials.kind` ตรงๆ แล้วดูผลในขั้น 4 ของ worklog (เทียบ P3) · ถ้าแย่ลงค่อยเพิ่มค่า `exercise` (migration) หรือให้ A1 บอกว่าเป็นแบบฝึกหัด
 6. **ไฟล์ `failed` บล็อกขั้นรวม** จนผู้ใช้ลองใหม่หรือลบ (api.md รอตัดสิน ข้อ 2 · ข้อเสนอเดิม) · ใน demo ไม่ควรเกิด · ถ้าเกิดตอนอัดใช้ retry
 

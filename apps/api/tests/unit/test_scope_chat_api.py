@@ -10,7 +10,7 @@ Interfaces these tests expect (to be built by /implement-feature), in `app/db/sc
 - `ScopeEditRepository` with the methods of `FakeScopeEditRepo` below:
   - `edit_facts(prep_id) -> EditFacts | None` (None: the prep is not visible)
   - `EditFacts(topics, skills, page_counts, exams, appearances)` (`EditTopic`, `EditSkill` of
-    app/domain/scope_edit.py · `ExamIn` and appearances as compute_importance takes them)
+    app/domain/scope_edit.py · exam ids and appearances as compute_importance takes them)
   - `recent_messages(prep_id, turns) -> list[tuple[str, str]]` (role, content), oldest first,
     the last ``turns`` turns (a turn is a user message and the reply)
   - `apply(prep_id, plan)` writes one `EditPlan` all at once (apply_scope_edit)
@@ -38,7 +38,6 @@ from app.domain.scope_edit import (
     Refusal,
     retry_message,
 )
-from app.domain.stars import ExamIn
 from app.main import app
 from app.settings import get_settings
 from tests.unit import test_room_sessions_api as room_api
@@ -80,7 +79,7 @@ def facts(**change: Any) -> EditFacts:
         "topics": [LIMIT, FACTOR, GRAPH],
         "skills": [CUBE],
         "page_counts": {LIMIT.id: 2, FACTOR.id: 4, GRAPH.id: 1},
-        "exams": [ExamIn(EXAM, STARS.weight_same_instructor)],
+        "exams": [EXAM],
         "appearances": {(str(FACTOR.id), EXAM)},
     }
     return EditFacts(**(base | change))

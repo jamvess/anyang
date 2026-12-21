@@ -52,6 +52,25 @@ def test_SM03_unknown_no_past_exam_method_fails_at_config_load(
         load_settings()
 
 
+@pytest.mark.parametrize("field", ["weight_same_instructor", "weight_other_instructor"])
+def test_SM03_exam_weight_keys_fail_at_config_load(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    # compute-importance.md AC-no-weight-config (§10 item 12): every past exam counts the
+    # same, so an exam weight left in learning.yaml fails at startup instead of being ignored.
+    config_dir = _REPO_ROOT / "config"
+    learning = yaml.safe_load((config_dir / "learning.yaml").read_text(encoding="utf-8"))
+    learning["stars"][field] = 0.5
+    (tmp_path / "learning.yaml").write_text(
+        yaml.safe_dump(learning, allow_unicode=True), encoding="utf-8"
+    )
+    shutil.copy(config_dir / "ai.yaml", tmp_path / "ai.yaml")
+    monkeypatch.setenv("CONFIG_DIR", str(tmp_path))
+
+    with pytest.raises(ValidationError, match=field):
+        load_settings()
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
@@ -59,8 +78,6 @@ def test_SM03_unknown_no_past_exam_method_fails_at_config_load(
         ("prerequisite_of_three_star_gets", 4),
         ("three_star_min_r", 0),
         ("three_star_min_r", 1.1),
-        ("weight_same_instructor", -0.1),
-        ("weight_other_instructor", -0.1),
     ],
 )
 def test_SM03_stars_config_out_of_range_fails_at_load(field: str, value: float) -> None:

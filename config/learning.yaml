@@ -54,9 +54,7 @@ spacing:                               # spaced review of passed topics (TM-17, 
   reset_on_wrong: true                 # wrong review → level back to developing, restart at first_gap_days
   review_slots_at_session_start: 2     # [C] max review problems before new work; tune by session length
 
-stars:                                 # topic importance (SM-03, learning-model.md §2)
-  weight_same_instructor: 1.0          # [calc] reference weight
-  weight_other_instructor: 0.5         # [C] PoC P3 could not measure it (both past exams from one instructor set, specs/poc/reports/P3.md) · measure on the first course with exams from 2 instructors
+stars:                                 # topic importance (SM-03, learning-model.md §2) · every past exam counts the same: r = exams seen in ÷ all exams (no exam weights since 2026-12-08)
   three_star_min_r: 0.6                # [calc] midpoint of the stable band 0.51–0.66 (sensitivity analysis) · P3: formula + team question map gives ★★★ 10/12 = 83% (target ≥ 80%) · with 2 past exams r ∈ {0, 0.5, 1}, so P3 only confirms > 0.5
   prerequisite_of_three_star_gets: 2   # [calc] = ★★ by the star rule (ai-orchestration §2.3.5); direct prerequisites only
   no_past_exam_method: page_terciles   # policy, decided 2026-10-31 (compute-importance.md §2 step 3, §10): P3 had 2 past exams so never tested it; users edit stars on S12 · signal_r = page share (learning-model §5)
