@@ -1,5 +1,5 @@
 """The room chooses its topic with the planner (specs/features/planner/planner-room.md §2 ·
-AC-1 to AC-9, AC-11 to AC-23).
+AC-1 to AC-9, AC-11 to AC-27).
 
 No network. The fakes of the room (#123, #131, #132, topic-progress-db) plus a fake
 `PlannerRepository` installed with `get_room_planner_repository`; SymPy is real. The clock is
@@ -18,6 +18,7 @@ Interfaces these tests expect (to be built by /implement-feature):
   repository is the Supabase one (like `get_problem_repository`)
 """
 
+import asyncio
 import math
 import uuid
 from dataclasses import dataclass, field, replace
@@ -34,6 +35,7 @@ from app.domain.bkt import TopicProgress, level, target_difficulty, update_maste
 from app.domain.planner import problems_per_skill
 from app.domain.room import TopicFacts
 from app.main import app
+from app.services import room_problems as room_service
 from app.services.dev_uploads import get_local_mode
 from tests.unit import test_room_sessions_api as room_api
 from tests.unit.test_room_answers_db import RIGHT_ROUND, factor_problem
@@ -707,3 +709,126 @@ def test_TM18_the_template_greeting_tells_a_new_mode(
         assert greeting == f"{template} เวลาเริ่มน้อย ขอย้ายหัวข้อสำคัญน้อยไปท้าย"
     else:
         assert greeting == template
+
+
+# --- self-review, second pass (Jam ok 2026-12-21) ------------------------------------------------
+
+
+def test_TM01_TM18_a_topic_the_mode_skips_gets_the_difficulty_of_normal(
+    signed_in, fake, repo, store, planner
+):
+    # AC-24: triage leaves no candidate, so the planner takes normal's queue and a ★ topic
+    one, two = topic("กราฟ", 1, 1), topic("แยกตัวประกอบ", 2, 2)
+    store.topics = [one, two]
+    store.rows[two.id] = progress(two.id, 0.5, d_max=1)
+    assert level_of(0.5, 5, 1, 2, "triage") not in ("not_started", "weak")
+    assert target_difficulty(1, "triage", CFG) is None
+    exam(repo, CFG.planner.triage_days_left)
+
+    events = open_room(signed_in, fake)
+
+    assert only(planner)["decision"].mode == "triage"
+    assert chosen(store) == one.id
+    assert store.inserted[0]["difficulty"] == CFG.done.one_star_final_difficulty
+    assert "problem" in names(events)
+
+
+def test_TM18_a_passed_topic_the_mode_skips_stays_passed(room: Room, planner):
+    # AC-25: a ★ topic measured at normal's target inside a triage session
+    room.problems.topics = [
+        topic("ลิมิต", 1, 3, topic_id=LIMIT.id),
+        topic("แยกตัวประกอบ", 2, 1, topic_id=FACTOR.id),
+    ]
+    one_d = CFG.done.one_star_final_difficulty
+    room.problems.problems[-1] = replace(
+        room.problems.problems[-1], topic_id=FACTOR.id, difficulty=one_d
+    )
+    room.problems.rows[FACTOR.id] = progress(FACTOR.id, 0.99, d_max=one_d, level="passed")
+    after = update_mastery(0.99, True, CFG.bkt)
+    assert level_of(after, 6, one_d, 1, "normal") == "passed"
+    assert level_of(after, 6, one_d, 1, "triage") != "passed"
+    planner.by_session[room.session_id] = Latest("triage", FACTOR.id)
+
+    answer_right(room)
+
+    assert room.problems.rows[FACTOR.id]["level"] == "passed"
+
+
+def test_TM18_a_failed_read_in_a_session_records_no_row(room: Room, planner):
+    # AC-26: the session's mode stays the one told at the opening
+    room.problems.topics = [topic("ลิมิต", 1, 3, topic_id=LIMIT.id)]
+    planner.by_session[room.session_id] = Latest("normal", LIMIT.id)
+    planner.fail_latest = True
+
+    events = answer_right(room)
+
+    assert "problem" in names(events)
+    assert planner.recorded == []
+
+
+@dataclass
+class LoggingPlannerRepo(FakePlannerRepo):
+    """Writes "record" into the test's event log when a decision is saved."""
+
+    log: list[str] = field(default_factory=list)
+
+    def record_decision(self, session_id, exam_prep_id, decision, inputs) -> None:
+        self.log.append("record")
+        super().record_decision(session_id, exam_prep_id, decision, inputs)
+
+
+def run_opening(fake, repo, store, planner, *, leave_at_token: int | None = None) -> list[str]:
+    """Drives `opening_events` and logs each event name; leaves after that many tokens."""
+    script(fake, generate_problem=[generated()], open_session=["สวัสดี ลุย กัน"])
+    session = repo.add_session()
+
+    async def go() -> None:
+        events = room_service.opening_events(
+            room_api.gateway_of(fake),
+            repo,
+            store,
+            planner,
+            room_api.USER,
+            repo.preps[PREP_ID],
+            session,
+            store.topics,
+            DAYS,
+            "สวัสดี",
+        )
+        tokens = 0
+        try:
+            async for name, _ in events:
+                planner.log.append(name)
+                tokens += name == "token"
+                if leave_at_token is not None and tokens == leave_at_token:
+                    return
+        finally:
+            await events.aclose()
+
+    asyncio.run(go())
+    return planner.log
+
+
+def test_TM18_the_decision_is_saved_after_the_greeting(signed_in, fake, repo, store):
+    # AC-27: after the last token of the greeting, before the problem
+    store.topics = [topic("ลิมิต", 1, 3)]
+    exam(repo, DAYS)
+    planner = LoggingPlannerRepo()
+
+    log = run_opening(fake, repo, store, planner)
+
+    assert log.count("token") > 1
+    last_token = len(log) - 1 - log[::-1].index("token")
+    assert log.index("record") == last_token + 1
+    assert log.index("record") < log.index("problem")
+
+
+def test_TM18_leaving_during_the_greeting_saves_no_decision(signed_in, fake, repo, store):
+    # AC-27: the mode change is told again at the next opening
+    store.topics = [topic("ลิมิต", 1, 3)]
+    exam(repo, DAYS)
+    planner = LoggingPlannerRepo()
+
+    run_opening(fake, repo, store, planner, leave_at_token=1)
+
+    assert planner.recorded == []

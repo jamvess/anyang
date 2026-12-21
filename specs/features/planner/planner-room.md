@@ -38,9 +38,9 @@
 ### 2.2 เปิดห้อง (room-problems-db §2.2 · แทน `choose_topic`)
 
 1. อ่าน input ตาม §2.1 แล้วเรียก `plan()` **ก่อน** ส่งการ์ด
-2. **mode ของ session** = `decision.mode` · ใช้แทน `MODE` ทุกที่ในห้อง: ระดับและ `mastery_eff` ของการ์ด, readiness, ความยากของโจทย์ (`target_difficulty(stars, mode)`) · การ์ดจึงตรงกับโจทย์ที่ให้
+2. **mode ของ session** = `decision.mode` · ใช้แทน `MODE` ทุกที่ในห้อง: ระดับและ `mastery_eff` ของการ์ด, readiness, ความยากของโจทย์ (`target_difficulty(stars, mode)`) · การ์ดจึงตรงกับโจทย์ที่ให้ · หัวข้อที่ mode นี้ข้าม (★ ใน triage · `target_difficulty` = null) แต่ถูกเลือกเพราะ mode ตัดทุกหัวข้อแล้ว planner ใช้คิวของ `normal` (planner.md §2.3 ข้อ 1) → ใช้ความยากเป้าหมายของ `normal` แทน (self-review รอบ 2)
 3. หัวข้อ = `decision.topic_id` · ไม่มีหัวข้อ (`no_topic`) → เปิดห้องแบบไม่มีโจทย์เหมือนเดิม
-4. **บันทึก** `record_decision(session_id, prep_id, decision, inputs)` 1 แถวต่อการเรียก planner (ai-orchestration §2.5.7) · ก่อนให้โจทย์
+4. **บันทึก** `record_decision(session_id, prep_id, decision, inputs)` 1 แถวต่อการเรียก planner (ai-orchestration §2.5.7) · **หลังคำทักส่งจบ** ก่อน event `problem` · ผู้ใช้ออกก่อนคำทักจบ → ไม่มีแถว ครั้งหน้ายังบอก mode ใหม่ (ไม่ให้การบอก mode หายเพราะแถวถูกบันทึกก่อนผู้ใช้เห็น · self-review รอบ 2 · TM-18)
 5. **`focus`** ของ `open_session` (§2.4) แทนข้อความเดิมของ room-problems-db §2.2 ข้อ 4 · ถ้า `open_session` ล้มก่อน token แรก คำทัก template ต่อท้ายด้วย `" " + ข้อความ mode` (ตาราง §2.4) เมื่อ `mode_changed` · ไม่งั้นการบอก mode หายไปทั้งที่แถวถูกบันทึกแล้ว (self-review · TM-18)
 5a. **ข้อมูลไม่ครบ** (อ่าน `topic_progress` หรือ `topic_skills` ไม่ได้ · §2.6): ไม่ให้ DB ล่มชั่วคราวเปลี่ยน mode · ใช้ mode ก่อนหน้า (`previous_mode`, null → `normal`) ด้วย `plan_in_mode` · `mode_changed = false` (ไม่บอกผู้ใช้) · ยังบันทึกแถว (inputs บอกว่าข้อมูลขาด) (self-review)
 6. ลำดับ event เท่าเดิม: `session` → `progress_card` → คำทัก → `problem` → `done`
@@ -50,7 +50,7 @@
 1. อ่าน input ตาม §2.1 (`days_left` จาก `exam_date` ของ prep และ `now` ของ request)
 2. **mode คงที่ทั้ง session:** ใช้ mode และหัวข้อของ**แถวล่าสุดของ session นี้** (`latest_decision(prep_id, session_id)` · = mode ที่เปิดห้อง) ไม่ใช่แถวล่าสุดของ prep (session อื่นหรือแท็บอื่นของ prep เดียวกันอาจเขียนแถวที่ใหม่กว่า · self-review) · ไม่คำนวณ mode ใหม่กลาง session · planner เลือกหัวข้อด้วย mode นี้ (`plan_in_mode`) · `mode_changed = false` · `need`, `available`, `ratio` คำนวณตามปกติเพื่อบันทึก (§10 ข้อ 2)
 3. บันทึก 1 แถวเหมือน §2.2 ข้อ 4 · ไม่มีคำทัก จึงไม่ใช้ `focus`
-4. อ่านแถวของ session นี้ไม่ได้ (DB ล่ม) หรือไม่มี (บันทึกตอนเปิดห้องไม่สำเร็จ) → เรียก `plan()` เต็มด้วย `previous_mode = null`, `current_topic_id = null` · ไม่ใช้แถวของ session อื่น
+4. อ่านแถวของ session นี้ไม่ได้ (DB ล่ม) หรือไม่มี (บันทึกตอนเปิดห้องไม่สำเร็จ) → เรียก `plan()` เต็มด้วย `previous_mode = null`, `current_topic_id = null` · ไม่ใช้แถวของ session อื่น · **อ่านไม่ได้ → ไม่บันทึกแถว** (log แทน) เพื่อไม่ให้ DB ล่มชั่วคราวทับ mode ของ session ที่บอกผู้ใช้ไปแล้ว · ไม่มีแถว → บันทึกตามข้อ 3 (self-review รอบ 2)
 
 ### 2.4 `focus` (TM-02, TM-18 · ข้อความสั้นจาก code · ไม่แก้ prompt `open_session/v3` · §10 ข้อ 5)
 
@@ -77,11 +77,11 @@
 
 ### 2.5 ระดับที่เขียนตอนตอบ (topic-progress-db §2.2 ข้อ 3)
 
-`topic_progress.level` และระดับที่ spaced review ใช้ (spaced-review §2.2) คำนวณด้วย **mode ของ session** = mode ของแถวล่าสุดของ session นี้ (§2.3 ข้อ 2) แทน `normal` · อ่านไม่ได้หรือไม่มีแถว → `normal` · การ์ดกลาง session (`DbRoomState.progress_card`) ใช้ mode เดียวกัน
+`topic_progress.level` และระดับที่ spaced review ใช้ (spaced-review §2.2) คำนวณด้วย **mode ของ session** = mode ของแถวล่าสุดของ session นี้ (§2.3 ข้อ 2) แทน `normal` · อ่านไม่ได้หรือไม่มีแถว → `normal` · การ์ดกลาง session (`DbRoomState.progress_card`) ใช้ mode เดียวกัน · หัวข้อที่ mode ของ session ข้าม (`target_difficulty` = null) → วัดด้วยความยากเป้าหมายของ `normal` (เหมือน §2.2 ข้อ 2) · ไม่งั้นหัวข้อ ★ ที่ผ่านแล้วถูกเขียนลงเป็น `developing` ใน triage และรอบทบทวน (TM-17) ถูกรีเซ็ต (self-review รอบ 2)
 
 ### 2.6 DB ล่ม (เหมือนการอ่านอื่นของห้อง · ไม่ทำให้ stream ล้ม)
 
-1. อ่านแถวล่าสุดไม่ได้ → `previous_mode = null`, `current_topic_id = null` (ไม่บอก mode เปลี่ยน)
+1. อ่านแถวล่าสุดไม่ได้ → `previous_mode = null`, `current_topic_id = null` (ไม่บอก mode เปลี่ยน) · กลาง session ไม่บันทึกแถว (§2.3 ข้อ 4)
 2. อ่าน `topic_skills` ไม่ได้ → `skills_total = 0` ทุกหัวข้อ (planner นับเป็น 1 skill อยู่แล้ว) · ตอนเปิดห้อง mode ไม่เปลี่ยน (§2.2 ข้อ 5a)
 3. บันทึก `planner_decisions` ไม่ได้ → log แล้วเปิดห้องต่อ
 4. อ่านหัวข้อหรือ `topic_progress` ไม่ได้ → เหมือนเดิม (เปิดห้องไม่มีความคืบหน้า / ไม่มีโจทย์ถัดไป) · ตอนเปิดห้อง mode ไม่เปลี่ยน (§2.2 ข้อ 5a) · โจทย์ถัดไปอ่าน prep ไม่ได้ (ไม่มี `exam_date` ให้นับ `days_left`) → ไม่มีโจทย์ถัดไปเหมือนกัน
@@ -134,6 +134,10 @@
 - **AC-21 (TM-18)** ไม่มีแถวของ session: Given แถวของ prep มีแต่ของ session อื่น (`tight`) When โจทย์ของ S จบ Then planner เต็ม (`previous_mode = null`, `current_topic_id = null`) · `level` ด้วย `normal`
 - **AC-22 (TM-18)** ข้อมูลไม่ครบตอนเปิดห้อง: Given แถวล่าสุด `tight` และวันนี้ข้อมูลครบจะได้ mode อื่น When อ่าน `topic_progress` ไม่ได้ หรืออ่าน `topic_skills` ไม่ได้ Then `decision.mode = tight`, `mode_changed = false`, `focus` ไม่มีข้อความ mode · มีแถวบันทึก
 - **AC-23 (TM-18)** คำทัก template บอก mode: Given mode เปลี่ยนจาก `normal` เป็น `tight` When `open_session` ล้มก่อน token แรก Then token คำทัก = คำทัก template + `" "` + ข้อความ mode ของ `tight` · mode ไม่เปลี่ยน → คำทัก template เดิม
+- **AC-24 (TM-01, TM-18)** หัวข้อที่ mode ข้าม: Given triage (เหลือ ≤ `triage_days_left` วัน) หัวข้อ ★★ ระดับ `developing` กับหัวข้อ ★ ที่ยังไม่เริ่ม (ไม่มี ★★★) When เปิดห้อง Then planner เลือกหัวข้อ ★ (คิวของ `normal`) และได้โจทย์ที่ความยาก `one_star_final_difficulty`
+- **AC-25 (TM-18)** ระดับของหัวข้อที่ mode ข้าม: Given session เป็น triage และหัวข้อ ★ ที่ผ่านแล้ว (`d_max` ถึงเป้าของ `normal`, mastery ≥ `mastery_threshold`) When โจทย์ของหัวข้อนี้จบด้วยคำตอบถูก Then `level` ที่เขียน = `passed` (ไม่ใช่ `developing`)
+- **AC-26 (TM-18)** อ่านแถวของ session ไม่ได้: Given session เปิดด้วย `normal` When โจทย์จบแต่อ่าน `latest_decision` ไม่ได้ Then ยังได้โจทย์ถัดไป · ไม่มีแถวใหม่ใน `planner_decisions`
+- **AC-27 (TM-18)** บันทึกหลังคำทัก: Given เปิดห้อง When ดู stream Then แถวถูกบันทึกหลัง token สุดท้ายของคำทักและก่อน event `problem` · Given ผู้ใช้ออกระหว่างคำทัก (ปิด stream) Then ไม่มีแถว
 
 **Tenant (DB)**
 
@@ -165,7 +169,7 @@
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_planner_room.py` (ใหม่ · fake repositories ของห้องติว + fake `PlannerRepository` · `now` ตรึงค่า) | unit | AC-1 ถึง AC-9, AC-11 ถึง AC-23 |
+| `tests/unit/test_planner_room.py` (ใหม่ · fake repositories ของห้องติว + fake `PlannerRepository` · `now` ตรึงค่า) | unit | AC-1 ถึง AC-9, AC-11 ถึง AC-27 |
 | `tests/unit/test_room_focus.py` (ใหม่ · table-driven) | unit | AC-10 |
 | `tests/integration/test_planner_db.py` (เพิ่ม test · ไม่แก้ตัวเดิม) | integration | AC-tenant, `latest_decision` |
 | `tests/integration/test_room_problems_db.py` หรือไฟล์ใหม่ (นับ `topic_skills` ของ prep · `prereq_ids`, `daily_minutes`, `skill_coverage` อ่านกลับได้) | integration | AC-tenant |
