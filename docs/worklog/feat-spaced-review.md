@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 `/spec-feature TM-17` → `specs/features/planner/spaced-review.md` · สูตรจาก `learning-model.md` §3 และ `ai-orchestration.md` §2.5.5 · ค่าจาก `config/learning.yaml` `spacing:` · PR นี้: (ก) `domain/spacing.py` ฟังก์ชันล้วน (ข) ตั้งรอบใน `topic_progress.review_step` / `next_review_at` ตอนหัวข้อผ่าน และตอนตอบโจทย์ทวน · PR ถัดไป: planner หยิบหัวข้อที่ถึงรอบ (สูงสุด `review_slots_at_session_start` ข้อตอนต้น session) และห้องติวให้โจทย์ทวน
 - [x] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
-- [ ] 3. 🤖 `/spec-to-tests` · ตัวอย่างในตาราง learning-model §3 (เหลือ 7, 12, 30, 60 วัน) เป็น test แบบ table-driven
-- [ ] 4. 🙋 Jam review test
+- [x] 3. 🤖 `/spec-to-tests` · ตัวอย่างในตาราง learning-model §3 (เหลือ 7, 12, 30, 60 วัน) เป็น test แบบ table-driven
+- [x] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test เขียว
 - [ ] 6. 🤖 `/code-review` → 🙋 `/work-done`
 
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 3: `/spec-to-tests specs/features/planner/spaced-review.md` → `tests/unit/test_spacing.py`, `tests/unit/test_spaced_review_progress.py`, test ใหม่ใน `tests/integration/test_topic_progress_db.py`
+ขั้น 5: `/implement-feature specs/features/planner/spaced-review.md` จน test ของ spaced review เขียว
 
 ## Waiting on
 
