@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/planner/planner-room.md` · ห้องติว (เปิดห้อง + โจทย์ถัดไป) เรียก `plan()` ของ `app/domain/planner.py` แทน `choose_topic` · input จาก DB: หัวข้อ (`order_index`, ความสำคัญ, `prereq_ids`, จำนวน skill), `topic_progress`, `daily_minutes`, นาทีต่อข้อ, หัวข้อค้าง, `previous_mode` (`planner_decisions`) · mode แทนค่าคงที่ `MODE = "normal"` (ระดับและความยากขึ้นกับ mode · planner.md §11) · `reason_code` → `focus` ของคำทัก (TM-02) · บอกเมื่อ mode เปลี่ยน · บันทึก `planner_decisions` · นอก scope: stage machine, Park, TM-17 หยิบหัวข้อที่ถึงรอบ (PR ถัดไป)
-- [ ] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
+- [x] 1. 🤖 `/spec-feature` → `specs/features/planner/planner-room.md` · ห้องติว (เปิดห้อง + โจทย์ถัดไป) เรียก `plan()` ของ `app/domain/planner.py` แทน `choose_topic` · input จาก DB: หัวข้อ (`order_index`, ความสำคัญ, `prereq_ids`, จำนวน skill), `topic_progress`, `daily_minutes`, นาทีต่อข้อ, หัวข้อค้าง, `previous_mode` (`planner_decisions`) · mode แทนค่าคงที่ `MODE = "normal"` (ระดับและความยากขึ้นกับ mode · planner.md §11) · `reason_code` → `focus` ของคำทัก (TM-02) · บอกเมื่อ mode เปลี่ยน · บันทึก `planner_decisions` · นอก scope: stage machine, Park, TM-17 หยิบหัวข้อที่ถึงรอบ (PR ถัดไป)
+- [x] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
 - [ ] 3. 🤖 `/spec-to-tests`
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test เขียว
@@ -25,11 +25,12 @@
 
 ## Decisions
 
+- 2026-12-21 · spec approved (Jam · §10 ทุกข้อตามข้อเสนอ): หัวข้อค้าง = หัวข้อของแถวล่าสุดใน `planner_decisions` · mode คงที่ทั้ง session · นาทีต่อข้อใช้ default · `skill_coverage` อ่านตามจริง (ตอนนี้ 0) · เหตุผลและ mode ต่อท้าย `focus` ไม่แก้ prompt · test เดิมแก้แค่ input หลัง Jam อนุมัติ · โจทย์เช็ค self-rating ไปพร้อม stage machine
 - 2026-12-21 · ทำ planner เข้าห้องก่อน TM-17 ส่วนที่เหลือ เพราะการหยิบหัวข้อที่ถึงรอบต้องอยู่ใน planner · stage machine แยก PR
 
 ## Next step
 
-ขั้น 1: `/spec-feature` เขียน `specs/features/planner/planner-room.md`
+ขั้น 3: `/spec-to-tests` จาก `specs/features/planner/planner-room.md`
 
 ## Waiting on
 
