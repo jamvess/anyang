@@ -157,6 +157,10 @@ class DbRoomState:
             self._set_pending(record)
 
     async def pending_problem(self, key: str) -> PendingProblem | None:
+        """The open problem, read leniently if not loaded yet: a DB failure logs and gives None.
+        Each token path loads it strictly first, so this read does not run there: typed messages
+        pass `open_problem` from the router (room-answers-db.md §2.1 item 1 · AC-15), photos and
+        confirm call `load_pending()` (storage-image-store.md §2.4 item 4 · AC-16)."""
         if not self._loaded:
             record = await self._db(
                 "pending problem", lambda: self._problems.session_problem(self._session.id), None

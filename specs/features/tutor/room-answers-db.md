@@ -17,7 +17,7 @@
 
 ### 2.1 ทางไหนใช้ `DbRoomState`
 
-1. **ข้อความพิมพ์** (`POST /sessions/{id}/messages` `{text}`, มี token, มี problem repository · #131): ตรวจ session ก่อน SSE ตามเดิม (404, 409, 503) · session มี**โจทย์ค้าง** (§2.2 ข้อ 1) → `text_message_events` (room_chat) กับ `DbRoomState` และ `typed_answer` ทำงาน **ทุก env** (เดิมเฉพาะในเครื่อง เพราะทางเดโม่ไม่มีโจทย์จริงนอกเครื่อง · demo-room §2 G ข้อ 7) · ไม่มีโจทย์ค้าง → ทางเดิมของ #131 (`tutor_reply` + บันทึก)
+1. **ข้อความพิมพ์** (`POST /sessions/{id}/messages` `{text}`, มี token, มี problem repository · #131): ตรวจ session ก่อน SSE ตามเดิม (404, 409, 503) · session มี**โจทย์ค้าง** (§2.2 ข้อ 1) → `text_message_events` (room_chat) กับ `DbRoomState` และ `typed_answer` ทำงาน **ทุก env** (เดิมเฉพาะในเครื่อง เพราะทางเดโม่ไม่มีโจทย์จริงนอกเครื่อง · demo-room §2 G ข้อ 7) · ไม่มีโจทย์ค้าง → ทางเดิมของ #131 (`tutor_reply` + บันทึก) · **อ่านโจทย์ค้างไม่ได้ (DB ล่ม) → `503 db_unavailable` ก่อน SSE** ไม่บันทึกข้อความและไม่เรียก AI (ไม่ถือว่า "ไม่มีโจทย์ค้าง" · ทำใน router ตั้งแต่ #131 ด้วยการอ่านแบบ strict แล้วส่งโจทย์ให้ `DbRoomState` · เขียนลง spec 21 ธ.ค. 2569 ตาม follow-up ของ #198 · ทางรูปและ confirm ดู `storage-image-store.md` §2.4 ข้อ 4)
 2. **รูป / canvas** (`{image_path}`, มี token): มี `ImageStore` → ตรวจ session (404, 409, 503) แล้ว `photo_events` กับ `DbRoomState` **ทุก env** (เดิมเฉพาะ `APP_ENV=local` เพราะ Storage ยังไม่มี · ตัดออก 2026-12-08 ตาม `specs/features/check/storage-image-store.md` §2.4) · ไม่มี `ImageStore` → stub เดิม
 3. **ยืนยันลายมือ** (`POST /sessions/{id}/ocr/confirm`, มี token, มี `ImageStore` · ทุก env ตามข้อ 2): ตรวจ session แล้ว `confirm_events` กับ `DbRoomState`
 4. ไม่มี token → ทุกอย่างเหมือนเดิม (stub หรือเดโม่ในเครื่อง)
@@ -74,6 +74,7 @@ fake room repository + fake problem repository (แถวที่ JWT เห็
 - **AC-12** สร้างข้อต่อไปไม่ได้ → ไม่มี `ข้อต่อไปนะ` และ `problem` · โจทย์เดิมยัง `ended_at` ไม่ว่าง
 - **AC-13** บันทึก `attempts` หรือ `messages` ไม่ได้ → stream จบตามปกติ (log)
 - **AC-14** ทางที่ไม่มี token (เดโม่เดิม) ไม่เรียก `record_answer` ที่บันทึกอะไร · test เดิมทั้งหมดผ่านโดยไม่แก้
+- **AC-15 (TM-06 · §2.1 ข้อ 1)** Given มี token และ session เปิดอยู่ When อ่านโจทย์ค้างจาก DB ไม่ได้ (DB ล่ม) ตอนส่งข้อความพิมพ์ Then `503 db_unavailable` ก่อน SSE · ไม่มีแถว `messages` ใหม่ · ไม่เรียก AI
 - **AC-tenant (SA-06 · DB)** A ตอบ → แถว `attempts` มี `tenant_id`, `user_id` ของ A · B มองไม่เห็น · B ส่งข้อความเข้า session ของ A → `404`
 
 ## 5. Data changes
@@ -96,7 +97,7 @@ fake room repository + fake problem repository (แถวที่ JWT เห็
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_room_answers_db.py` (fake repositories ของ #123 + #131 ที่เพิ่ม attempts/ended_at/working_steps/messages ในไฟล์ใหม่ · ไม่แก้ไฟล์ test เดิม) | unit | AC-1 ถึง AC-13 |
+| `tests/unit/test_room_answers_db.py` (fake repositories ของ #123 + #131 ที่เพิ่ม attempts/ended_at/working_steps/messages ในไฟล์ใหม่ · ไม่แก้ไฟล์ test เดิม) | unit | AC-1 ถึง AC-13, AC-15 (เพิ่ม 21 ธ.ค. 2569) |
 | test เดิมทั้งหมด (`test_demo_room.py`, `test_room_sessions_api.py`, `test_room_problems_api.py`, `test_photo_check_in_room.py`) | unit | AC-14 |
 | `tests/integration/test_room_answers_db.py` | integration | AC-tenant, AC-1 บนแถวจริง (ต้องมี `0006`) |
 | รันจริงบน Vertex (ขั้น 4 ของ worklog) | มือ | flow ครบ |

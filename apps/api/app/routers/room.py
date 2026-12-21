@@ -235,7 +235,8 @@ async def _send_and_save(
             return session
         try:
             # Before the message is saved: a failed read must not leave a saved message behind
-            # a 503 (self-review PR #131).
+            # a 503 (self-review PR #131). A strict read: a DB failure is 503, not "no open
+            # problem" (room-answers-db.md §2.1 item 1 · AC-15).
             open_problem = problems.session_problem(session.id) if problems else None
             if open_problem is not None:
                 return session, open_problem
