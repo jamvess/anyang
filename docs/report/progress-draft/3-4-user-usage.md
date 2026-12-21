@@ -32,7 +32,7 @@
 |---|---|---|
 | 4 กรณี ผู้มีส่วนเกี่ยวข้อง เป้าหมาย เงื่อนไข | `docs/design/use-cases.md` (May approve 19 และ 21 ต.ค.) | ✔ |
 | ระบบภายนอก 2 ระบบ | `use-cases.md` ไม่ได้แยก actor ภายนอก · ผมเพิ่ม บริการ AI และ Google ตามรูปแบบ use case diagram · AI Tutor และ AI Buddy เป็นส่วนของระบบ ไม่ใช่ actor | ⚠ May ตรวจ |
-| UC-01 สมัครด้วยอีเมล + ยืนยันอีเมล + อีเมลซ้ำ | `components/auth/SignupForm.tsx` (`checkEmail`, `user_already_exists`) | ✔ |
+| UC-01 สมัครด้วยอีเมล + อีเมลซ้ำ | `components/auth/SignupForm.tsx` (`user_already_exists`) · การยืนยันอีเมลยังปิดบน `anyang-dev` (`SignupForm.tsx` ได้ session ทันที · ทาง `checkEmail` รองรับไว้แต่ยังไม่ใช้) · เนื้อหาในเล่มไม่ได้อ้างการยืนยันอีเมล | ✔ |
 | tenant + profile อัตโนมัติ | `0001_init.sql` `handle_new_user` trigger | ✔ |
 | Google, เลือก preset, ตั้งค่าตัวเอง ยังไม่ทำ | ไม่มีหน้าใน `apps/web/app` · API `GET /personas/presets`, `PUT /me/profile` มีแค่ contract ที่ตอบเป็น stub (`routers/persona.py` · ตรวจ 30 พ.ย.) · 5-1 แถวบัญชี | ✔ |
 | persona จากคำบรรยาย (3b) | `POST /personas/extract` (#178) · หน้าเว็บยังไม่ต่อ (fact sheet D) | ✔ |

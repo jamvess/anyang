@@ -60,7 +60,7 @@ requirement ระดับ Must ใช้งานได้แล้ว 36 ข�
 
 | ID | สถานะ | หลักฐาน |
 |---|---|---|
-| UM-01 | ✓ | สมัครด้วยอีเมล + ยืนยันอีเมล (`SignupForm.tsx`) |
+| UM-01 | ✓ | สมัครด้วยอีเมลและรหัสผ่าน (`SignupForm.tsx`) · การยืนยันอีเมลยังปิดอยู่ (UM-01 ไม่ได้กำหนด) |
 | UM-02 | ✗ | Google login ยังไม่ทำ |
 | UM-03 | ✗ | `GET /personas/presets` เป็น stub · ไม่มีหน้า onboarding |
 | UM-04 | ✗ | `PUT /me/buddy-profile` เป็น stub |

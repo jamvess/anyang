@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="890" height="530" viewBox="0 0 890 530" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="12">
-  <rect width="890" height="530" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="549" viewBox="0 0 890 549" font-family="Sarabun, 'TH Sarabun New', Tahoma, sans-serif" font-size="12">
+  <rect width="890" height="549" fill="#fff"/>
   <!-- รูปที่ 5.1 แผนภูมิแกนต์ภาคการศึกษาที่ 2 · ร่าง 2 (Claude, 3 ธ.ค. 2569) จากตารางใน 1-5-gantt.md · Junior ปรับต่อ -->
   <text x="448.0" y="30" text-anchor="middle" font-weight="bold">ธ.ค. 2569</text>
   <text x="544.0" y="30" text-anchor="middle" font-weight="bold">ม.ค. 2570</text>
@@ -34,7 +34,7 @@
   <text x="10" y="248">7.2</text><text x="44" y="248">โจทย์ดัดแปลงและ AI Buddy ในห้องติว</text><text x="326" y="248" fill="#444">เวสสภู</text>
   <rect x="500" y="238" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="596" y="238" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="10" y="267">7.3</text><text x="44" y="267">ความพร้อมแบบระดับ ทบทวน แก้ขอบเขต</text><text x="326" y="267" fill="#444">เวสสภู</text>
+  <text x="10" y="267">7.3</text><text x="44" y="267">ความพร้อมแบบระดับ และทบทวนตามรอบ</text><text x="326" y="267" fill="#444">เวสสภู</text>
   <rect x="500" y="257" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="596" y="257" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <text x="10" y="286">7.4</text><text x="44" y="286">ตรวจคำตอบแบบโค้ดและข้อความ</text><text x="326" y="286" fill="#444">เวสสภู</text>
@@ -47,50 +47,53 @@
   <text x="10" y="324">7.6</text><text x="44" y="324">ตรวจสิทธิ์ทุก endpoint แยกงานนำเข้า</text><text x="326" y="324" fill="#444">มนสิชา</text>
   <rect x="500" y="314" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="596" y="314" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <rect x="6" y="329" width="878" height="19" fill="#f2f2f2"/>
-  <text x="10" y="343" font-weight="bold">8</text><text x="44" y="343" font-weight="bold">ทดสอบกับผู้ใช้และประเมินผล</text><text x="326" y="343" fill="#444"></text>
-  <text x="10" y="362">8.1</text><text x="44" y="362">แบบทดสอบและแบบสอบถามร่วมกับอาจารย์</text><text x="326" y="362" fill="#444">เวสสภู</text>
-  <rect x="500" y="352" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <rect x="596" y="352" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="10" y="381">8.2</text><text x="44" y="381">ทดสอบระยะ Alpha</text><text x="326" y="381" fill="#444">ทุกคน</text>
+  <text x="10" y="343">7.7</text><text x="44" y="343">อ่านไฟล์ PowerPoint และ Word ในงานนำเข้าเอกสาร</text><text x="326" y="343" fill="#444">เวสสภู</text>
+  <rect x="500" y="333" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <rect x="596" y="333" width="88" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <rect x="6" y="348" width="878" height="19" fill="#f2f2f2"/>
+  <text x="10" y="362" font-weight="bold">8</text><text x="44" y="362" font-weight="bold">ทดสอบกับผู้ใช้และประเมินผล</text><text x="326" y="362" fill="#444"></text>
+  <text x="10" y="381">8.1</text><text x="44" y="381">แบบทดสอบและแบบสอบถามร่วมกับอาจารย์</text><text x="326" y="381" fill="#444">เวสสภู</text>
+  <rect x="500" y="371" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="596" y="371" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="10" y="400">8.3</text><text x="44" y="400">ทดสอบระยะ Beta</text><text x="326" y="400" fill="#444">ทุกคน</text>
-  <rect x="692" y="390" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="10" y="419">8.4</text><text x="44" y="419">ทดสอบนำร่อง (Pilot)</text><text x="326" y="419" fill="#444">ทุกคน</text>
+  <text x="10" y="400">8.2</text><text x="44" y="400">ทดสอบระยะ Alpha</text><text x="326" y="400" fill="#444">ทุกคน</text>
+  <rect x="596" y="390" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <text x="10" y="419">8.3</text><text x="44" y="419">ทดสอบระยะ Beta</text><text x="326" y="419" fill="#444">ทุกคน</text>
   <rect x="692" y="409" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <rect x="788" y="409" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="10" y="438">8.5</text><text x="44" y="438">ปรับปรุงระบบตามผลทดสอบ</text><text x="326" y="438" fill="#444">ทุกคน</text>
-  <rect x="596" y="428" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <text x="10" y="438">8.4</text><text x="44" y="438">ทดสอบนำร่อง (Pilot)</text><text x="326" y="438" fill="#444">ทุกคน</text>
   <rect x="692" y="428" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
   <rect x="788" y="428" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <rect x="6" y="443" width="878" height="19" fill="#f2f2f2"/>
-  <text x="10" y="457" font-weight="bold">9</text><text x="44" y="457" font-weight="bold">รายงานฉบับสมบูรณ์และการนำเสนอ</text><text x="326" y="457" fill="#444">ทุกคน</text>
-  <rect x="692" y="447" width="88" height="11" rx="2" fill="#ececec" stroke="#6b6b6b" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <rect x="788" y="447" width="88" height="11" rx="2" fill="#ececec" stroke="#6b6b6b" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <line x1="400" y1="16" x2="400" y2="462" stroke="#ddd" stroke-width="0.8"/>
-  <line x1="496" y1="16" x2="496" y2="462" stroke="#ddd" stroke-width="0.8"/>
-  <line x1="592" y1="16" x2="592" y2="462" stroke="#ddd" stroke-width="0.8"/>
-  <line x1="688" y1="16" x2="688" y2="462" stroke="#ddd" stroke-width="0.8"/>
-  <line x1="784" y1="16" x2="784" y2="462" stroke="#ddd" stroke-width="0.8"/>
-  <line x1="880" y1="16" x2="880" y2="462" stroke="#ddd" stroke-width="0.8"/>
-  <line x1="440" y1="40" x2="440" y2="466" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
-  <path d="M435,474 L445,474 L440,466 z" fill="#333"/>
-  <text x="440" y="488" text-anchor="middle" font-size="11">14 ธ.ค. นำเสนอความก้าวหน้า</text>
-  <line x1="592" y1="40" x2="592" y2="466" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
-  <path d="M587,474 L597,474 L592,466 z" fill="#333"/>
-  <text x="592" y="502" text-anchor="middle" font-size="11">ปลาย ม.ค. PoC เสร็จ</text>
-  <line x1="688" y1="40" x2="688" y2="466" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
-  <path d="M683,474 L693,474 L688,466 z" fill="#333"/>
-  <text x="688" y="488" text-anchor="middle" font-size="11">ปลาย ก.พ. พัฒนาเสร็จ</text>
-  <line x1="880" y1="40" x2="880" y2="466" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
-  <path d="M875,474 L885,474 L880,466 z" fill="#333"/>
-  <text x="876" y="488" text-anchor="end" font-size="11">ปลาย เม.ย. ทุกงานเสร็จ</text>
-  <rect x="20" y="510" width="30" height="11" rx="2" fill="#ebe7fc" stroke="#6a4ce2" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="56" y="520">PoC และเอกสารข้อกำหนด</text>
-  <rect x="210" y="510" width="30" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="246" y="520">พัฒนาและเชื่อมระบบ</text>
-  <rect x="370" y="510" width="30" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="406" y="520">ทดสอบกับผู้ใช้</text>
-  <rect x="500" y="510" width="30" height="11" rx="2" fill="#ececec" stroke="#6b6b6b" stroke-width="1.2" stroke-dasharray="4 2"/>
-  <text x="536" y="520">รายงานและการนำเสนอ</text>
+  <text x="10" y="457">8.5</text><text x="44" y="457">ปรับปรุงระบบตามผลทดสอบ</text><text x="326" y="457" fill="#444">ทุกคน</text>
+  <rect x="596" y="447" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <rect x="692" y="447" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <rect x="788" y="447" width="88" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <rect x="6" y="462" width="878" height="19" fill="#f2f2f2"/>
+  <text x="10" y="476" font-weight="bold">9</text><text x="44" y="476" font-weight="bold">รายงานฉบับสมบูรณ์และการนำเสนอ</text><text x="326" y="476" fill="#444">ทุกคน</text>
+  <rect x="692" y="466" width="88" height="11" rx="2" fill="#ececec" stroke="#6b6b6b" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <rect x="788" y="466" width="88" height="11" rx="2" fill="#ececec" stroke="#6b6b6b" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <line x1="400" y1="16" x2="400" y2="481" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="496" y1="16" x2="496" y2="481" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="592" y1="16" x2="592" y2="481" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="688" y1="16" x2="688" y2="481" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="784" y1="16" x2="784" y2="481" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="880" y1="16" x2="880" y2="481" stroke="#ddd" stroke-width="0.8"/>
+  <line x1="440" y1="40" x2="440" y2="485" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
+  <path d="M435,493 L445,493 L440,485 z" fill="#333"/>
+  <text x="440" y="507" text-anchor="middle" font-size="11">14 ธ.ค. นำเสนอความก้าวหน้า</text>
+  <line x1="592" y1="40" x2="592" y2="485" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
+  <path d="M587,493 L597,493 L592,485 z" fill="#333"/>
+  <text x="592" y="521" text-anchor="middle" font-size="11">ปลาย ม.ค. PoC เสร็จ</text>
+  <line x1="688" y1="40" x2="688" y2="485" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
+  <path d="M683,493 L693,493 L688,485 z" fill="#333"/>
+  <text x="688" y="507" text-anchor="middle" font-size="11">ปลาย ก.พ. พัฒนาเสร็จ</text>
+  <line x1="880" y1="40" x2="880" y2="485" stroke="#333" stroke-width="1" stroke-dasharray="2 3"/>
+  <path d="M875,493 L885,493 L880,485 z" fill="#333"/>
+  <text x="876" y="507" text-anchor="end" font-size="11">ปลาย เม.ย. ทุกงานเสร็จ</text>
+  <rect x="20" y="529" width="30" height="11" rx="2" fill="#ebe7fc" stroke="#6a4ce2" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <text x="56" y="539">PoC และเอกสารข้อกำหนด</text>
+  <rect x="210" y="529" width="30" height="11" rx="2" fill="#dcebfb" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <text x="246" y="539">พัฒนาและเชื่อมระบบ</text>
+  <rect x="370" y="529" width="30" height="11" rx="2" fill="#fde6d9" stroke="#f47230" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <text x="406" y="539">ทดสอบกับผู้ใช้</text>
+  <rect x="500" y="529" width="30" height="11" rx="2" fill="#ececec" stroke="#6b6b6b" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <text x="536" y="539">รายงานและการนำเสนอ</text>
 </svg>
