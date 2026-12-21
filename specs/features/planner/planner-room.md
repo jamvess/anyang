@@ -33,7 +33,7 @@
    - `daily_minutes` = `exam_preps.daily_minutes` (null ได้ · `PrepRecord` เพิ่ม field นี้)
    - `minutes_per_problem` = null เสมอใน PR นี้ → planner ใช้ `planner.default_minutes_per_problem` (`attempts.seconds_to_answer` ยังไม่มีใครเขียน · §10 ข้อ 3)
    - `current_topic_id` = `topic_id` ใน `decision` ของแถวล่าสุดของ prep ใน `planner_decisions` (หัวข้อที่ planner เลือกครั้งก่อน · §10 ข้อ 1)
-3. **`previous_mode`** = `mode` ของแถวล่าสุดเดียวกัน (planner-db §2.3) · อ่าน mode และหัวข้อจากแถวเดียวกันใน query เดียว (`latest_decision(prep_id)` ใหม่ · §11)
+3. **`previous_mode`** = `mode` ของแถวล่าสุดเดียวกัน (planner-db §2.3) · อ่าน mode และหัวข้อจากแถวเดียวกันใน query เดียว (`latest_decision(prep_id)` ใหม่ · §11) · ข้อ 2–3 นี้ใช้ตอน**เปิดห้อง** · กลาง session อ่านแถวของ session นี้เท่านั้น (§2.3 ข้อ 2)
 
 ### 2.2 เปิดห้อง (room-problems-db §2.2 · แทน `choose_topic`)
 
@@ -41,15 +41,16 @@
 2. **mode ของ session** = `decision.mode` · ใช้แทน `MODE` ทุกที่ในห้อง: ระดับและ `mastery_eff` ของการ์ด, readiness, ความยากของโจทย์ (`target_difficulty(stars, mode)`) · การ์ดจึงตรงกับโจทย์ที่ให้
 3. หัวข้อ = `decision.topic_id` · ไม่มีหัวข้อ (`no_topic`) → เปิดห้องแบบไม่มีโจทย์เหมือนเดิม
 4. **บันทึก** `record_decision(session_id, prep_id, decision, inputs)` 1 แถวต่อการเรียก planner (ai-orchestration §2.5.7) · ก่อนให้โจทย์
-5. **`focus`** ของ `open_session` (§2.4) แทนข้อความเดิมของ room-problems-db §2.2 ข้อ 4
+5. **`focus`** ของ `open_session` (§2.4) แทนข้อความเดิมของ room-problems-db §2.2 ข้อ 4 · ถ้า `open_session` ล้มก่อน token แรก คำทัก template ต่อท้ายด้วย `" " + ข้อความ mode` (ตาราง §2.4) เมื่อ `mode_changed` · ไม่งั้นการบอก mode หายไปทั้งที่แถวถูกบันทึกแล้ว (self-review · TM-18)
+5a. **ข้อมูลไม่ครบ** (อ่าน `topic_progress` หรือ `topic_skills` ไม่ได้ · §2.6): ไม่ให้ DB ล่มชั่วคราวเปลี่ยน mode · ใช้ mode ก่อนหน้า (`previous_mode`, null → `normal`) ด้วย `plan_in_mode` · `mode_changed = false` (ไม่บอกผู้ใช้) · ยังบันทึกแถว (inputs บอกว่าข้อมูลขาด) (self-review)
 6. ลำดับ event เท่าเดิม: `session` → `progress_card` → คำทัก → `problem` → `done`
 
 ### 2.3 โจทย์ถัดไปใน session เดียวกัน (room-answers-db §2.2 ข้อ 5 · `next_problem`)
 
 1. อ่าน input ตาม §2.1 (`days_left` จาก `exam_date` ของ prep และ `now` ของ request)
-2. **mode คงที่ทั้ง session:** ใช้ mode ของแถวล่าสุด (= mode ที่เปิดห้อง) ไม่คำนวณ mode ใหม่กลาง session · planner เลือกหัวข้อด้วย mode นี้ (`next_topic`) · `mode_changed = false` · `need`, `available`, `ratio` คำนวณตามปกติเพื่อบันทึก (§10 ข้อ 2)
+2. **mode คงที่ทั้ง session:** ใช้ mode และหัวข้อของ**แถวล่าสุดของ session นี้** (`latest_decision(prep_id, session_id)` · = mode ที่เปิดห้อง) ไม่ใช่แถวล่าสุดของ prep (session อื่นหรือแท็บอื่นของ prep เดียวกันอาจเขียนแถวที่ใหม่กว่า · self-review) · ไม่คำนวณ mode ใหม่กลาง session · planner เลือกหัวข้อด้วย mode นี้ (`plan_in_mode`) · `mode_changed = false` · `need`, `available`, `ratio` คำนวณตามปกติเพื่อบันทึก (§10 ข้อ 2)
 3. บันทึก 1 แถวเหมือน §2.2 ข้อ 4 · ไม่มีคำทัก จึงไม่ใช้ `focus`
-4. อ่านแถวล่าสุดไม่ได้ (DB ล่ม หรือไม่มีแถว) → เรียก `plan()` เต็มด้วย `previous_mode = null`, `current_topic_id = null`
+4. อ่านแถวของ session นี้ไม่ได้ (DB ล่ม) หรือไม่มี (บันทึกตอนเปิดห้องไม่สำเร็จ) → เรียก `plan()` เต็มด้วย `previous_mode = null`, `current_topic_id = null` · ไม่ใช้แถวของ session อื่น
 
 ### 2.4 `focus` (TM-02, TM-18 · ข้อความสั้นจาก code · ไม่แก้ prompt `open_session/v3` · §10 ข้อ 5)
 
@@ -76,14 +77,14 @@
 
 ### 2.5 ระดับที่เขียนตอนตอบ (topic-progress-db §2.2 ข้อ 3)
 
-`topic_progress.level` และระดับที่ spaced review ใช้ (spaced-review §2.2) คำนวณด้วย **mode ของ session** = mode ของแถวล่าสุดของ prep (§2.3 ข้อ 2) แทน `normal` · อ่านไม่ได้ → `normal` · การ์ดกลาง session (`DbRoomState.progress_card`) ใช้ mode เดียวกัน
+`topic_progress.level` และระดับที่ spaced review ใช้ (spaced-review §2.2) คำนวณด้วย **mode ของ session** = mode ของแถวล่าสุดของ session นี้ (§2.3 ข้อ 2) แทน `normal` · อ่านไม่ได้หรือไม่มีแถว → `normal` · การ์ดกลาง session (`DbRoomState.progress_card`) ใช้ mode เดียวกัน
 
 ### 2.6 DB ล่ม (เหมือนการอ่านอื่นของห้อง · ไม่ทำให้ stream ล้ม)
 
 1. อ่านแถวล่าสุดไม่ได้ → `previous_mode = null`, `current_topic_id = null` (ไม่บอก mode เปลี่ยน)
-2. อ่าน `topic_skills` ไม่ได้ → `skills_total = 0` ทุกหัวข้อ (planner นับเป็น 1 skill อยู่แล้ว)
+2. อ่าน `topic_skills` ไม่ได้ → `skills_total = 0` ทุกหัวข้อ (planner นับเป็น 1 skill อยู่แล้ว) · ตอนเปิดห้อง mode ไม่เปลี่ยน (§2.2 ข้อ 5a)
 3. บันทึก `planner_decisions` ไม่ได้ → log แล้วเปิดห้องต่อ
-4. อ่านหัวข้อหรือ `topic_progress` ไม่ได้ → เหมือนเดิม (เปิดห้องไม่มีความคืบหน้า / ไม่มีโจทย์ถัดไป) · โจทย์ถัดไปอ่าน prep ไม่ได้ (ไม่มี `exam_date` ให้นับ `days_left`) → ไม่มีโจทย์ถัดไปเหมือนกัน
+4. อ่านหัวข้อหรือ `topic_progress` ไม่ได้ → เหมือนเดิม (เปิดห้องไม่มีความคืบหน้า / ไม่มีโจทย์ถัดไป) · ตอนเปิดห้อง mode ไม่เปลี่ยน (§2.2 ข้อ 5a) · โจทย์ถัดไปอ่าน prep ไม่ได้ (ไม่มี `exam_date` ให้นับ `days_left`) → ไม่มีโจทย์ถัดไปเหมือนกัน
 
 ## 3. Inputs and outputs
 
@@ -127,9 +128,16 @@
 - **AC-18** `topic_skills` อ่านไม่ได้ → `skills_total = 0` ทุกหัวข้อ · ห้องเปิดครบ
 - **AC-19** ไม่มีหัวข้อที่ความสำคัญ ≥ 1 → ไม่เรียก planner ไม่มีแถว `planner_decisions` (ห้องเปิดแบบเดิม)
 
+**จาก self-review (Jam 2026-12-21 · ตามข้อเสนอทั้งหมด)**
+
+- **AC-20 (TM-18)** session อื่นของ prep เดียวกัน: Given session S เปิดด้วย `normal` (แถวของ S) แล้ว session อื่นของ prep เดียวกันเขียนแถวที่ใหม่กว่าเป็น `tight` กับหัวข้ออื่น When โจทย์ของ S จบ Then หัวข้อถัดไปเลือกด้วย `normal` และหัวข้อค้างของ S · `level` ที่เขียนคำนวณด้วย `normal`
+- **AC-21 (TM-18)** ไม่มีแถวของ session: Given แถวของ prep มีแต่ของ session อื่น (`tight`) When โจทย์ของ S จบ Then planner เต็ม (`previous_mode = null`, `current_topic_id = null`) · `level` ด้วย `normal`
+- **AC-22 (TM-18)** ข้อมูลไม่ครบตอนเปิดห้อง: Given แถวล่าสุด `tight` และวันนี้ข้อมูลครบจะได้ mode อื่น When อ่าน `topic_progress` ไม่ได้ หรืออ่าน `topic_skills` ไม่ได้ Then `decision.mode = tight`, `mode_changed = false`, `focus` ไม่มีข้อความ mode · มีแถวบันทึก
+- **AC-23 (TM-18)** คำทัก template บอก mode: Given mode เปลี่ยนจาก `normal` เป็น `tight` When `open_session` ล้มก่อน token แรก Then token คำทัก = คำทัก template + `" "` + ข้อความ mode ของ `tight` · mode ไม่เปลี่ยน → คำทัก template เดิม
+
 **Tenant (DB)**
 
-- **AC-tenant (SA-06)** Given A มีแถว `planner_decisions` ของ prep P When B (tenant อื่น) เรียก `latest_decision(P)` Then `None` · Given topic_skills ของหัวข้อของ A When B นับ skill ของ prep P Then 0 · `latest_decision` คืนแถวที่ใหม่สุดของ P (`created_at`, `id` เหมือน `previous_mode` · planner-db AC-3, AC-4) และอ่าน `topic_id` จาก `decision` ได้ (null เมื่อ `no_topic`)
+- **AC-tenant (SA-06)** Given A มีแถว `planner_decisions` ของ prep P When B (tenant อื่น) เรียก `latest_decision(P)` Then `None` · Given topic_skills ของหัวข้อของ A When B นับ skill ของ prep P Then 0 · `latest_decision` คืนแถวที่ใหม่สุดของ P (`created_at`, `id` เหมือน `previous_mode` · planner-db AC-3, AC-4) และอ่าน `topic_id` จาก `decision` ได้ (null เมื่อ `no_topic`) · `latest_decision(P, session_id=S)` คืนแถวที่ใหม่สุดของ S เท่านั้น (แถวที่ใหม่กว่าของ session อื่นไม่นับ · ไม่มีแถวของ S → None)
 
 ## 5. Data changes
 
@@ -157,7 +165,7 @@
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_planner_room.py` (ใหม่ · fake repositories ของห้องติว + fake `PlannerRepository` · `now` ตรึงค่า) | unit | AC-1 ถึง AC-9, AC-11 ถึง AC-19 |
+| `tests/unit/test_planner_room.py` (ใหม่ · fake repositories ของห้องติว + fake `PlannerRepository` · `now` ตรึงค่า) | unit | AC-1 ถึง AC-9, AC-11 ถึง AC-23 |
 | `tests/unit/test_room_focus.py` (ใหม่ · table-driven) | unit | AC-10 |
 | `tests/integration/test_planner_db.py` (เพิ่ม test · ไม่แก้ตัวเดิม) | integration | AC-tenant, `latest_decision` |
 | `tests/integration/test_room_problems_db.py` หรือไฟล์ใหม่ (นับ `topic_skills` ของ prep · `prereq_ids`, `daily_minutes`, `skill_coverage` อ่านกลับได้) | integration | AC-tenant |
@@ -191,7 +199,7 @@ test เดิมของห้องที่ assert หัวข้อจา�
 | ไฟล์ | แก้อะไร | ใคร |
 |---|---|---|
 | `specs/features/planner/planner.md` §9, §11 | การต่อเข้าห้องติวไม่ใช่ out of scope แล้ว (ชี้มาที่ spec นี้) | Jam · PR นี้ |
-| `specs/features/planner/planner-db.md` | เพิ่ม `latest_decision(prep_id) -> (mode, topic_id) \| None` (แถวเดียวกับ `previous_mode`) | Jam · PR นี้ · Junior ดูย้อนหลัง |
+| `specs/features/planner/planner-db.md` | เพิ่ม `latest_decision(prep_id, session_id=None) -> (mode, topic_id) \| None` (แถวเดียวกับ `previous_mode` · กรองด้วย session เมื่อให้มา) | Jam · PR นี้ · Junior ดูย้อนหลัง |
 | `specs/features/tutor/room-problems-db.md` §2.2 ข้อ 3–4 | หัวข้อมาจาก planner · `focus` ตาม §2.4 ของ spec นี้ · mode ของ session แทน `normal` | Jam · PR นี้ |
 | `specs/features/planner/topic-progress-db.md` §2.2 ข้อ 3 | `level` คำนวณด้วย mode ของ session (§2.5) | Jam · PR นี้ |
 | `specs/features/planner/self-rating-stars.md` §2.6 ข้อ 6 | ส่วนเขียน `self_checked_at` เลื่อนไปพร้อม stage machine (ถ้า §10 ข้อ 7 ตามข้อเสนอ) | Jam · PR นี้ |

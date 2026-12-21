@@ -244,7 +244,7 @@ class DbRoomState:
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
             self._db("topics", lambda: self._problems.list_topics(prep_id), None),
             self._db("prep", lambda: self._repo.get_prep(prep_id), None),
-            room_problems.session_mode(self._planner, prep_id),
+            room_problems.session_mode(self._planner, prep_id, self._session.id),
         )
         if row is failed or topics is None:
             return

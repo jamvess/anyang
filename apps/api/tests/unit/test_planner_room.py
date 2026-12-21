@@ -1,5 +1,5 @@
 """The room chooses its topic with the planner (specs/features/planner/planner-room.md §2 ·
-AC-1 to AC-9, AC-11 to AC-19).
+AC-1 to AC-9, AC-11 to AC-23).
 
 No network. The fakes of the room (#123, #131, #132, topic-progress-db) plus a fake
 `PlannerRepository` installed with `get_room_planner_repository`; SymPy is real. The clock is
@@ -11,8 +11,9 @@ Interfaces these tests expect (to be built by /implement-feature):
 - `ProgressFacts` gains `skill_coverage: dict[UUID, int]` (default empty · `topic_progress`)
 - `PrepRecord` gains `daily_minutes: int | None = None` (`exam_preps.daily_minutes`)
 - `ProblemRepository.skill_totals(prep_id) -> dict[UUID, int]`: `topic_skills` rows per topic
-- `PlannerRepository.latest_decision(prep_id)`: the newest row of the prep as an object with
-  `mode` and `topic_id` (None without a row)
+- `PlannerRepository.latest_decision(prep_id, session_id=None)`: the newest row of the prep, or of
+  that session when given (AC-20, AC-21 · self-review), as an object with `mode` and
+  `topic_id` (None without a row)
 - `app.db.planner.get_room_planner_repository`: the room's dependency, None unless the room
   repository is the Supabase one (like `get_problem_repository`)
 """
@@ -79,10 +80,12 @@ class Latest:
 
 @dataclass
 class FakePlannerRepo:
-    """The user's `planner_decisions` rows: what was recorded and the newest one."""
+    """The user's `planner_decisions` rows: what was recorded, the newest of the prep and the
+    newest of each session (self-review: a session reads its own rows · Jam ok 2026-12-21)."""
 
     recorded: list[dict[str, Any]] = field(default_factory=list)
     latest: Latest | None = None
+    by_session: dict[uuid.UUID, Latest] = field(default_factory=dict)
     fail_latest: bool = False
     fail_record: bool = False
 
@@ -98,11 +101,12 @@ class FakePlannerRepo:
             }
         )
         self.latest = Latest(decision.mode, decision.topic_id)  # the table's newest row
+        self.by_session[session_id] = self.latest
 
-    def latest_decision(self, exam_prep_id) -> Latest | None:
+    def latest_decision(self, exam_prep_id, session_id=None) -> Latest | None:
         if self.fail_latest:
             raise DbUnavailableError("select planner_decisions")
-        return self.latest
+        return self.latest if session_id is None else self.by_session.get(session_id)
 
     def previous_mode(self, exam_prep_id) -> str | None:
         latest = self.latest_decision(exam_prep_id)
@@ -489,7 +493,7 @@ def test_TM01_TM18_the_next_problem_keeps_the_mode_of_the_session(room: Room, pl
     room.problems.topics = [graph, factor, limit]
     assert level_of(0.9995, 5, 3, 3, "tight") == "passed"
     room.problems.rows[LIMIT.id] = progress(LIMIT.id, 0.9995)
-    planner.latest = Latest("tight", None)
+    planner.by_session[room.session_id] = Latest("tight", None)  # the row of its opening
     days = (prep_record().exam_date - TODAY).days
     assert 2 * PPS * MPP / (days * CFG.planner.default_daily_minutes) <= TIGHT  # normal today
 
@@ -510,7 +514,7 @@ def test_TM01_the_next_problem_stays_on_the_topic_until_it_passes(room: Room, pl
     if passed:
         room.problems.rows[LIMIT.id] = progress(LIMIT.id, 0.9)
         assert level_of(update_mastery(0.9, True, CFG.bkt), 6, 3, 3, "normal") == "passed"
-    planner.latest = Latest("normal", LIMIT.id)
+    planner.by_session[room.session_id] = Latest("normal", LIMIT.id)
 
     answer_right(room)
 
@@ -552,7 +556,7 @@ def test_TM18_the_level_is_written_in_the_mode_of_the_session(room: Room, planne
     assert level_of(after, 6, tight_d, 2, "tight") == "passed"
     assert level_of(after, 6, tight_d, 2, "normal") != "passed"
     if mode_read == "tight":
-        planner.latest = Latest("tight", FACTOR.id)
+        planner.by_session[room.session_id] = Latest("tight", FACTOR.id)
     else:
         planner.fail_latest = True
 
@@ -615,3 +619,91 @@ def test_TM18_days_left_is_the_one_on_the_card(signed_in, fake, repo, store, pla
     events = open_room(signed_in, fake)
 
     assert only(planner)["inputs"].facts.days_left == event(events, "progress_card")["days_left"]
+
+
+# --- self-review (Jam ok 2026-12-21) -------------------------------------------------------------
+
+
+def test_TM18_a_session_keeps_its_own_mode_when_another_session_writes_later(room: Room, planner):
+    # AC-20: another tab of the same prep opened later in tight, on another topic
+    graph = topic("กราฟ", 1, 1)
+    factor = topic("แยกตัวประกอบ", 2, 2, topic_id=FACTOR.id)
+    limit = topic("ลิมิต", 3, 3, topic_id=LIMIT.id)
+    room.problems.topics = [graph, factor, limit]
+    planner.by_session[room.session_id] = Latest("normal", LIMIT.id)
+    planner.latest = Latest("tight", factor.id)  # the other session's row, newer
+    tight_d = target_difficulty(3, "tight", CFG)
+    assert level_of(update_mastery(CFG.bkt.p_init, True, CFG.bkt), 1, tight_d, 3, "normal") != (
+        "passed"
+    )
+
+    answer_right(room)
+
+    decision = planner.recorded[-1]["decision"]
+    assert decision.mode == "normal"
+    assert (decision.topic_id, decision.reason_code) == (LIMIT.id, "continue_topic")
+    written = room.problems.rows[LIMIT.id]
+    assert written["level"] == level_of(written["mastery"], 1, written["d_max"], 3, "normal")
+
+
+def test_TM18_without_a_row_of_its_own_the_session_plans_afresh(room: Room, planner):
+    # AC-21: the opening's record failed; only another session's row exists
+    room.problems.topics = [
+        topic("ลิมิต", 1, 3, topic_id=LIMIT.id),
+        topic("แยกตัวประกอบ", 2, 2, topic_id=FACTOR.id),
+    ]
+    planner.latest = Latest("tight", FACTOR.id)
+
+    answer_right(room)
+
+    row = planner.recorded[-1]
+    assert row["inputs"].previous_mode is None
+    assert row["inputs"].facts.current_topic_id is None
+    assert row["decision"].mode == "normal"
+
+
+@pytest.mark.parametrize("missing", ["progress", "skills"])
+def test_TM18_a_database_error_at_opening_never_changes_the_mode(
+    signed_in, fake, repo, store, planner, monkeypatch, missing
+):
+    # AC-22: with every row the mode would change; a failed read keeps the previous one
+    limit = topic("ลิมิต", 1, 3)
+    store.topics = [limit]
+    store.skill_counts = {limit.id: 1}
+    planner.latest = Latest("tight", None)
+    exam(repo, DAYS, daily_for(TIGHT / 2, 1))  # a full read gives normal
+    if missing == "progress":
+
+        def down(prep_id):
+            raise DbUnavailableError("select topic_progress")
+
+        monkeypatch.setattr(store, "list_progress", down)
+    else:
+        store.fail_skills = True
+
+    open_room(signed_in, fake)
+
+    decision = only(planner)["decision"]
+    assert (decision.mode, decision.mode_changed) == ("tight", False)
+    assert focus(fake) == "ลิมิต · ความสำคัญ 3/3 · ยังไม่เริ่ม · หัวข้อถัดไปตามลำดับ"
+
+
+@pytest.mark.parametrize("previous", ["normal", "tight"])
+def test_TM18_the_template_greeting_tells_a_new_mode(
+    signed_in, fake, repo, store, planner, previous
+):
+    # AC-23: open_session fails before its first token
+    store.topics = [topic("ลิมิต", 1, 3)]
+    planner.latest = Latest(previous, None)
+    exam(repo, DAYS, daily_for(TIGHT_BAND, 1))
+    script(fake, generate_problem=[generated()], open_session=[RuntimeError("down")])
+
+    events = parse_sse(signed_in.post(OPEN).text)
+
+    assert only(planner)["decision"].mode == "tight"
+    [greeting] = [d["text"] for n, d in events if n == "token"]
+    template = room_api.expected_greeting(None, DAYS)
+    if previous == "normal":
+        assert greeting == f"{template} เวลาเริ่มน้อย ขอย้ายหัวข้อสำคัญน้อยไปท้าย"
+    else:
+        assert greeting == template

@@ -5,8 +5,9 @@ Rows are seeded with the service role (admin) and read with each user's JWT, so 
 Helpers and users come from test_planner_db.py and test_room_sessions_db.py.
 
 Interfaces these tests expect (to be built by /implement-feature):
-- `SupabasePlannerRepository.latest_decision(prep_id)` → an object with `mode` and `topic_id`
-  (UUID or None) of the newest row of the prep (`created_at`, then `id`), or None
+- `SupabasePlannerRepository.latest_decision(prep_id, session_id=None)` → an object with `mode`
+  and `topic_id` (UUID or None) of the newest row of the prep, or of the session when given
+  (`created_at`, then `id`), or None
 - `SupabaseProblemRepository.skill_totals(prep_id) -> dict[UUID, int]`
 - `list_topics` reads `prereq_ids`, `list_progress` reads `skill_coverage`, `get_prep` reads
   `daily_minutes`
@@ -70,6 +71,30 @@ def test_TM18_latest_decision_is_the_newest_row_of_the_prep_with_its_topic(
     assert other_latest is not None
     assert (other_latest.mode, other_latest.topic_id) == ("final", None)
     assert repo(user).latest_decision(UUID(_prep(admin, user))) is None
+
+
+def test_TM18_latest_decision_of_a_session_ignores_newer_rows_of_other_sessions(
+    admin: Client, make_user: Callable[[], User]
+) -> None:
+    user = make_user()
+    prep = _prep(admin, user)
+    t1, t2 = _topic(admin, user.tenant_id, prep, 1), _topic(admin, user.tenant_id, prep, 2)
+    mine, later = _session(admin, user, prep), _session(admin, user, prep)
+    base = datetime(2026, 12, 1, 9, 0, tzinfo=BKK)
+    rows: list[tuple[str, str, dict[str, Any]]] = [
+        (mine, "tight", {"topic_id": t1}),
+        (later, "normal", {"topic_id": t2}),
+    ]
+    for minutes, (session_id, mode, decided) in enumerate(rows):
+        at = (base + timedelta(minutes=minutes)).isoformat()
+        admin.table("planner_decisions").insert(
+            _decision_row(user, session_id, prep, mode, decision=decided, created_at=at)
+        ).execute()
+
+    own = repo(user).latest_decision(UUID(prep), UUID(mine))
+    assert own is not None
+    assert (own.mode, own.topic_id) == ("tight", UUID(t1))
+    assert repo(user).latest_decision(UUID(prep), UUID(_session(admin, user, prep))) is None
 
 
 def test_SA06_another_tenant_sees_no_latest_decision(

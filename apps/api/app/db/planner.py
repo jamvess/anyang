@@ -74,8 +74,11 @@ class PlannerRepository(Protocol):
         """Call before `record_decision` of this turn, or it returns this turn's own mode."""
         ...
 
-    def latest_decision(self, exam_prep_id: UUID) -> LatestDecision | None:
-        """The row `previous_mode` reads, with its topic (planner-room.md §2.1 item 3)."""
+    def latest_decision(
+        self, exam_prep_id: UUID, session_id: UUID | None = None
+    ) -> LatestDecision | None:
+        """The row `previous_mode` reads, with its topic (planner-room.md §2.1 item 3); with
+        ``session_id`` the newest row of that session only (§2.3 item 2)."""
         ...
 
     def save_session_stage(
@@ -224,20 +227,23 @@ class SupabasePlannerRepository:
         latest = self.latest_decision(exam_prep_id)
         return latest.mode if latest else None
 
-    def latest_decision(self, exam_prep_id: UUID) -> LatestDecision | None:
-        """The newest row of the prep by `created_at`, then `id` (spec AC-3, AC-4)."""
+    def latest_decision(
+        self, exam_prep_id: UUID, session_id: UUID | None = None
+    ) -> LatestDecision | None:
+        """The newest row of the prep by `created_at`, then `id` (spec AC-3, AC-4); with
+        ``session_id`` the newest row of that session (planner-room.md §2.3 item 2)."""
 
         def query() -> LatestDecision | None:
-            rows = (
+            select = (
                 self._db.table("planner_decisions")
                 .select("mode,decision")
                 .eq("exam_prep_id", str(exam_prep_id))
                 .eq("user_id", str(self._user_id))
-                .order("created_at", desc=True)
-                .order("id", desc=True)
-                .limit(1)
-                .execute()
-                .data
+            )
+            if session_id is not None:
+                select = select.eq("session_id", str(session_id))
+            rows = (
+                select.order("created_at", desc=True).order("id", desc=True).limit(1).execute().data
             )
             if not rows:
                 return None

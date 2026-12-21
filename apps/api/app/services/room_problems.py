@@ -36,6 +36,7 @@ from app.domain.bkt import (
 )
 from app.domain.planner import PlanFacts, PlannerDecision, PlanTopic, plan, plan_in_mode
 from app.domain.room import (
+    MODE_TEXTS,
     TopicFacts,
     focus_text,
     poses_a_problem,
@@ -206,14 +207,16 @@ class Chosen:
 
 
 async def latest_decision(
-    planner: PlannerRepository | None, prep_id: UUID
+    planner: PlannerRepository | None, prep_id: UUID, session_id: UUID | None = None
 ) -> LatestDecision | None:
-    """The newest decision of the prep; none without a repository or when it cannot be read
-    (planner-room.md §2.6 item 1)."""
+    """The newest decision of the prep, or of the session when given (planner-room.md §2.3
+    item 2); none without a repository or when it cannot be read (§2.6 item 1)."""
     if planner is None:
         return None
     try:
-        return await run_in_threadpool(planner.latest_decision, prep_id)
+        if session_id is None:
+            return await run_in_threadpool(planner.latest_decision, prep_id)
+        return await run_in_threadpool(planner.latest_decision, prep_id, session_id)
     except DbUnavailableError as error:
         log.warning("planner_decisions: %s", error)
         return None
@@ -229,17 +232,21 @@ async def choose(
     days: int,
     *,
     in_session: bool,
+    progress_read: bool = True,
 ) -> Chosen:
     """planner-room.md §2.1-2.3: read the planner's input, decide, record the decision. Inside a
-    session (``in_session``) the mode of the latest decision is kept (§2.3 item 2)."""
+    session (``in_session``) the mode of the session's own latest decision is kept (§2.3 item
+    2); at the opening a failed read (``progress_read`` false, or the skills) keeps the previous
+    mode, so a database error is never told as a new mode (§2.2 item 5a)."""
     cfg = get_settings().learning
-    latest = await latest_decision(planner, prep.id)
+    latest = await latest_decision(planner, prep.id, session_id if in_session else None)
     previous: Mode | None = latest.mode if latest else None
+    complete = progress_read
     try:
         skills = await run_in_threadpool(problems.skill_totals, prep.id)
     except DbUnavailableError as error:  # every topic counts as one skill (§2.6 item 2)
         log.warning("topic_skills: %s", error)
-        skills = {}
+        skills, complete = {}, False
     inputs = PlannerInputs(
         topics=plan_topics(topics, progress, skills, previous or DEFAULT_MODE, cfg),
         facts=PlanFacts(
@@ -252,6 +259,8 @@ async def choose(
     )
     if in_session and previous is not None:
         decision = plan_in_mode(inputs.topics, inputs.facts, previous, cfg)
+    elif not in_session and not complete:
+        decision = plan_in_mode(inputs.topics, inputs.facts, previous or DEFAULT_MODE, cfg)
     else:
         decision = plan(inputs.topics, inputs.facts, previous, cfg)
     if planner is not None:
@@ -296,12 +305,21 @@ async def opening_events(
     """Spec §2.2: session → progress_card → greeting → problem → done. The planner decides
     before the card, which shows the session's mode (planner-room.md §2.2)."""
     yield "session", SessionEvent(session_id=session.id)
+    progress_read = True
     try:
         progress = await run_in_threadpool(problems.list_progress, prep.id)
     except DbUnavailableError:
-        progress = []
+        progress, progress_read = [], False
     chosen = await choose(
-        problems, planner, prep, session.id, topics, progress, days, in_session=False
+        problems,
+        planner,
+        prep,
+        session.id,
+        topics,
+        progress,
+        days,
+        in_session=False,
+        progress_read=progress_read,
     )
     mode = chosen.decision.mode
     card, levels = _card(topics, progress, days, mode)
@@ -324,6 +342,8 @@ async def opening_events(
         "problem": problem.text if problem else NONE,  # never the answer (AM-13)
         "focus": chosen_focus(chosen, levels),
     }
+    if chosen.decision.mode_changed:  # the template also tells a new mode (§2.2 item 5)
+        fallback_greeting = f"{fallback_greeting} {MODE_TEXTS[mode]}"
     said: list[str] = []
     # Closed with the stream: a client that leaves also closes the model's stream.
     async with aclosing(
@@ -479,9 +499,9 @@ async def next_problem(
     )
 
 
-async def session_mode(planner: PlannerRepository | None, prep_id: UUID) -> Mode:
-    """The mode of the session: the latest decision's, else normal (planner-room.md §2.5)."""
-    latest = await latest_decision(planner, prep_id)
+async def session_mode(planner: PlannerRepository | None, prep_id: UUID, session_id: UUID) -> Mode:
+    """The mode of the session: its own latest decision's, else normal (planner-room.md §2.5)."""
+    latest = await latest_decision(planner, prep_id, session_id)
     return latest.mode if latest else DEFAULT_MODE
 
 
