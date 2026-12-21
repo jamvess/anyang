@@ -453,6 +453,7 @@
 ### S6 · 14–25 ธ.ค.
 
 - [ ] buddy ตามกฎของ code (TM-05) · ทบทวนตามรอบ (TM-17) · Park (TM-19)
+  - TM-17 ส่วนตั้งรอบเสร็จ (PR #201 · สูตร `domain/spacing.py` + บันทึกรอบใน `topic_progress` · ทวนผิดลด mastery) · เหลือ: planner หยิบหัวข้อที่ถึงรอบ และห้องติวให้โจทย์ review (PR ถัดไป)
 - [ ] grounding: คำถามนอก scope และไม่สอนวิธีที่ไม่มีในชีท (SM-10, SM-11) · STT + TTS (TM-06, TM-09, SM-06)
 - [ ] สัญญาณความเครียดรุนแรง (SA-09) · golden set ของ prompt ในห้องติว (explain_check, typed_answer, open_session)
 - [ ] provider ที่ 2 ใน gateway (Claude) ให้สลับด้วย config (AI-02)
