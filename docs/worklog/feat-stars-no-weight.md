@@ -11,7 +11,7 @@
 
 - [x] 1. 🤖 commit งานที่ทำไว้ใน worktree (8 ธ.ค.) → merge `origin/main` → ruff + unit test อีกรอบ
 - [x] 2. 🤖 worklog นี้ → push → draft PR → ใส่เลข PR ใน `compute-importance.md` (ตารางท้ายไฟล์ "PR นี้")
-- [ ] 3. 🤖 หมายเหตุใน `poc/P3/README.md`: โค้ด P3 ใช้สูตรมีน้ำหนัก รันซ้ำต้อง checkout commit ก่อน PR นี้
+- [x] 3. 🤖 หมายเหตุใน `poc/P3/README.md`: โค้ด P3 ใช้สูตรมีน้ำหนัก รันซ้ำต้อง checkout commit ก่อน PR นี้
 - [x] 4. 🙋 Jam ยืนยันการแก้ไฟล์ร่วม `config/ai.yaml`, `config/learning.yaml`, `specs/system/ai-orchestration.md` (21 ธ.ค. · ok)
 - [ ] 5. 🤖 `/code-review` แล้วแก้สิ่งที่เจอ
 - [ ] 6. 🙋 `/work-done` → merge
@@ -33,7 +33,7 @@
 
 ## Next step
 
-เพิ่มหมายเหตุใน `poc/P3/README.md`: โค้ด P3 ใช้สูตรมีน้ำหนัก (`weight_same_instructor`) ถ้าจะรันซ้ำให้ checkout commit ก่อน #199
+รัน `/code-review` บน branch นี้ (เทียบกับ `origin/main`) แล้วแก้ finding ที่เป็นของจริง
 
 ## Waiting on
 

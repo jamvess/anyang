@@ -2,6 +2,8 @@
 
 spec: `specs/poc/README.md` P3 · label: `evals/topics/mth10101/labels.json` · worklog: `docs/worklog/poc-P3.md`
 
+> **หมายเหตุ (21 ธ.ค. 2569 · PR #199):** โค้ดในโฟลเดอร์นี้ใช้สูตรดาวแบบมีน้ำหนักข้อสอบ (`stars.weight_same_instructor`, `weight_other_instructor`) ซึ่งถูกลบออกจาก `config/learning.yaml` แล้ว (`compute-importance.md` §10 ข้อ 12) · `run.py`, `score.py` และ `test_p3.py` จึงรันกับ `main` ไม่ได้ · ถ้าจะรันซ้ำให้ `git checkout 578e54a` (ก่อน #199) · ผลใน `results/` และ `specs/poc/reports/P3.md` ไม่เปลี่ยน เพราะข้อสอบทั้ง 2 ชุดน้ำหนัก 1.0 เท่ากันอยู่แล้ว
+
 ## รัน
 
 ต้องมี `GEMINI_API_KEY` และ `AI_MODEL_OVERRIDE` ใน `.env` (`docs/team/setup.md` A5) และไฟล์ PDF ใน `evals/topics/mth10101/raw/`
