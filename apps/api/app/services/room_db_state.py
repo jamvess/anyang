@@ -14,6 +14,7 @@ sees is already on screen (§2.2 item 6, §2.3 item 4).
 import asyncio
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -32,7 +33,15 @@ from app.db.room_problems import (
 )
 from app.domain.bkt import record_attempt
 from app.domain.checker import CheckResult
+from app.domain.exam_prep import bangkok_today
 from app.domain.room import text_latex_of
+from app.domain.spacing import (
+    NO_ROUND,
+    ReviewSchedule,
+    after_attempt,
+    failed_review,
+    reset_mastery,
+)
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
 from app.services import room_db, room_problems
@@ -88,9 +97,12 @@ class DbRoomState:
         local: bool,
         open_problem: ProblemRecord | None = None,
         student_text: str | None = None,
+        now: datetime | None = None,
     ) -> None:
         """``student_text`` is the message the student typed in this request: saved as `user`
-        whatever it starts with, so typing `(ยืนยันคำตอบ)` does not hide it (self-review)."""
+        whatever it starts with, so typing `(ยืนยันคำตอบ)` does not hide it (self-review).
+        ``now`` is the request's clock (`get_now`): review rounds count days from its date in
+        Bangkok (spaced-review.md §2.2)."""
         self._gateway = gateway
         self._repo = repo
         self._problems = problems
@@ -98,6 +110,7 @@ class DbRoomState:
         self._session = session
         self._local = local
         self._student_text = student_text
+        self._now = now
         # The pending problem once read; the router may already have it.
         self._pending: PendingProblem | None = None
         self._loaded = False
@@ -220,10 +233,12 @@ class DbRoomState:
         topic_id = UUID(str(pending.topic_id))
         prep_id = self._session.exam_prep_id
         failed = object()  # a read that failed: no write from a wrong start (§2.3 item 2)
-        # Two reads at once: they run before the tutor speaks (self-review PR #135).
-        row, topics = await asyncio.gather(
+        # Reads at once: they run before the tutor speaks (self-review PR #135). The prep is for
+        # its exam date (spaced-review.md §2.2): without it the rounds stay as they are (§2.3 3).
+        row, topics, prep = await asyncio.gather(
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
             self._db("topics", lambda: self._problems.list_topics(prep_id), None),
+            self._db("prep", lambda: self._repo.get_prep(prep_id), None),
         )
         if row is failed or topics is None:
             return
@@ -235,16 +250,34 @@ class DbRoomState:
         topic = next((t for t in topics if t.id == topic_id), None)
         stars = (topic.importance or 0) if topic else 0
         correct_n = facts.correct_n if facts else 0
+        was = facts.level if facts else "not_started"
+        review = pending.purpose == "review"
+        if failed_review(was=was, review=review, is_correct=is_correct, cfg=cfg.spacing):
+            after = replace(after, mastery=reset_mastery(after.mastery, cfg))
+        level = room_problems.topic_level(after, stars, cfg)
+        current = ReviewSchedule(facts.review_step, facts.next_review_at) if facts else NO_ROUND
+        rounds = after_attempt(  # spaced-review.md §2.2 · no exam date: no new round (§2.3 3)
+            was=was,
+            now=level,
+            review=review,
+            is_correct=is_correct,
+            current=current,
+            today=bangkok_today(self._now or datetime.now(UTC)),
+            exam_date=prep.exam_date if prep else None,
+            cfg=cfg.spacing,
+        )
         fields = {
             "tenant_id": self._auth.tenant_id,
             "user_id": self._auth.user_id,
             "exam_prep_id": prep_id,
             "topic_id": topic_id,
             "mastery": after.mastery,
-            "level": room_problems.topic_level(after, stars, cfg),
+            "level": level,
             "attempts_n": after.attempts,
             "correct_n": correct_n + is_correct,
             "d_max": after.d_max,
+            "review_step": rounds.step,  # spaced-review.md §2.3 item 1
+            "next_review_at": rounds.next_review_at,
             # the database sets it to its own now() (0015); sent for the fakes of the tests
             "last_seen_at": datetime.now(UTC),
             # what this step was computed from: a newer rating refuses the write (0015). The

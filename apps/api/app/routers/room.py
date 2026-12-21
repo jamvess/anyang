@@ -202,12 +202,13 @@ async def _db_room_state(
     problems: ProblemRepository,
     gateway: Gateway,
     local: bool,
+    now: datetime,
 ) -> DbRoomState | JSONResponse:
     """The room state on the database for a photo or a confirm (room-answers-db.md §2.1)."""
     session = await run_in_threadpool(_open_session, session_id, repo)
     if isinstance(session, JSONResponse):
         return session
-    state = DbRoomState(gateway, repo, problems, auth, session, local=local)
+    state = DbRoomState(gateway, repo, problems, auth, session, local=local, now=now)
     try:
         await state.load_pending()  # storage-image-store.md §2.4 item 4
     except DbUnavailableError:
@@ -223,6 +224,7 @@ async def _send_and_save(
     gateway: Gateway,
     problems: ProblemRepository | None = None,
     local: bool = False,
+    now: datetime | None = None,
 ) -> Response:
     """POST /sessions/{id}/messages `{text}` with a token (spec §2.7): 404 / 409 / 503 before
     the stream. With an open problem the message may be its answer: it is checked through the
@@ -264,6 +266,7 @@ async def _send_and_save(
             auth,
             session,
             local=local,
+            now=now,
             open_problem=found,
             student_text=text,
         )
@@ -508,6 +511,7 @@ async def send_message(
     local: Annotated[bool, Depends(get_local_mode)],
     repo: Repo,
     problems: Problems,
+    now: Now,
 ) -> Response:
     """Send `{text}`, `{image_path}` or both; the reply streams as SSE and ends with done.
 
@@ -521,7 +525,9 @@ async def send_message(
         # Code proposed in tutor-reply-stream.md §10 item 3, pending Junior.
         return error_response(422, "message_too_long", too_long)
     if auth is not None and repo is not None and body.image_path is None and body.text:
-        return await _send_and_save(session_id, body.text, auth, repo, gateway, problems, local)
+        return await _send_and_save(
+            session_id, body.text, auth, repo, gateway, problems, local, now
+        )
     # No session_id yet: the session is a stub with no tutor_sessions row (api-auth.md §2.5).
     call_context = AICallContext(auth.tenant_id, auth.user_id) if auth else None
     if body.image_path is not None:
@@ -530,7 +536,7 @@ async def send_message(
         state = room_state
         # Every env with a user (storage-image-store.md §2.4 · room-answers-db.md §2.1 item 2).
         if auth is not None and repo is not None and problems is not None:
-            db_state = await _db_room_state(session_id, auth, repo, problems, gateway, local)
+            db_state = await _db_room_state(session_id, auth, repo, problems, gateway, local, now)
             if isinstance(db_state, JSONResponse):
                 return db_state
             state, call_context = db_state, db_state.call_context
@@ -743,6 +749,7 @@ async def confirm_ocr(
     local: Annotated[bool, Depends(get_local_mode)],
     repo: Repo,
     problems: Problems,
+    now: Now,
 ) -> Response:
     """Confirmed or edited lines of the last ocr_preview. SSE: verdict → token → done (AM-02).
 
@@ -762,7 +769,7 @@ async def confirm_ocr(
     call_context = AICallContext(auth.tenant_id, auth.user_id) if auth else None
     # Every env with a user (storage-image-store.md §2.4 · room-answers-db.md §2.1 item 3).
     if auth is not None and repo is not None and problems is not None:
-        db_state = await _db_room_state(session_id, auth, repo, problems, gateway, local)
+        db_state = await _db_room_state(session_id, auth, repo, problems, gateway, local, now)
         if isinstance(db_state, JSONResponse):
             return db_state
         room_state, call_context = db_state, db_state.call_context

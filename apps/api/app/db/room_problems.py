@@ -9,7 +9,7 @@ Any failure to reach or use the database becomes `DbUnavailableError`.
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Protocol
 from uuid import UUID
 
@@ -58,6 +58,9 @@ class ProgressFacts:
     self_rated_at: datetime | None = None
     self_checked_at: datetime | None = None
     last_seen_at: datetime | None = None
+    # spaced-review.md §2.3 item 2: the round k that is booked (0 = none) and its day
+    review_step: int = 0
+    next_review_at: date | None = None
 
 
 @dataclass(frozen=True)
@@ -181,12 +184,17 @@ def _problem(row: dict[str, Any]) -> ProblemRecord:
 
 _PROGRESS_COLUMNS = (
     "topic_id,mastery,attempts_n,correct_n,level,d_max,"
-    "self_rating,self_rated_at,self_checked_at,last_seen_at"  # 0012 · self-rating-stars.md §2.2
+    "self_rating,self_rated_at,self_checked_at,last_seen_at,"  # 0012 · self-rating-stars.md §2.2
+    "review_step,next_review_at"  # 0001 · spaced-review.md §2.3 item 2
 )
 
 
 def _time(value: Any) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
+
+
+def _day(value: Any) -> date | None:
+    return date.fromisoformat(value) if value else None
 
 
 def _progress(row: dict[str, Any]) -> ProgressFacts:
@@ -201,13 +209,15 @@ def _progress(row: dict[str, Any]) -> ProgressFacts:
         self_rated_at=_time(row.get("self_rated_at")),
         self_checked_at=_time(row.get("self_checked_at")),
         last_seen_at=_time(row.get("last_seen_at")),
+        review_step=int(row.get("review_step") or 0),
+        next_review_at=_day(row.get("next_review_at")),
     )
 
 
 def _json(value: Any) -> Any:
     if isinstance(value, UUID):
         return str(value)
-    if isinstance(value, datetime):
+    if isinstance(value, date):  # a datetime is a date too
         return value.isoformat()
     if isinstance(value, list):
         return [_json(v) for v in value]
