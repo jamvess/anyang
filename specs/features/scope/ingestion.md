@@ -192,7 +192,7 @@ AI (A1, A2/A2b, A4, A5, A6, A7) ให้แค่ข้อความ หั�
 | Table | Column / index / policy | เพิ่ม / แก้ |
 |---|---|---|
 | `ingestion_jobs` | `material_id` null ได้ + `exam_prep_id uuid not null references exam_preps(id) on delete cascade` · แถวของขั้นรวม (`topics`, `stars`) มี `material_id` null · RLS เดิม | **แก้ · migration `0005` · รอ Junior** (api.md รอตัดสิน ข้อ 1 เสนอไว้แล้ว · §10 ข้อ 1) |
-| `materials` | ใช้ `status`, `error`, `kind`, `kind_confidence` ที่มี · ลบ `relevance_weight` (ไม่มีน้ำหนักข้อสอบแล้ว · `compute-importance.md` §10 ข้อ 12) | **แก้ · migration `0019` (8 ธ.ค. 2569)** |
+| `materials` | ใช้ `status`, `error`, `kind`, `kind_confidence` ที่มี · ไม่อ่านและไม่เขียน `relevance_weight` แล้ว (ไม่มีน้ำหนักข้อสอบ · `compute-importance.md` §10 ข้อ 12) | **เลิกใช้ 8 ธ.ค. 2569 (#199) · ลบ column ด้วย migration `0019` ใน PR ถัดไป หลัง API ของ #199 deploy** |
 | `material_pages`, `chunks`, `past_exam_questions`, `topics`, `topic_skills`, `topic_sources` | ไม่เปลี่ยน · เขียนครั้งแรก | — |
 
 ## 6. API / SSE changes
