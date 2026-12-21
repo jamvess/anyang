@@ -1,13 +1,16 @@
 # Default reviewers per area. Handles match the GitHub table in docs/team/roles.md.
-*                          @jnmonsicha2000 @jantarat32443 @jamvess
-/apps/api/                 @jnmonsicha2000
-/supabase/                 @jnmonsicha2000
-/infra/                    @jnmonsicha2000
-/.github/                  @jnmonsicha2000
-/apps/web/                 @jantarat32443
-/specs/features/           @jantarat32443 @jnmonsicha2000 @jamvess
-/prompts/                  @jamvess
-/evals/                    @jamvess
-/config/learning.yaml      @jamvess @jnmonsicha2000
-/specs/system/ai-orchestration.md  @jamvess
-/specs/system/learning-model.md    @jamvess
+# PAUSED for the semester break (2026-12-21 to 2027-01-18): every rule below is commented out,
+# so opening or readying a PR sends no review-request email. Restore when semester 2 starts
+# (2027-01-18) by removing the leading "#· " from each rule (or revert this commit).
+#· *                          @jnmonsicha2000 @jantarat32443 @jamvess
+#· /apps/api/                 @jnmonsicha2000
+#· /supabase/                 @jnmonsicha2000
+#· /infra/                    @jnmonsicha2000
+#· /.github/                  @jnmonsicha2000
+#· /apps/web/                 @jantarat32443
+#· /specs/features/           @jantarat32443 @jnmonsicha2000 @jamvess
+#· /prompts/                  @jamvess
+#· /evals/                    @jamvess
+#· /config/learning.yaml      @jamvess @jnmonsicha2000
+#· /specs/system/ai-orchestration.md  @jamvess
+#· /specs/system/learning-model.md    @jamvess
