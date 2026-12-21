@@ -23,6 +23,7 @@ from supabase import Client
 
 from app.auth import AuthContext, get_auth, get_user_db
 from app.db.errors import unavailable
+from app.db.room import RoomRepository, SupabaseRoomRepository, get_room_repository
 from app.domain.bkt import Mode
 from app.domain.exam_prep import BANGKOK, bangkok_today
 from app.domain.planner import PlanFacts, PlannerDecision, PlanTopic
@@ -40,6 +41,15 @@ class PlannerInputs:
     topics: tuple[PlanTopic, ...]
     facts: PlanFacts
     previous_mode: Mode | None
+
+
+@dataclass(frozen=True)
+class LatestDecision:
+    """The newest decision of a prep: the mode the user was told and the topic it chose
+    (`decision.topic_id`, None for `no_topic` · planner-room.md §2.1 items 2-3)."""
+
+    mode: Mode
+    topic_id: UUID | None
 
 
 @dataclass(frozen=True)
@@ -62,6 +72,10 @@ class PlannerRepository(Protocol):
 
     def previous_mode(self, exam_prep_id: UUID) -> Mode | None:
         """Call before `record_decision` of this turn, or it returns this turn's own mode."""
+        ...
+
+    def latest_decision(self, exam_prep_id: UUID) -> LatestDecision | None:
+        """The row `previous_mode` reads, with its topic (planner-room.md §2.1 item 3)."""
         ...
 
     def save_session_stage(
@@ -207,11 +221,16 @@ class SupabasePlannerRepository:
     def previous_mode(self, exam_prep_id: UUID) -> Mode | None:
         """The mode of the latest decision of this prep, across sessions (spec §2.3 item 2).
         Never `tutor_sessions.mode`, which is informational only (§2.4 item 2)."""
+        latest = self.latest_decision(exam_prep_id)
+        return latest.mode if latest else None
 
-        def query() -> Mode | None:
+    def latest_decision(self, exam_prep_id: UUID) -> LatestDecision | None:
+        """The newest row of the prep by `created_at`, then `id` (spec AC-3, AC-4)."""
+
+        def query() -> LatestDecision | None:
             rows = (
                 self._db.table("planner_decisions")
-                .select("mode")
+                .select("mode,decision")
                 .eq("exam_prep_id", str(exam_prep_id))
                 .eq("user_id", str(self._user_id))
                 .order("created_at", desc=True)
@@ -220,7 +239,10 @@ class SupabasePlannerRepository:
                 .execute()
                 .data
             )
-            return rows[0]["mode"] if rows else None
+            if not rows:
+                return None
+            topic = (rows[0].get("decision") or {}).get("topic_id")
+            return LatestDecision(rows[0]["mode"], UUID(str(topic)) if topic else None)
 
         return self._run("planner_decisions select", query)
 
@@ -341,6 +363,23 @@ def get_planner_repository(
         return None
     return SupabasePlannerRepository(
         lambda: get_user_db(auth),
+        tenant_id=auth.tenant_id,
+        user_id=auth.user_id,
+        p_init=get_settings().learning.bkt.p_init,
+    )
+
+
+def get_room_planner_repository(
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
+    room: Annotated[RoomRepository | None, Depends(get_room_repository)],
+) -> PlannerRepository | None:
+    """The planner's rows for the room (planner-room.md §2): with a user and the Supabase room
+    repository, sharing its client; None otherwise, like `get_problem_repository`, so tests that
+    fake only the room keep it as it was."""
+    if auth is None or not isinstance(room, SupabaseRoomRepository):
+        return None
+    return SupabasePlannerRepository(
+        room.client,
         tenant_id=auth.tenant_id,
         user_id=auth.user_id,
         p_init=get_settings().learning.bkt.p_init,

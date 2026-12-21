@@ -25,7 +25,7 @@
 
 1. ก่อน = แถว `topic_progress` ของผู้ใช้กับ `topic_id` ของโจทย์ → `TopicProgress(mastery, attempts_n, d_max)` · ไม่มีแถว → `TopicProgress(bkt.p_init, 0, 0)` · **self-rating ที่ pending** (`self_rated_at` ไม่ null และ `last_seen_at` null หรือเก่ากว่า) → mastery ก่อน = `self_rating.mastery_by_star[self_rating]` แทนค่าในแถว (`attempts_n`, `d_max` จากแถวเหมือนเดิม · 2026-12-01 · `specs/features/planner/self-rating-stars.md` §2.2)
 2. หลัง = `record_attempt(ก่อน, is_correct, difficulty ของโจทย์, independent, cfg)` · `bkt.count_only_independent` = true และไม่ independent → ไม่เปลี่ยน และ**ไม่เขียน**
-3. `level` = `level(หลัง, target_difficulty(ดาวของหัวข้อ, "normal"), skills_covered=True, cfg)` · `skills_covered` เป็น true เสมอเหมือนเดโม่และการ์ดของ #131 (ยังไม่นับ skill coverage · §9)
+3. `level` = `level(หลัง, target_difficulty(ดาวของหัวข้อ, mode ของ session), skills_covered=True, cfg)` (mode ของ session = mode ของแถวล่าสุดใน `planner_decisions` · อ่านไม่ได้ → `normal` · `planner-room.md` §2.5 · เดิม `"normal"` คงที่) · `skills_covered` เป็น true เสมอเหมือนเดโม่และการ์ดของ #131 (ยังไม่นับ skill coverage · §9)
 4. `correct_n` = เดิม + 1 เมื่อนับและถูก
 
 ### 2.3 บันทึก (repository · JWT ของผู้ใช้ · RLS `owner_rows`)

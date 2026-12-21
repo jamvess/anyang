@@ -30,6 +30,7 @@ class PrepRecord:
     title: str
     exam_date: date
     active_scope_version_id: UUID | None
+    daily_minutes: int | None = None  # optional (S08 · planner-room.md §2.1 item 2)
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,7 @@ def _prep(row: dict[str, Any]) -> PrepRecord:
         title=row["title"],
         exam_date=date.fromisoformat(row["exam_date"]),
         active_scope_version_id=_uuid(row["active_scope_version_id"]),
+        daily_minutes=row.get("daily_minutes"),
     )
 
 
@@ -178,7 +180,7 @@ class SupabaseRoomRepository:
             "exam_preps select",
             lambda: _first(
                 self._db.table("exam_preps")
-                .select("id,title,exam_date,active_scope_version_id")
+                .select("id,title,exam_date,active_scope_version_id,daily_minutes")
                 .eq("id", str(prep_id))
                 .limit(1)
                 .execute()

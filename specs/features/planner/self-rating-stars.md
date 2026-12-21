@@ -84,7 +84,7 @@ v(s) = self_rating.mastery_by_star[s]               (สเกล 5 ดาวเ
 3. **pending ที่ `self_rating ≥ planner.self_rating_check_from_stars`:** ไม่สอนเต็มก่อน · ห้องติวให้โจทย์เช็ค `planner.self_rating_check_problems` ข้อที่ระดับเป้า (`d_target`) · `reason_code` ใหม่ `self_rating_check` · ผิด → BKT ลด mastery จากค่าเริ่มของดาวนั้น (§2.2) ดาวลด แล้วหัวข้อกลับเข้าลำดับปกติ · ถูกครบ → ห้องติวเขียน `self_checked_at = now()`
 4. **`self_checked` → ไปท้ายคิว** (§10 ข้อ 2): ไม่ถูกเลือกด้วยข้อ 4 ของ planner.md (ผู้สมัครที่ยังไม่ผ่าน) จนกว่าผู้สมัครอื่นจะผ่านหมด · แล้วถูกเลือกด้วยกฎ "ทุกผู้สมัครผ่านแล้ว" (ข้อ 6 เดิม · `mastery_eff` ต่ำสุด) · prerequisite ที่ `self_checked` ถือว่าผ่าน (กฎ prerequisite ก่อนไม่ดึงกลับมา · ไม่งั้นการไปท้ายคิวไม่มีผล) · ให้ดาวใหม่ล้าง `self_checked_at` (§2.1) จึงกลับเข้าคิวตามปกติ
 5. เมื่อมี attempt ที่นับหลังให้ดาวหรือหลังเช็ค (ไม่ pending และไม่ `self_checked`) planner ใช้ `level`/`mastery_eff` ตามเดิม
-6. **ส่วนที่อยู่ในห้องติว** (ให้โจทย์เช็คกี่ข้อ, เขียน `self_checked_at`) ต่อเข้าห้องพร้อม planner (planner.md §11 · PR ต่อห้องติว) · feature นี้ทำ pure function ของ planner + คอลัมน์ + กฎ `shown`
+6. **ส่วนที่อยู่ในห้องติว** (ให้โจทย์เช็คกี่ข้อ, เขียน `self_checked_at`) ต่อเข้าห้องพร้อม planner (planner.md §11 · PR ต่อห้องติว) · 2026-12-21: `planner-room.md` ส่ง `reason_code = self_rating_check` และให้โจทย์ตามปกติ · การนับข้อเช็คและเขียน `self_checked_at` เลื่อนไปพร้อม stage machine (planner-room §10 ข้อ 7) · feature นี้ทำ pure function ของ planner + คอลัมน์ + กฎ `shown`
 
 ## 3. Inputs and outputs
 

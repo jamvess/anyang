@@ -131,27 +131,8 @@ class TopicFacts:
     status: str  # draft | confirmed | excluded
     origin: str
     signal_r: float = 0.0
-
-
-def choose_topic(
-    topics: Sequence[TopicFacts],
-    mastery: Mapping[UUID, float],
-    levels: Mapping[UUID, str],
-    p_init: float,
-) -> TopicFacts | None:
-    """§2.2 item 3 (TM-01, simple rule): among topics with a star that are not passed, most
-    stars, then lowest mastery (not started = `p_init`), then `order_index`. All passed → the
-    lowest mastery. No topic with a star → None."""
-    eligible = [t for t in topics if t.status != "excluded" and (t.importance or 0) >= 1]
-    if not eligible:
-        return None
-    open_ones = [t for t in eligible if levels.get(t.id, "not_started") != "passed"]
-    if open_ones:
-        return min(
-            open_ones,
-            key=lambda t: (-(t.importance or 0), mastery.get(t.id, p_init), t.order_index),
-        )
-    return min(eligible, key=lambda t: (mastery.get(t.id, p_init), t.order_index))
+    # the topics this one needs first (`topics.prereq_ids` · planner-room.md §2.1 item 1)
+    prereq_ids: tuple[UUID, ...] = ()
 
 
 def importance_text(importance: int) -> str:
@@ -159,10 +140,45 @@ def importance_text(importance: int) -> str:
     return f"ความสำคัญ {importance}/3"
 
 
-def focus_text(topic: TopicFacts, level: str) -> str:
-    """The short reason of the choice for the greeting (§2.2 item 4 · TM-02)."""
+# The planner's reason_code in words for the greeting (planner-room.md §2.4 · TM-02). Given to
+# the model as `focus`, not sent to the user as is; `prerequisite_first` names its topic.
+REASON_TEXTS = {
+    "next_in_order": "หัวข้อถัดไปตามลำดับ",
+    "continue_topic": "ทำต่อจากครั้งก่อนให้จบ",
+    "prerequisite_first": "ต้องใช้ก่อนเรียน {topic}",
+    "triage_focus": "เวลาเหลือน้อย เน้นหัวข้อสำคัญ",
+    "final_review": "ทวนก่อนสอบ",
+    "all_passed": "ผ่านครบแล้ว ทวนหัวข้อที่ยังแม่นน้อยที่สุด",
+    "self_rating_check": "เช็คดาวที่ให้ตัวเอง",
+}
+
+# What a new mode means, said once when it changes (planner-room.md §2.4 · TM-18).
+MODE_TEXTS = {
+    "normal": "เวลาพอแล้ว กลับมาทำตามลำดับครบทุกหัวข้อ",
+    "tight": "เวลาเริ่มน้อย ขอย้ายหัวข้อสำคัญน้อยไปท้าย",
+    "triage": "เวลาเหลือน้อย ทำเฉพาะหัวข้อสำคัญ ข้ามหัวข้อสำคัญน้อยไปก่อน",
+    "final": "ใกล้สอบแล้ว ไม่เปิดหัวข้อใหม่ ทวนหัวข้อสำคัญมาก",
+}
+
+
+def focus_text(
+    topic: TopicFacts,
+    level: str,
+    reason_code: str | None = None,
+    *,
+    reason_topic: str | None = None,
+    new_mode: str | None = None,
+) -> str:
+    """The short reason of the choice for the greeting (room-problems-db.md §2.2 item 4 ·
+    TM-02): name, importance and level, then the planner's reason and, once, a new mode
+    (planner-room.md §2.4). Never the other topics or a plan."""
     # "ความสำคัญ n/3", never "ดาว": the card's stars are mastery now (self-rating-stars.md §7)
-    return f"{topic.name} · {importance_text(topic.importance or 0)} · {LEVEL_NAMES[level]}"
+    parts = [topic.name, importance_text(topic.importance or 0), LEVEL_NAMES[level]]
+    if reason_code is not None:
+        parts.append(REASON_TEXTS[reason_code].format(topic=reason_topic or ""))
+    if new_mode is not None:
+        parts.append(MODE_TEXTS[new_mode])
+    return " · ".join(parts)
 
 
 def text_latex_of(text: str) -> str:

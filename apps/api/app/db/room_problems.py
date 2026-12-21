@@ -8,7 +8,7 @@ Any failure to reach or use the database becomes `DbUnavailableError`.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Protocol
 from uuid import UUID
@@ -61,6 +61,8 @@ class ProgressFacts:
     # spaced-review.md §2.3 item 2: the round k that is booked (0 = none) and its day
     review_step: int = 0
     next_review_at: date | None = None
+    # independent right answers by skill (0001 · planner-room.md §2.1 item 1)
+    skill_coverage: dict[UUID, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,11 @@ class ProblemRepository(Protocol):
         ...
 
     def list_progress(self, prep_id: UUID) -> list[ProgressFacts]: ...
+    def skill_totals(self, prep_id: UUID) -> dict[UUID, int]:
+        """Skills per topic of the prep that are not excluded (as `list_skills`); a topic
+        without one is missing (planner-room.md §2.1 item 1)."""
+        ...
+
     def get_topic_progress(self, topic_id: UUID) -> ProgressFacts | None:
         """The user's row of the topic, or None (topic-progress-db.md §2.2 item 1)."""
         ...
@@ -185,7 +192,8 @@ def _problem(row: dict[str, Any]) -> ProblemRecord:
 _PROGRESS_COLUMNS = (
     "topic_id,mastery,attempts_n,correct_n,level,d_max,"
     "self_rating,self_rated_at,self_checked_at,last_seen_at,"  # 0012 · self-rating-stars.md §2.2
-    "review_step,next_review_at"  # 0001 · spaced-review.md §2.3 item 2
+    "review_step,next_review_at,"  # 0001 · spaced-review.md §2.3 item 2
+    "skill_coverage"  # 0001 · planner-room.md §2.1 item 1
 )
 
 
@@ -211,6 +219,7 @@ def _progress(row: dict[str, Any]) -> ProgressFacts:
         last_seen_at=_time(row.get("last_seen_at")),
         review_step=int(row.get("review_step") or 0),
         next_review_at=_day(row.get("next_review_at")),
+        skill_coverage={UUID(str(k)): int(v) for k, v in (row.get("skill_coverage") or {}).items()},
     )
 
 
@@ -246,7 +255,7 @@ class SupabaseProblemRepository:
             lambda: (
                 self._db()
                 .table("topics")
-                .select("id,name,order_index,importance,status,origin,signal_r")
+                .select("id,name,order_index,importance,status,origin,signal_r,prereq_ids")
                 .eq("exam_prep_id", str(prep_id))
                 .order("order_index")
                 .execute()
@@ -262,9 +271,45 @@ class SupabaseProblemRepository:
                 status=r["status"],
                 origin=r["origin"],
                 signal_r=float(r.get("signal_r") or 0.0),
+                prereq_ids=tuple(UUID(str(p)) for p in r.get("prereq_ids") or ()),
             )
             for r in rows
         ]
+
+    def skill_totals(self, prep_id: UUID) -> dict[UUID, int]:
+        topic_ids = [
+            r["id"]
+            for r in self._run(
+                "skill topics",
+                lambda: (
+                    self._db()
+                    .table("topics")
+                    .select("id")
+                    .eq("exam_prep_id", str(prep_id))
+                    .execute()
+                    .data
+                ),
+            )
+        ]
+        if not topic_ids:
+            return {}
+        rows = self._run(
+            "skill totals",
+            lambda: (
+                self._db()
+                .table("topic_skills")
+                .select("topic_id")
+                .in_("topic_id", topic_ids)
+                .eq("excluded", False)
+                .execute()
+                .data
+            ),
+        )
+        totals: dict[UUID, int] = {}
+        for r in rows:
+            topic_id = UUID(r["topic_id"])
+            totals[topic_id] = totals.get(topic_id, 0) + 1
+        return totals
 
     def list_progress(self, prep_id: UUID) -> list[ProgressFacts]:
         rows = self._run(

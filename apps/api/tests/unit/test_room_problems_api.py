@@ -94,6 +94,11 @@ class FakeProblemRepo:
     def list_skills(self, topic_id: uuid.UUID) -> list[SkillFacts]:
         return list(self.skills.get(topic_id, []))
 
+    # Added for the planner in the room (planner-room.md §2.1 · Jam ok 2026-12-21); no assertion
+    # changed.
+    def skill_totals(self, prep_id: uuid.UUID) -> dict[uuid.UUID, int]:
+        return {topic_id: len(skills) for topic_id, skills in self.skills.items() if skills}
+
     def source_chunks(self, topic_id: uuid.UUID, limit: int) -> list[str]:
         self.chunk_limits.append(limit)
         return self.chunks.get(topic_id, [])[:limit]

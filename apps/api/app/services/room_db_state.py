@@ -24,6 +24,7 @@ from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
 from app.auth import AuthContext
 from app.db.errors import DbUnavailableError
+from app.db.planner import PlannerRepository
 from app.db.room import RoomRepository, SessionRecord
 from app.db.room_problems import (
     ProblemRecord,
@@ -33,7 +34,7 @@ from app.db.room_problems import (
 )
 from app.domain.bkt import record_attempt
 from app.domain.checker import CheckResult
-from app.domain.exam_prep import bangkok_today
+from app.domain.exam_prep import bangkok_today, days_left
 from app.domain.room import text_latex_of
 from app.domain.spacing import (
     NO_ROUND,
@@ -98,11 +99,13 @@ class DbRoomState:
         open_problem: ProblemRecord | None = None,
         student_text: str | None = None,
         now: datetime | None = None,
+        planner: PlannerRepository | None = None,
     ) -> None:
         """``student_text`` is the message the student typed in this request: saved as `user`
         whatever it starts with, so typing `(ยืนยันคำตอบ)` does not hide it (self-review).
         ``now`` is the request's clock (`get_now`): review rounds count days from its date in
-        Bangkok (spaced-review.md §2.2)."""
+        Bangkok (spaced-review.md §2.2). ``planner`` gives the session's mode and records the
+        choice of the next problem (planner-room.md §2.3, §2.5)."""
         self._gateway = gateway
         self._repo = repo
         self._problems = problems
@@ -111,6 +114,7 @@ class DbRoomState:
         self._local = local
         self._student_text = student_text
         self._now = now
+        self._planner = planner
         # The pending problem once read; the router may already have it.
         self._pending: PendingProblem | None = None
         self._loaded = False
@@ -235,10 +239,12 @@ class DbRoomState:
         failed = object()  # a read that failed: no write from a wrong start (§2.3 item 2)
         # Reads at once: they run before the tutor speaks (self-review PR #135). The prep is for
         # its exam date (spaced-review.md §2.2): without it the rounds stay as they are (§2.3 3).
-        row, topics, prep = await asyncio.gather(
+        # The level is in the session's mode (planner-room.md §2.5).
+        row, topics, prep, mode = await asyncio.gather(
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
             self._db("topics", lambda: self._problems.list_topics(prep_id), None),
             self._db("prep", lambda: self._repo.get_prep(prep_id), None),
+            room_problems.session_mode(self._planner, prep_id),
         )
         if row is failed or topics is None:
             return
@@ -254,7 +260,7 @@ class DbRoomState:
         review = pending.purpose == "review"
         if failed_review(was=was, review=review, is_correct=is_correct, cfg=cfg.spacing):
             after = replace(after, mastery=reset_mastery(after.mastery, cfg))
-        level = room_problems.topic_level(after, stars, cfg)
+        level = room_problems.topic_level(after, stars, cfg, mode)
         current = ReviewSchedule(facts.review_step, facts.next_review_at) if facts else NO_ROUND
         rounds = after_attempt(  # spaced-review.md §2.2 · no exam date: no new round (§2.3 3)
             was=was,
@@ -355,12 +361,20 @@ class DbRoomState:
         again as the open problem of its topic (self-review)."""
         if not await self._is_pending(key, answered) or not await self._end(answered):
             return None
+        prep_id = self._session.exam_prep_id
+        prep = await self._db("prep", lambda: self._repo.get_prep(prep_id), None)
+        if prep is None:  # no exam date for the planner (planner-room.md §2.6 item 4)
+            self._set_pending(None)
+            return None
+        days = days_left(prep.exam_date, today=bangkok_today(self._now or datetime.now(UTC)))
         found = await room_problems.next_problem(
             self._gateway,
             self._problems,
+            self._planner,
             self._auth,
-            self._session.exam_prep_id,
+            prep,
             self._session.id,
+            days,
             self.call_context,
         )
         if found is None:

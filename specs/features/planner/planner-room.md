@@ -24,7 +24,7 @@
 1. **หัวข้อ** = `usable_topics` เดิม (ไม่ `excluded` · ถ้ายังไม่มีหัวข้อไหนมีความสำคัญ ≥ 1 → ไม่เรียก planner ห้องเปิดแบบเดิม · room-problems-db §2.2 ข้อ 3) ต่อหัวข้อ:
    - `id`, `name`, `order_index`, `stars` = `topics.importance` (null → 0)
    - `prereq_ids` = `topics.prereq_ids` (null → ว่าง) · `TopicFacts` เพิ่ม field นี้
-   - `skills_total` = จำนวนแถว `topic_skills` ของหัวข้อ (อ่านทั้ง prep ใน query เดียว ไม่ใช่ query ต่อหัวข้อ)
+   - `skills_total` = จำนวนแถว `topic_skills` ของหัวข้อที่ไม่ `excluded` (เหมือน `list_skills` ที่ให้โจทย์) · อ่านทั้ง prep ครั้งเดียว (หัวข้อของ prep แล้ว skill ของหัวข้อเหล่านั้น) ไม่ใช่ query ต่อหัวข้อ
    - `skills_covered` = จำนวน skill ใน `topic_progress.skill_coverage` ที่ค่า ≥ `done.min_independent_correct_per_skill` (ไม่มีแถว → 0 · ตอนนี้ยังไม่มีใครเขียน `skill_coverage` จึงเป็น 0 ทุกหัวข้อ · §10 ข้อ 4)
    - `level`, `mastery_eff` = ค่าเดียวกับการ์ด (`_card`: `stored_progress` · `topic_level` · `mastery_eff`) คำนวณด้วย **mode ก่อนหน้า** (`previous_mode`, null → `normal`) เพราะระดับเป้าขึ้นกับ mode (planner.md §11 ข้อ 1)
    - `self_rating_pending` = `self_rating` ถ้า `is_pending(self_rated_at, last_seen_at)` · ไม่งั้น null · `self_checked` = `self_checked_at` ไม่ null และ `≥ last_seen_at` (self-rating-stars §2.6 ข้อ 1)
@@ -83,7 +83,7 @@
 1. อ่านแถวล่าสุดไม่ได้ → `previous_mode = null`, `current_topic_id = null` (ไม่บอก mode เปลี่ยน)
 2. อ่าน `topic_skills` ไม่ได้ → `skills_total = 0` ทุกหัวข้อ (planner นับเป็น 1 skill อยู่แล้ว)
 3. บันทึก `planner_decisions` ไม่ได้ → log แล้วเปิดห้องต่อ
-4. อ่านหัวข้อหรือ `topic_progress` ไม่ได้ → เหมือนเดิม (เปิดห้องไม่มีความคืบหน้า / ไม่มีโจทย์ถัดไป)
+4. อ่านหัวข้อหรือ `topic_progress` ไม่ได้ → เหมือนเดิม (เปิดห้องไม่มีความคืบหน้า / ไม่มีโจทย์ถัดไป) · โจทย์ถัดไปอ่าน prep ไม่ได้ (ไม่มี `exam_date` ให้นับ `days_left`) → ไม่มีโจทย์ถัดไปเหมือนกัน
 
 ## 3. Inputs and outputs
 

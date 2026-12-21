@@ -129,7 +129,7 @@
 - ทบทวนตามรอบ (TM-17 · S6 · ai-orchestration §2.5.3 ข้อ 1 และ §2.5.5) · Park และ prerequisite ที่ถูก push จาก Park (TM-19 · S6 · §2.5.3 ข้อ 3–4)
 - เลือกโจทย์ (skill, difficulty, ข้อสอบเก่า · §2.5.4) · stage machine (TM-03, TM-04 · S5 ข้อถัดไป)
 - แผนวันนี้ (`plan_today` · §2.5.6) · user override ("อยากทำ…", "ข้ามเรื่องนี้" · ต้องมี intent router)
-- การต่อเข้าห้องติว (§10 ข้อ 2) และตาราง `planner_decisions` (Junior)
+- การต่อเข้าห้องติว (§10 ข้อ 2) และตาราง `planner_decisions` (Junior) · ต่อแล้วใน `specs/features/planner/planner-room.md` (2026-12-21) · ห้องติวเลือกหัวข้อนอก session ด้วย `plan()` และใน session ด้วย `plan_in_mode()` (mode คงที่ทั้ง session)
 - คำนวณ `minutes_per_problem` ของผู้ใช้จาก `attempts` (รับเป็น input · ห้องติวคำนวณตอนต่อ)
 
 ## 10. Open questions

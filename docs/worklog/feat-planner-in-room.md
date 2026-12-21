@@ -13,7 +13,7 @@
 - [x] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
 - [x] 3. 🤖 `/spec-to-tests`
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 `/implement-feature` จน test เขียว
+- [x] 5. 🤖 `/implement-feature` จน test เขียว
 - [ ] 6. 🤖 `/code-review` → 🙋 `/work-done`
 
 ## Definition of done
@@ -31,7 +31,7 @@
 
 ## Next step
 
-ขั้น 5: `/implement-feature` จน `test_planner_room.py`, `test_room_focus.py` เขียว
+ขั้น 6: `/code-review` บน PR #202 แล้ว `/work-done`
 
 ## Waiting on
 
@@ -39,4 +39,7 @@
 
 ## Notes for next time
 
-- ไม่มี
+- implement 21 ธ.ค.: 2 รอบ red → green (domain: `focus_text`, `plan_in_mode` · room: input จาก DB, `choose`, mode ของ session, `latest_decision`, `skill_totals`, `get_room_planner_repository`)
+- fake `FakeProblemRepo` ของ `test_room_problems_api.py` ได้ `skill_totals` (helper · ไม่แตะ assert · Jam ok) เพราะทุก fake ของห้องสืบจากตัวนี้
+- spec ที่ชัดขึ้นตอน implement: `skills_total` ไม่นับ skill ที่ `excluded` (เหมือน `list_skills`) · โจทย์ถัดไปอ่าน prep ไม่ได้ → ไม่มีโจทย์ถัดไป (planner-room §2.1, §2.6 ข้อ 4)
+- integration test ใหม่รันในเครื่องไม่ได้ (ไม่มี Docker) · ดูผลจาก CI
