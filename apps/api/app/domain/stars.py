@@ -6,7 +6,6 @@ exams and which topic each exam question was mapped to (A6, A7). Every number co
 the caller turns DB rows into inputs and writes the result to ``topics`` (spec §2, §9).
 """
 
-import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -15,7 +14,6 @@ from app.settings import StarsConfig
 
 REASON_EXCLUDED = "ตัดออกตามที่แจ้ง"
 REASON_NOT_SEEN = "ไม่พบในข้อสอบเก่า"
-REASON_ONLY_ZERO_WEIGHT = "พบเฉพาะในข้อสอบที่ไม่ได้ใช้คิดดาว"
 REASON_NO_PAST_EXAM = "ไม่มีข้อสอบเก่า จึงประเมินจากจำนวนหน้าในชีท"
 
 THREE_STARS = 3
@@ -40,14 +38,6 @@ class TopicIn:
 
 
 @dataclass(frozen=True)
-class ExamIn:
-    """A past exam (a material) and its ``relevance_weight``."""
-
-    material_id: str
-    weight: float
-
-
-@dataclass(frozen=True)
 class TopicImportance:
     topic_id: str
     importance: int
@@ -57,16 +47,17 @@ class TopicImportance:
 
 def compute_importance(
     topics: Sequence[TopicIn],
-    exams: Sequence[ExamIn],
+    exams: Sequence[str],
     appearances: set[tuple[str, str]],
     cfg: StarsConfig,
 ) -> list[TopicImportance]:
     """Stars and signal_r of every topic, in input order.
 
-    ``appearances`` holds (topic_id, material_id) when the exam has at least one question
-    mapped to the topic. Exams of weight 0 do not count as past exams (spec §2 step 1).
+    ``exams`` are the material ids of the past exams; every exam counts the same (spec §2
+    step 1, §10 item 12). ``appearances`` holds (topic_id, material_id) when the exam has at
+    least one question mapped to the topic.
     """
-    if not any(e.weight > 0 for e in exams):
+    if not exams:
         # cfg.no_past_exam_method has one allowed value, page_terciles (checked at config load).
         return _from_page_terciles(topics)
     return _from_past_exams(topics, exams, appearances, cfg)
@@ -113,31 +104,28 @@ def _from_page_terciles(topics: Sequence[TopicIn]) -> list[TopicImportance]:
 
 def _from_past_exams(
     topics: Sequence[TopicIn],
-    exams: Sequence[ExamIn],
+    exams: Sequence[str],
     appearances: set[tuple[str, str]],
     cfg: StarsConfig,
 ) -> list[TopicImportance]:
-    """Spec §2 step 2: the first rule that matches gives the stars. Exams of weight 0 count
-    nowhere (r, n_in, n_total) except for the reason of rule 6."""
-    counted_exams = [e for e in exams if e.weight > 0]
-    zero_weight_ids = [e.material_id for e in exams if e.weight <= 0]
-    # fsum is exactly rounded, so signal_r and a star at the threshold are the same on every
-    # run and every instance (spec §1: reproducible).
-    total_weight = math.fsum(e.weight for e in counted_exams)
+    """Spec §2 step 2: the first rule that matches gives the stars.
+    r = exams the topic is seen in ÷ all past exams (a ratio of two integers, so the same on
+    every run: spec §1 reproducible)."""
+    n_total = len(exams)
 
     # Rules 1-4, which do not depend on other topics.
     signal: dict[str, float] = {}
     decided: dict[str, tuple[int, str | None]] = {}
     for topic in topics:
-        counted_in = [e for e in counted_exams if (topic.id, e.material_id) in appearances]
-        r = math.fsum(e.weight for e in counted_in) / total_weight
+        n_in = sum(1 for m in exams if (topic.id, m) in appearances)
+        r = n_in / n_total
         signal[topic.id] = r
         if fixed := _fixed(topic):
             decided[topic.id] = fixed
         elif r >= cfg.three_star_min_r:
-            decided[topic.id] = (THREE_STARS, _seen_reason(len(counted_in), len(counted_exams)))
+            decided[topic.id] = (THREE_STARS, _seen_reason(n_in, n_total))
         elif r > 0:
-            decided[topic.id] = (TWO_STARS, _seen_reason(len(counted_in), len(counted_exams)))
+            decided[topic.id] = (TWO_STARS, _seen_reason(n_in, n_total))
 
     # Rule 5: a final ★★★ (computed or user-set) lifts its direct prerequisites; the first
     # such topic in input order names the reason. An excluded topic already has 0 (rule 1).
@@ -153,9 +141,6 @@ def _from_past_exams(
             stars, reason = decided[topic.id]
         elif parent := first_parent.get(topic.id):
             stars, reason = cfg.prerequisite_of_three_star_gets, f'เป็นพื้นฐานของ "{parent.name}"'
-        elif any((topic.id, m) in appearances for m in zero_weight_ids):
-            # Rule 6: only in exams of weight 0; the user saw those exams, so not "not found".
-            stars, reason = ONE_STAR, REASON_ONLY_ZERO_WEIGHT
         else:
             stars, reason = ONE_STAR, REASON_NOT_SEEN
         results.append(TopicImportance(topic.id, stars, signal[topic.id], reason))

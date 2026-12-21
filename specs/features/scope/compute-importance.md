@@ -6,7 +6,7 @@
 | Requirements | SM-03, SM-09 |
 | Owner | Jam |
 | Reviewer | Junior |
-| Status | implemented 8 พ.ย. 2569 (PR #113 · `app/domain/stars.py` · `tests/unit/test_stars.py`) · approved 31 ต.ค. 2569 (Jam · ปรับตามผล P3) · ใช้เป็นตัวอย่างของ PoC P8-lite |
+| Status | implemented 8 พ.ย. 2569 (PR #113 · `app/domain/stars.py` · `tests/unit/test_stars.py`) · approved 31 ต.ค. 2569 (Jam · ปรับตามผล P3) · ใช้เป็นตัวอย่างของ PoC P8-lite · **แก้ 8 ธ.ค. 2569: ข้อสอบเก่าทุกชุดนับเท่ากัน ไม่มีน้ำหนักตามอาจารย์แล้ว (Jam · §10 ข้อ 12)** |
 | Related system spec | ai-orchestration.md §2.3.4–2.3.5, learning-model.md §2, `config/learning.yaml` → `stars` · สูตรที่ P3 ใช้จริง: `poc/P3/stars.py` (★★★ ตรง label 10/12 · `specs/poc/reports/P3.md`) |
 
 ## 1. Context
@@ -19,11 +19,10 @@
 
 **ขั้นที่ 1 · `signal_r` ของทุกหัวข้อ**
 
-- น้ำหนักของข้อสอบชุด e คือ `w_e` = `materials.relevance_weight` (ค่าเริ่มต้น `stars.weight_same_instructor` หรือ `stars.weight_other_instructor` ถ้า note บอกว่าคนละอาจารย์ · ค่ามาจากขั้น 2 ของ flow 2.3)
+- ข้อสอบเก่าทุกชุดนับเท่ากัน ไม่ถ่วงน้ำหนักตามอาจารย์หรือ note (§10 ข้อ 12)
 - หัวข้อ t "ออก" ในชุด e ถ้ามีข้อสอบอย่างน้อย 1 ข้อในชุดนั้นที่ map เข้า t
-- `r_t = Σ w_e × [t ออกใน e] ÷ Σ w_e`
-- ข้อสอบที่น้ำหนัก 0 ไม่นับเป็นข้อสอบเก่าในทุกขั้น (ทั้ง r, `{n_in}` และ `{n_total}`)
-- ถ้าไม่มีข้อสอบเก่า หรือ `Σ w_e = 0` (ทุกชุดน้ำหนัก 0) → ถือว่า**ไม่มีข้อสอบเก่า** (ไปขั้นที่ 3) และ `signal_r = p_t` = `page_count_t ÷ Σ page_count` ของทุกหัวข้อ (สัดส่วนจำนวนหน้า · learning-model §5: "ถ้าไม่มีข้อสอบเก่าใช้สัดส่วนจำนวนหน้าแทน r_t") · ถ้า `Σ page_count = 0` → `signal_r = 0` ทุกหัวข้อ
+- `r_t = n_in ÷ n_total` · `n_in` = จำนวนชุดที่หัวข้อ t ออก · `n_total` = จำนวนชุดข้อสอบเก่าทั้งหมด
+- ถ้าไม่มีข้อสอบเก่า → ไปขั้นที่ 3 และ `signal_r = p_t` = `page_count_t ÷ Σ page_count` ของทุกหัวข้อ (สัดส่วนจำนวนหน้า · learning-model §5: "ถ้าไม่มีข้อสอบเก่าใช้สัดส่วนจำนวนหน้าแทน r_t") · ถ้า `Σ page_count = 0` → `signal_r = 0` ทุกหัวข้อ
 - คำนวณ `signal_r` ให้**ทุกหัวข้อ** รวมหัวข้อที่ตัดออกและหัวข้อที่ผู้ใช้แก้ดาวเอง (ความพร้อม % ใช้ค่านี้ · หัวข้อ 0 ดาวถูกกรองทิ้งที่ readiness ด้วย `readiness.exclude_zero_star`)
 
 **ขั้นที่ 2 · ดาว เมื่อมีข้อสอบเก่า** (ตรวจตามลำดับ ข้อแรกที่ตรงคือคำตอบ)
@@ -33,9 +32,9 @@
 3. `r_t ≥ stars.three_star_min_r` → ★★★ · เหตุผล `ออกในข้อสอบเก่า {n_in} จาก {n_total} ชุด`
 4. `0 < r_t < stars.three_star_min_r` → ★★ · เหตุผลแบบเดียวกับข้อ 3 (แม้จะเป็นพื้นฐานของหัวข้อ ★★★ ด้วยก็ใช้เหตุผลนี้)
 5. `r_t = 0` และ t เป็น prerequisite **โดยตรง** ของหัวข้อที่ได้ ★★★ (ดูนิยามด้านล่าง) → ดาว `stars.prerequisite_of_three_star_gets` · เหตุผล `เป็นพื้นฐานของ "{ชื่อหัวข้อ ★★★}"` · ถ้ามีหลายหัวข้อ ใช้หัวข้อแรกตามลำดับใน input (`order_index`)
-6. ไม่เข้าข้อไหนเลย → ★ · เหตุผล `ไม่พบในข้อสอบเก่า` · ถ้าหัวข้อออกเฉพาะในข้อสอบน้ำหนัก 0 ใช้เหตุผล `พบเฉพาะในข้อสอบที่ไม่ได้ใช้คิดดาว` (ผู้ใช้เห็นข้อสอบที่ upload จึงต้องไม่บอกว่าไม่พบ)
+6. ไม่เข้าข้อไหนเลย → ★ · เหตุผล `ไม่พบในข้อสอบเก่า`
 
-`{n_in}` = จำนวนชุดน้ำหนัก > 0 ที่หัวข้อออก (นับชุด ไม่ถ่วงน้ำหนัก) · `{n_total}` = จำนวนชุดที่น้ำหนัก > 0 · จึง `n_in ≤ n_total` เสมอ
+`{n_in}` และ `{n_total}` เป็นค่าเดียวกับในขั้นที่ 1 · จึง `n_in ≤ n_total` เสมอ
 
 **หัวข้อ ★★★ ที่ทำให้ prerequisite ได้ ★★** คือหัวข้อที่ไม่ได้ตัดออก และดาว**สุดท้าย**เป็น 3 ทั้งจากการคำนวณ (ข้อ 3) และจากผู้ใช้แก้เอง (ข้อ 2 · `current_importance = 3`) · นับแค่ prerequisite โดยตรงชั้นเดียว ไม่ต่อเป็นทอด (config: `direct prerequisites only`)
 
@@ -51,28 +50,28 @@
 
 **ผลลัพธ์** เก็บลง `topics.importance`, `topics.signal_r`, `topics.importance_reason` (ผู้เรียกเป็นคนเขียน DB · ฟังก์ชันนี้ไม่เขียน)
 
-**ผู้เรียก** (ไม่อยู่ใน feature นี้ · §9): ingestion job ขั้น 5d และหลัง**ทุก** scope edit ที่ apply แล้ว (`set_importance`, `exclude`, `include`, `reorder`, `add_topic` เปลี่ยนผลได้ทั้งหมด · เช่น AC-13, AC-9 และ n ของ tercile) · ผู้เรียกแปลงข้อมูลจาก DB เป็น input: `excluded` = `topics.status = 'excluded'` · `page_count` = จำนวนหน้าที่ไม่ซ้ำในช่วงหน้า `sources` ที่ A6 คืนให้หัวข้อนั้น (ai-orchestration §2.3.4 · **ไม่ใช่** `topic_chunks` ซึ่งเลือก chunk ด้วย vector similarity และสร้างในขั้นเดียวกัน) · ที่เก็บ `sources` ยังไม่มีใน schema (§11) · `exams` = `materials` ชนิดข้อสอบเก่ากับ `relevance_weight` · `appearances` = `past_exam_questions.topic_id`
+**ผู้เรียก** (ไม่อยู่ใน feature นี้ · §9): ingestion job ขั้น 5d และหลัง**ทุก** scope edit ที่ apply แล้ว (`set_importance`, `exclude`, `include`, `reorder`, `add_topic` เปลี่ยนผลได้ทั้งหมด · เช่น AC-13, AC-9 และ n ของ tercile) · ผู้เรียกแปลงข้อมูลจาก DB เป็น input: `excluded` = `topics.status = 'excluded'` · `page_count` = จำนวนหน้าที่ไม่ซ้ำในช่วงหน้า `sources` ที่ A6 คืนให้หัวข้อนั้น (ai-orchestration §2.3.4 · **ไม่ใช่** `topic_chunks` ซึ่งเลือก chunk ด้วย vector similarity และสร้างในขั้นเดียวกัน) · ที่เก็บ `sources` ยังไม่มีใน schema (§11) · `exams` = id ของ `materials` ชนิดข้อสอบเก่า · `appearances` = `past_exam_questions.topic_id`
 
 ## 3. Inputs and outputs
 
 | | Type | ตัวอย่าง |
 |---|---|---|
 | Input | `topics: list[TopicIn]` (id, name, prereq_ids, excluded, importance_source, current_importance, current_reason, page_count) · เรียงตาม `order_index` | `[TopicIn(id="t1", name="ลิมิต", prereq_ids=[], excluded=False, importance_source="computed", current_importance=None, current_reason=None, page_count=6)]` |
-| Input | `exams: list[ExamIn]` (material_id, weight) | `[ExamIn("m1", 1.0), ExamIn("m2", 0.5)]` |
+| Input | `exams: list[str]` (material id ของข้อสอบเก่า) | `["m1", "m2"]` |
 | Input | `appearances: set[tuple[topic_id, material_id]]` | `{("t1", "m1"), ("t2", "m2")}` |
 | Input | `cfg: StarsConfig` | จาก `config/learning.yaml` |
 | Output | `list[TopicImportance]` (topic_id, importance 0–3, signal_r: float, reason) · ลำดับเดียวกับ input | `[TopicImportance("t1", 3, 0.667, "ออกในข้อสอบเก่า 1 จาก 2 ชุด")]` |
 
 ## 4. Acceptance criteria
 
-ค่าใน config ปัจจุบัน: `weight_same_instructor = 1.0`, `weight_other_instructor = 0.5`, `three_star_min_r = 0.6`, `prerequisite_of_three_star_gets = 2`, `no_past_exam_method = page_terciles` · test อ่านค่าจาก config fixture ไม่ใส่ตัวเลขเอง ยกเว้นน้ำหนักข้อสอบใน fixture ของ input
+ค่าใน config ปัจจุบัน: `three_star_min_r = 0.6`, `prerequisite_of_three_star_gets = 2`, `no_past_exam_method = page_terciles` · test อ่านค่าจาก config fixture ไม่ใส่ตัวเลขเอง
 
 **มีข้อสอบเก่า**
 
-- **AC-1 (SM-03)** Given ข้อสอบ 2 ชุดน้ำหนัก `weight_same_instructor` When หัวข้อออกทั้ง 2 ชุด Then r = 1.0 · ★★★ · เหตุผล `ออกในข้อสอบเก่า 2 จาก 2 ชุด`
+- **AC-1 (SM-03)** Given ข้อสอบ 2 ชุด When หัวข้อออกทั้ง 2 ชุด Then r = 1.0 · ★★★ · เหตุผล `ออกในข้อสอบเก่า 2 จาก 2 ชุด`
 - **AC-2 (SM-03)** Given เหมือน AC-1 When หัวข้อออก 1 ชุด Then r = 0.5 · ★★ · `ออกในข้อสอบเก่า 1 จาก 2 ชุด`
-- **AC-3 (SM-03)** Given ชุดน้ำหนัก `weight_same_instructor` + ชุดน้ำหนัก `weight_other_instructor` When หัวข้อออกเฉพาะชุดแรก Then r = 1.0 ÷ 1.5 ≈ 0.667 · ★★★
-- **AC-4 (SM-03)** Given เหมือน AC-3 When หัวข้อออกเฉพาะชุดที่สอง Then r ≈ 0.333 · ★★
+- **AC-3 (SM-03)** Given ข้อสอบ 3 ชุด When หัวข้อออก 2 ชุด Then r = 2 ÷ 3 ≈ 0.667 · ★★★ · `ออกในข้อสอบเก่า 2 จาก 3 ชุด`
+- **AC-4 (SM-03)** Given เหมือน AC-3 When หัวข้อออก 1 ชุด Then r ≈ 0.333 · ★★ · `ออกในข้อสอบเก่า 1 จาก 3 ชุด`
 - **AC-5 (SM-03)** Given หัวข้อ A ★★★ และ B เป็น prerequisite โดยตรงของ A When B ไม่เคยออก Then B ได้ `prerequisite_of_three_star_gets` ดาว · เหตุผล `เป็นพื้นฐานของ "A"`
 - **AC-6 (SM-03)** Given C เป็น prerequisite ของ B และ B เป็น prerequisite ของ A ★★★ When B และ C ไม่เคยออก Then B ได้ ★★ และ C ได้ ★ (ไม่นับต่อเป็นทอด)
 - **AC-7 (SM-03)** Given หัวข้อไม่เคยออกและไม่เป็นพื้นฐานของหัวข้อ ★★★ Then ★ · `ไม่พบในข้อสอบเก่า` · r = 0
@@ -89,10 +88,9 @@
 
 **ค่าขอบและ config**
 
-- **AC-boundary (SM-03)** Given ข้อสอบ 2 ชุดน้ำหนักเท่ากัน หัวข้อออก 1 ชุด (r = 0.5) When `three_star_min_r` ใน config fixture เป็น 0.5 + ε → ★★ · = 0.5 → ★★★ · 0.5 − ε → ★★★ (ε = 0.001 · ใช้ r = 0.5 เพราะเป็นค่าที่ float แทนได้ตรง)
+- **AC-boundary (SM-03)** Given ข้อสอบ 2 ชุด หัวข้อออก 1 ชุด (r = 0.5) When `three_star_min_r` ใน config fixture เป็น 0.5 + ε → ★★ · = 0.5 → ★★★ · 0.5 − ε → ★★★ (ε = 0.001 · ใช้ r = 0.5 เพราะเป็นค่าที่ float แทนได้ตรง)
 - **AC-config (SM-03)** When เปลี่ยน `prerequisite_of_three_star_gets` ใน config fixture เป็น 1 Then หัวข้อใน AC-5 ได้ ★ โดยไม่ต้องแก้โค้ด
-- **AC-zero-weight (SM-03)** Given ข้อสอบ 2 ชุดน้ำหนัก 0 ทั้งคู่ Then ใช้กฎไม่มีข้อสอบเก่า (AC-14) · `signal_r` = สัดส่วนจำนวนหน้า · ไม่ error หารด้วยศูนย์
-- **AC-weight-zero-one (SM-03)** Given ชุด m1 น้ำหนัก 1.0 และชุด m2 น้ำหนัก 0 When หัวข้อ X ออกเฉพาะ m2 และหัวข้อ Y ออกทั้ง m1 และ m2 Then X: r = 0 · ★ · `พบเฉพาะในข้อสอบที่ไม่ได้ใช้คิดดาว` · Y: r = 1.0 · ★★★ · `ออกในข้อสอบเก่า 1 จาก 1 ชุด` (ไม่ใช่ "2 จาก 1")
+- **AC-no-weight-config (SM-03)** Given `config/learning.yaml` ที่ `stars` ยังมี `weight_same_instructor` หรือ `weight_other_instructor` When โหลด config Then validation error ที่บอกชื่อ field (ค่าที่ไม่ใช้แล้วต้องไม่ค้างใน config โดยไม่มีใครรู้ · `StarsConfig` ไม่รับ field ที่ไม่รู้จัก)
 
 **ไม่มีข้อสอบเก่า**
 
@@ -116,7 +114,7 @@
 | Table | Column | ใช้เป็น |
 |---|---|---|
 | `topics` | `importance smallint (0–3)`, `signal_r numeric`, `importance_reason text`, `importance_source ('computed','user')`, `prereq_ids uuid[]`, `order_index`, `status ('draft','confirmed','excluded')` | output และ input |
-| `materials` | `relevance_weight numeric default 1.0` | น้ำหนักข้อสอบ |
+| `materials` | `id`, `kind = 'past_exam'` | exams (ไม่มีน้ำหนัก · คอลัมน์ `relevance_weight` ถูกลบใน migration `0019` · `ingestion.md` §5) |
 | `past_exam_questions` | `topic_id` | appearances |
 | `topic_sources` (`page_from`, `page_to` ต่อไฟล์) | ช่วงหน้าที่ A6 คืน | จำนวนหน้าของหัวข้อ (ผู้เรียกนับ) · migration `0003` (PR #67) |
 
@@ -146,12 +144,11 @@
 | `test_SM09_user_source_without_stars_is_computed` | AC-13b |
 | `test_SM03_three_star_boundary` (parametrize −ε, =, +ε) | AC-boundary |
 | `test_SM03_prerequisite_stars_from_config` | AC-config |
-| `test_SM03_zero_total_weight_means_no_past_exam` | AC-zero-weight |
-| `test_SM03_zero_weight_exam_is_not_counted` | AC-weight-zero-one |
 | `test_SM03_no_past_exam_page_terciles` (parametrize) | AC-14, AC-15, AC-16, AC-16b |
 | `test_SM03_no_past_exam_skips_excluded` | AC-17 |
 | `test_SM03_no_past_exam_ignores_prerequisites` | AC-18 |
 | `test_SM03_unknown_no_past_exam_method_fails_at_config_load` (ใน `tests/unit/test_settings.py`) | AC-19 |
+| `test_SM03_exam_weight_keys_fail_at_config_load` (ใน `tests/unit/test_settings.py`) | AC-no-weight-config |
 | `test_SM03_output_keeps_input_order` | AC-order |
 
 AC-pure ตรวจจากการที่ test ทั้งหมดรันได้ใน job `api` ของ CI ซึ่งไม่มี Supabase
@@ -181,9 +178,13 @@ AC-pure ตรวจจากการที่ test ทั้งหมดรั
 
 **เจอตอน implement (8 พ.ย. · PR #113 · Jam ok)** · ไม่เปลี่ยน behavior ใน §2 แค่เขียนกรณีที่ §2 ไม่ได้พูดถึง
 
-9. **`appearances` ที่ `material_id` ไม่อยู่ใน `exams`** ไม่นับเป็นข้อสอบเก่าและไม่นับเป็นชุดน้ำหนัก 0 (ไม่ทำให้ได้เหตุผล `พบเฉพาะในข้อสอบที่ไม่ได้ใช้คิดดาว`) · ผู้เรียกสร้าง input ทั้งสองจาก `materials` ชุดเดียวกันจึงไม่ควรเกิด
+9. **`appearances` ที่ `material_id` ไม่อยู่ใน `exams`** ไม่นับเป็นข้อสอบเก่า · ผู้เรียกสร้าง input ทั้งสองจาก `materials` ชุดเดียวกันจึงไม่ควรเกิด
 10. **ผู้ใช้แก้ดาวเองแต่ `current_reason` เป็น `null`** → เหตุผลคง `null` ตามเดิม (§2 ขั้นที่ 2 ข้อ 2 "คงค่าเดิม") · `TopicImportance.reason` จึงเป็น `str | None`
 11. **โหมดไม่มีข้อสอบเก่า หัวข้อที่ผู้ใช้แก้ดาวเองนับอันดับด้วย** (§2 ขั้นที่ 3 ข้อ 2–3) ไม่มี AC จึงเพิ่ม `test_SM03_no_past_exam_keeps_user_stars_and_counts_their_rank` · `signal_r` ของ AC-17 หารด้วยหน้าของทุกหัวข้อรวมที่ตัดออก (§2 ขั้นที่ 1)
+
+**ตัดน้ำหนักข้อสอบ (8 ธ.ค. 2569 · Jam ตัดสิน)**
+
+12. **ข้อสอบเก่าทุกชุดนับเท่ากัน:** เลิกใช้ `w_e` (เดิม 1.0 ถ้าอาจารย์คนเดิม และ 0.5 ถ้าคนละคน) · `r_t = n_in ÷ n_total` · ค่าเดิม 0.5 เป็นค่า [C] ที่ P3 วัดไม่ได้ เพราะข้อสอบทั้ง 2 ชุดมาจากอาจารย์ชุดเดียวกัน (`specs/poc/reports/P3.md`) · กรณีน้ำหนัก 0 (AC-zero-weight, AC-weight-zero-one และเหตุผล `พบเฉพาะในข้อสอบที่ไม่ได้ใช้คิดดาว`) จึงหายไปด้วย · เกณฑ์ 0.6 ยังใช้ได้ เพราะเมื่อมีข้อสอบ 2–3 ชุด r เป็น 0.33, 0.5, 0.67 หรือ 1.0 และช่วง 0.51–0.66 ยังให้ดาวเหมือนกันทุกกรณี (learning-model §2) · note ของผู้เรียนยังมีผลต่อดาวผ่านการตัดหัวข้อออก (`excluded_by_note`) จึงยังตรง SM-03
 
 ## 11. Spec changes needed
 
@@ -193,5 +194,6 @@ AC-pure ตรวจจากการที่ test ทั้งหมดรั
 | `specs/system/learning-model.md` §2 | บรรทัด "ไม่มีข้อสอบเก่าเลย … open question" เป็นตัดสินแล้ว พร้อมกฎหน้าเท่ากัน | เสร็จแล้ว (PR #89 · 2026-10-31) |
 | `apps/api/app/settings.py` → `StarsConfig.no_past_exam_method` | `str` → `Literal["page_terciles"]` (AC-19) · เพิ่มขอบเขตของค่าอื่นใน `StarsConfig` จาก self-review | เสร็จแล้ว (PR #113 · 2026-11-08) |
 | ~~schema: ที่เก็บช่วงหน้าของหัวข้อ~~ | ตาราง `topic_sources` ใน migration `0003` (PR #67 · 2026-11-01) | เสร็จแล้ว |
+| ตัดน้ำหนักข้อสอบ (§10 ข้อ 12) | `config/learning.yaml` ลบ `stars.weight_*` · `learning-model.md` §2 สูตรและตาราง · `ingestion.md` (classify, AC-13, AC-21) · `ai-orchestration.md` (A1, §2.3.5) · `data-model.md` และ migration `0019` ลบ `materials.relevance_weight` · `materials-db.md` · `scope-edit-chat.md` ข้อ 8 · prompt `classify_material/v2` ไม่มี `other_instructor` | Jam · PR นี้ (8 ธ.ค. 2569) |
 
 ข้อ 10.4 เพิ่มรายละเอียดที่ ai-orchestration §2.3.5 ไม่ได้พูดถึง (ไม่ขัดกัน)

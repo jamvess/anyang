@@ -62,12 +62,11 @@ QuestionNo = Annotated[str, AfterValidator(_q_no)]
 
 
 class ClassifyMaterialResult(BaseModel):
-    """The model's guess of a file's kind. It gives `other_instructor`, not a weight: code takes
-    the weight of a past exam from config (stars.weight_*) · CLAUDE.md rules 1 and 5."""
+    """The model's guess of a file's kind (classify_material/v2: no exam weight, every past
+    exam counts the same · compute-importance.md §10 item 12)."""
 
     kind: Literal["sheet", "slides", "past_exam", "notes", "other"]
     confidence: float = Field(ge=0, le=1)
-    other_instructor: bool = False
     reason: str = ""
 
 

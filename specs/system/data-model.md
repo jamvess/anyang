@@ -149,7 +149,6 @@ erDiagram
     text content_type
     timestamptz uploaded_at
     text kind "sheet | slides | past_exam | notes | other"
-    numeric relevance_weight
     text status
   }
   material_pages {

@@ -21,7 +21,6 @@ from supabase import Client
 from app.auth import AuthContext, get_auth, get_user_db
 from app.db.errors import unavailable
 from app.domain.scope_edit import EditPlan, EditSkill, EditTopic
-from app.domain.stars import ExamIn
 
 # apply_scope_edit (0017) refuses a write planned from an old state with this code
 CONFLICT_CODE = "PT409"
@@ -45,7 +44,7 @@ class EditFacts:
     topics: list[EditTopic]
     skills: list[EditSkill]
     page_counts: dict[UUID, int]
-    exams: list[ExamIn]
+    exams: list[str]
     appearances: set[tuple[str, str]]
 
 
@@ -226,18 +225,18 @@ class SupabaseScopeEditRepository:
             )
         return {topic_id: len(found) for topic_id, found in pages.items()}
 
-    def _exams(self, prep_id: UUID) -> list[ExamIn]:
+    def _exams(self, prep_id: UUID) -> list[str]:
         rows = (
             self._db()
             .table("materials")
-            .select("id,relevance_weight")
+            .select("id")
             .eq("exam_prep_id", str(prep_id))
             .eq("kind", "past_exam")
             .eq("status", "ready")
             .execute()
             .data
         )
-        return [ExamIn(str(m["id"]), float(m["relevance_weight"])) for m in rows]
+        return [str(m["id"]) for m in rows]
 
     def edit_facts(self, prep_id: UUID) -> EditFacts | None:
         def query() -> EditFacts | None:

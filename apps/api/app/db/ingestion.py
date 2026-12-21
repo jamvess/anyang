@@ -48,7 +48,6 @@ class MaterialRow:
     kind: str | None
     kind_confirmed: bool
     user_note: str | None
-    relevance_weight: float
     status: str
     error: str | None
     created_at: datetime
@@ -66,7 +65,6 @@ def _material(row: dict[str, Any]) -> MaterialRow:
         kind=row.get("kind"),
         kind_confirmed=bool(row.get("kind_confirmed")),
         user_note=row.get("user_note"),
-        relevance_weight=float(row["relevance_weight"]),
         status=row["status"],
         error=row.get("error"),
         created_at=_time(row.get("created_at")),
@@ -186,7 +184,6 @@ class InMemoryIngestionStore:
         user_note: str | None = None,
         status: str = "confirmed",
         kind_confirmed: bool = True,
-        relevance_weight: float = 1.0,
         content_type: str | None = None,
     ) -> UUID:
         material_id = uuid.uuid4()
@@ -201,7 +198,6 @@ class InMemoryIngestionStore:
                 "kind_confidence": None,
                 "kind_confirmed": kind_confirmed,
                 "user_note": user_note,
-                "relevance_weight": relevance_weight,
                 "status": status,
                 "error": None,
                 "content_type": content_type,

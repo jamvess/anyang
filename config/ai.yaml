@@ -27,7 +27,7 @@ purposes:
   # Kept: map_questions 58%, vision_extract_pages 47%, and the rest under 35%.
   # v1.25 · Junior (2026-11-19): 300 cut a scanned exam (midterm-2559-1.pdf, bad OCR text layer:
   # tokens_out 284 of 300, more thinking) → "ลองใหม่ได้". Normal files use ~70. [C] 1000 for headroom.
-  classify_material:      {tier: small,  temperature: 0.0, max_tokens: 1000, timeout_s: 20, prompt: v1, thinking: low}
+  classify_material:      {tier: small,  temperature: 0.0, max_tokens: 1000, timeout_s: 20, prompt: v2, thinking: low}
   vision_extract:         {tier: vision, temperature: 0.0, max_tokens: 4000, timeout_s: 60, prompt: v1, thinking: low}
   vision_extract_pages:   {tier: vision, temperature: 0.0, max_tokens: 16000, timeout_s: 180, prompt: v1, thinking: low}  # PoC P3: whole scanned file in one call
   split_past_exam:        {tier: small,  temperature: 0.0, max_tokens: 16000, timeout_s: 120, prompt: v1, thinking: low}
