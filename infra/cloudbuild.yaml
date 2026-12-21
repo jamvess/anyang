@@ -23,7 +23,7 @@ steps:
       # Runtime identity: only Vertex AI User + read of its own secrets (not the default compute SA, which is Editor).
       - --service-account=api-runtime@$PROJECT_ID.iam.gserviceaccount.com
       - --min-instances=0
-      - --max-instances=2         # cap spend on trial credit
+      - --max-instances=1         # one instance: the OCR preview is in memory until the demo of 11 Dec (storage-image-store.md §2.5)
       - --concurrency=40          # SSE holds connections open; tune with the P6 measurement
       - --timeout=600
       # Non-secret env (auth, Supabase URL + anon key, live AI on Vertex, CORS). A file, so "," "^" "$" in

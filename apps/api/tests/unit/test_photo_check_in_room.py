@@ -669,6 +669,11 @@ def test_SA06_another_tenant_cannot_use_or_replace_a_preview(client, room):
     )
     current: dict[str, AuthContext] = {}
     app.dependency_overrides[get_auth] = lambda: current["auth"]
+    # No room DB: the memory room this test is about. With a DB a token's photo uses
+    # DbRoomState (storage-image-store.md §2.4 · Junior 2026-12-08), covered by its AC-9.
+    from app.db.room import get_room_repository
+
+    app.dependency_overrides[get_room_repository] = lambda: None
     try:
         url = f"/sessions/{SESSION_ID}"
         current["auth"] = AuthContext(tenant_id=tenant_a, user_id=UUID(int=1), token="a")
@@ -682,6 +687,7 @@ def test_SA06_another_tenant_cannot_use_or_replace_a_preview(client, room):
         a_confirms = confirm(client, RIGHT)
     finally:
         app.dependency_overrides.pop(get_auth, None)
+        app.dependency_overrides.pop(get_room_repository, None)
 
     assert b_confirms_a.status_code == 409
     assert error_code(b_confirms_a) == "no_pending_ocr"

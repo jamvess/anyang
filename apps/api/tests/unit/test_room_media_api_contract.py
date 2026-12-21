@@ -32,7 +32,9 @@ ERROR_REF = "#/components/schemas/ErrorResponse"
 
 # api.md v1.7: documented errors of each endpoint (401/503 auth errors come from get_auth).
 DOCUMENTED_ERRORS = [
-    ("/sessions/{id}/uploads", ["404", "422"]),
+    # 409 session_already_ended from api.md v1.29 (storage-image-store.md §2.1 · Junior
+    # 2026-12-08)
+    ("/sessions/{id}/uploads", ["404", "409", "422"]),
     ("/sessions/{id}/transcribe", ["404", "422", "503"]),
     # 429 rate_limited from specs/features/ai/gateway-guards.md AC-11 (Jam allowed this edit
     # of a reviewed test, 2026-11-01)

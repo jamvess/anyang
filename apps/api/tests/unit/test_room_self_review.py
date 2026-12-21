@@ -85,14 +85,14 @@ def test_TM13_a_room_request_that_never_reads_the_db_needs_no_supabase_settings(
     signed_in_without_supabase,
 ):
     """CI run 43152239753: the client was built when the dependency resolved, so an image
-    message (old path, no DB) and a body failing validation got 500."""
+    message and a body failing validation got 500. A token's image message now reads the DB
+    (storage-image-store.md §2.4 · Junior 2026-12-08): no Supabase is 503, never 500."""
     session_id = uuid.uuid4()
     image = {"image_path": f"t/sessions/{session_id}/x.jpg"}
 
-    assert (
-        signed_in_without_supabase.post(f"/sessions/{session_id}/messages", json=image).status_code
-        == 200
-    )
+    response = signed_in_without_supabase.post(f"/sessions/{session_id}/messages", json=image)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "db_unavailable"
     assert (
         signed_in_without_supabase.post(f"/sessions/{session_id}/messages", json={}).status_code
         == 422

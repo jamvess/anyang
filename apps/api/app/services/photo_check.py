@@ -20,6 +20,7 @@ from pydantic import BaseModel
 
 from app.ai.call_context import AICallContext
 from app.ai.gateway import AIProviderError, AISchemaError, Gateway, Image
+from app.auth import AuthContext, get_auth
 from app.domain.checker import CheckResult, working_missing, working_steps
 from app.domain.hint_ladder import Directive, attempt_outcome, decide_directive, unfinished
 from app.models.room import (
@@ -38,6 +39,7 @@ from app.services.checker import (
     solution_steps_text,
 )
 from app.services.dev_uploads import LocalImageStore, get_local_mode, get_local_upload_dir
+from app.services.material_storage import MaterialStorage, get_material_storage
 from app.services.room_state import (
     STUDENT,
     TUTOR,
@@ -46,6 +48,7 @@ from app.services.room_state import (
     PendingProblem,
     RoomState,
 )
+from app.services.storage_image_store import SupabaseImageStore
 from app.services.tutor_turn import DEGRADE_TEXT, INTERNAL_ERROR, call_scope, tutor_events
 from app.settings import get_settings
 
@@ -85,14 +88,25 @@ class ImageStore(Protocol):
         ...
 
 
+def get_user_storage(
+    auth: Annotated[AuthContext | None, Depends(get_auth)],
+    storage: Annotated[MaterialStorage | None, Depends(get_material_storage)],
+) -> MaterialStorage | None:
+    """Storage only for a signed-in user: without a token the photo stubs stay (§2.3)."""
+    return None if auth is None else storage
+
+
 def get_image_store(
     local: Annotated[bool, Depends(get_local_mode)],
     upload_dir: Annotated[Path, Depends(get_local_upload_dir)],
+    storage: Annotated[MaterialStorage | None, Depends(get_user_storage)],
 ) -> ImageStore | None:
-    """FastAPI dependency. None means no Storage yet (spec §2.4): photo messages and
-    ocr/confirm keep their stubs until Junior wires Supabase Storage and the real /uploads.
-    On a local machine the photos come from the local upload folder (demo-room.md §2 A)."""
-    return LocalImageStore(upload_dir) if local else None
+    """FastAPI dependency (storage-image-store.md §2.3). On a local machine the photos come from
+    the local upload folder (demo-room.md §2 A); elsewhere a user's photos come from Supabase
+    Storage with their JWT; without a user it is None and the stubs stay."""
+    if local:
+        return LocalImageStore(upload_dir)
+    return None if storage is None else SupabaseImageStore(storage)
 
 
 def _tutor(text: str) -> Event:

@@ -159,7 +159,7 @@
 
 ## 9. Out of scope
 
-- `/uploads` จริง, bucket, storage policy และ `ImageStore` ตัวที่อ่าน Supabase Storage (Junior · api.md v1.7 รอตัดสินข้อ 2)
+- ~~`/uploads` จริง, bucket, storage policy และ `ImageStore` ตัวที่อ่าน Supabase Storage (Junior · api.md v1.7 รอตัดสินข้อ 2)~~ · ย้ายไป `specs/features/check/storage-image-store.md` (2026-12-08) · bucket และ policy มีแล้วใน `0008`
 - บันทึก `messages`, `problems`, `attempts`, `checker_disagreements` และ mastery (Junior · ยังไม่มี session จริงใน DB · `tutor-reply-stream.md` §10 ข้อ 1)
 - intent router, `normalize_math` (คำตอบที่พิมพ์ · UC-04 A2), dispute (AM-12), answer-leak check (AM-13), stage machine และโจทย์ถัดไป (AM-08)
 - `extract_answer/v2` (P1 §4 · term 2)

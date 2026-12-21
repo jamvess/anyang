@@ -27,6 +27,8 @@ Invoke-Gcloud builds submit $Root `
     --config="$Root\infra\cloudbuild-image.yaml" `
     --substitutions="_IMAGE=$Image"
 
+# One instance until the OCR preview leaves process memory (storage-image-store.md §2.5,
+# temporary for the demo of 11 Dec); keep it equal to infra/cloudbuild.yaml.
 Write-Host "Deploying $Service"
 Invoke-Gcloud run deploy $Service `
     --project=$Project `
@@ -35,7 +37,7 @@ Invoke-Gcloud run deploy $Service `
     --allow-unauthenticated `
     --service-account="api-runtime@$Project.iam.gserviceaccount.com" `
     --min-instances=0 `
-    --max-instances=2 `
+    --max-instances=1 `
     --concurrency=40 `
     --timeout=600 `
     --env-vars-file="$Root\infra\env\api-staging.yaml" `
