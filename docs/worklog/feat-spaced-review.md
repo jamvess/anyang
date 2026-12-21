@@ -28,6 +28,7 @@
 - 2026-12-21 · spec approved (Jam · §10 ข้อ 1–5 ตามข้อเสนอ): ทวนผิด → `developing` ทับครั้งเดียว ไม่ลด mastery · `reset_on_wrong = false` → นัดรอบเดิมซ้ำ (AC-19) · ไม่นัดตรงวันสอบ · โจทย์ทวน = `purpose = review` · Final mode ไม่แตะรอบ
 - 2026-12-21 · แบ่ง 2 PR: PR นี้ = สูตร + บันทึกรอบ · PR ถัดไป = planner และห้องติวใช้รอบที่ตั้งไว้ (PR เล็ก review ง่าย · ตั้งรอบไว้ก่อนโดยยังไม่มีใครอ่านไม่ทำให้อะไรพัง)
 - 2026-12-21 · หลัง code review (medium): §10 ข้อ 1 เปลี่ยนเป็น ทวนผิด → `mastery = min(ค่าหลัง BKT, unproven_cap)` (0.725 · เพดานเดิมของ learning-model §4 ไม่มีค่าใหม่ใน config) ระดับตามสูตร · เหตุผล: progress card และ planner คำนวณระดับจาก mastery ใหม่ การเขียน `developing` ทับจึงไม่มีผล และอาจยก `weak` ขึ้น · Jam อนุมัติแก้ test AC-10, AC-11 และเพิ่ม AC-20 (ไม่ยกระดับ), AC-21 (`reset_on_wrong = false` + หลุด passed → ไม่มีรอบ), AC-22 (ไม่มี prep ก็ยังล้างรอบ)
+- 2026-12-21 · code review high: หัวข้อที่ passed แต่ไม่มีรอบ (passed ก่อน deploy · อ่าน prep ไม่ได้ตอนเพิ่งผ่าน) จะไม่ได้รอบอีก · Jam: บันทึกเป็นข้อจำกัดใน spec §9 ไม่แก้โค้ด (ยังไม่มีผู้ใช้จริง · Final mode ยังทวน ★★★ ให้)
 
 ## Next step
 

@@ -133,6 +133,7 @@
 - progress card หรือหน้าเว็บแสดงรอบทวน
 - Final mode ทวน ★★★ ทั้งหมด (มีแล้วใน `planner.md` §2 ข้อ 3)
 - Park (TM-19) และ skill coverage
+- **ข้อจำกัดที่รู้แล้ว (Jam 2026-12-21 · code review high):** รอบ 1 นัดเฉพาะ attempt ที่หัวข้อเพิ่งผ่าน (§2.2 ข้อ 1) หัวข้อที่ `passed` อยู่แล้วแต่ `review_step = 0`, `next_review_at = null` จึงไม่ได้รอบอีก เกิดกับ (ก) แถวที่ passed ก่อน feature นี้ deploy (ไม่มี backfill · ตอนนี้มีแค่ข้อมูลทดสอบบน staging) และ (ข) หัวข้อที่เพิ่งผ่านใน request ที่อ่าน prep ไม่ได้ (§2.3 ข้อ 3) · ไม่แก้เพราะ `(0, null)` แยกไม่ได้จาก "ทวนครบแล้ว รอบถัดไปเกิน limit" (AC-9) · หัวข้อเหล่านี้ยังได้ทวนใน Final mode (★★★) · ถ้าต้องแก้ทีหลัง: AC-9 เก็บ `review_step = k` ล่าสุดไว้กับ `next_review_at = null` เพื่อแยกสองกรณี แล้วนัดรอบ 1 ให้ `(0, null)` ที่ passed
 
 ## 10. Open questions
 
