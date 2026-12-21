@@ -1,5 +1,5 @@
 """Answers checked in the room with a token, through a database RoomState
-(specs/features/tutor/room-answers-db.md · AC-1 to AC-13).
+(specs/features/tutor/room-answers-db.md · AC-1 to AC-13, AC-15).
 
 No network. The room repository is the fake of #123 (sessions, messages); the problem repository
 is the fake of #131 extended here with attempts, `ended_at` and `working_steps` (a subclass, so
@@ -470,3 +470,24 @@ def test_TM10_after_the_last_problem_the_tutor_still_sees_the_check(room: Room):
 
     [reply] = room.requests("tutor_reply")
     assert "ติวเตอร์: (ผลตรวจ) verdict correct" in reply.prompt
+
+
+# --- added 2026-12-21 (follow-up of #198 · spec §2.1 item 1) ---------------------------------
+
+
+def test_TM06_a_typed_message_answers_503_when_the_open_problem_cannot_be_read(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+):
+    # AC-15 · a DB failure is not "no open problem": no tutor_reply, nothing saved
+    def down(session_id):
+        raise DbUnavailableError("select problems")
+
+    monkeypatch.setattr(room.problems, "session_problem", down)
+
+    response = send(room.client, room.session_id, "x^2-49 = (x-7)(x+7)")
+
+    assert response.status_code == 503
+    assert response.json() == room_api.DB_DOWN
+    assert room.repo.messages[room.session_id] == []
+    assert room.fake.requests == []
+    assert room.problems.attempts == []
