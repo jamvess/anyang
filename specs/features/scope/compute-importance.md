@@ -194,6 +194,6 @@ AC-pure ตรวจจากการที่ test ทั้งหมดรั
 | `specs/system/learning-model.md` §2 | บรรทัด "ไม่มีข้อสอบเก่าเลย … open question" เป็นตัดสินแล้ว พร้อมกฎหน้าเท่ากัน | เสร็จแล้ว (PR #89 · 2026-10-31) |
 | `apps/api/app/settings.py` → `StarsConfig.no_past_exam_method` | `str` → `Literal["page_terciles"]` (AC-19) · เพิ่มขอบเขตของค่าอื่นใน `StarsConfig` จาก self-review | เสร็จแล้ว (PR #113 · 2026-11-08) |
 | ~~schema: ที่เก็บช่วงหน้าของหัวข้อ~~ | ตาราง `topic_sources` ใน migration `0003` (PR #67 · 2026-11-01) | เสร็จแล้ว |
-| ตัดน้ำหนักข้อสอบ (§10 ข้อ 12) | `config/learning.yaml` ลบ `stars.weight_*` · `learning-model.md` §2 สูตรและตาราง · `ingestion.md` (classify, AC-13, AC-21) · `ai-orchestration.md` (A1, §2.3.5) · `data-model.md` และ migration `0019` ลบ `materials.relevance_weight` · `materials-db.md` · `scope-edit-chat.md` ข้อ 8 · prompt `classify_material/v2` ไม่มี `other_instructor` | Jam · PR นี้ (8 ธ.ค. 2569) |
+| ตัดน้ำหนักข้อสอบ (§10 ข้อ 12) | `config/learning.yaml` ลบ `stars.weight_*` · `learning-model.md` §2 สูตรและตาราง · `ingestion.md` (classify, AC-13, AC-21) · `ai-orchestration.md` (A1, §2.3.5) · `data-model.md` และ migration `0019` ลบ `materials.relevance_weight` · `materials-db.md` · `scope-edit-chat.md` ข้อ 8 · prompt `classify_material/v2` ไม่มี `other_instructor` | Jam · PR #199 (8 ธ.ค. 2569) |
 
 ข้อ 10.4 เพิ่มรายละเอียดที่ ai-orchestration §2.3.5 ไม่ได้พูดถึง (ไม่ขัดกัน)

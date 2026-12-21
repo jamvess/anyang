@@ -3,14 +3,14 @@
 | | |
 |---|---|
 | Owner | Jam |
-| Branch | `feat/stars-no-weight` |
+| Branch | `feat/stars-no-weight` · PR #199 (draft) |
 | Checklist item | ไม่มีใน `sprint-checklists.md` · `compute-importance.md` §10 ข้อ 12 (Jam 8 ธ.ค. 2569 · SM-03) |
 | Status | in progress · 2026-12-21 |
 
 ## Plan
 
 - [x] 1. 🤖 commit งานที่ทำไว้ใน worktree (8 ธ.ค.) → merge `origin/main` → ruff + unit test อีกรอบ
-- [ ] 2. 🤖 worklog นี้ → push → draft PR → ใส่เลข PR ใน `compute-importance.md` (ตารางท้ายไฟล์ "PR นี้")
+- [x] 2. 🤖 worklog นี้ → push → draft PR → ใส่เลข PR ใน `compute-importance.md` (ตารางท้ายไฟล์ "PR นี้")
 - [ ] 3. 🤖 หมายเหตุใน `poc/P3/README.md`: โค้ด P3 ใช้สูตรมีน้ำหนัก รันซ้ำต้อง checkout commit ก่อน PR นี้
 - [x] 4. 🙋 Jam ยืนยันการแก้ไฟล์ร่วม `config/ai.yaml`, `config/learning.yaml`, `specs/system/ai-orchestration.md` (21 ธ.ค. · ok)
 - [ ] 5. 🤖 `/code-review` แล้วแก้สิ่งที่เจอ
@@ -33,7 +33,7 @@
 
 ## Next step
 
-push branch `feat/stars-no-weight` แล้วเปิด draft PR (ไม่ใส่ @ ชื่อเพื่อน) · ใส่เลข PR ใน `specs/features/scope/compute-importance.md` แถว "ตัดน้ำหนักข้อสอบ (§10 ข้อ 12)"
+เพิ่มหมายเหตุใน `poc/P3/README.md`: โค้ด P3 ใช้สูตรมีน้ำหนัก (`weight_same_instructor`) ถ้าจะรันซ้ำให้ checkout commit ก่อน #199
 
 ## Waiting on
 
