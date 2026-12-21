@@ -6,7 +6,7 @@
 | Requirements | TM-17 (หัวข้อที่ผ่านแล้วต้องกลับมาทวนตามรอบ · ครึ่งหลัง: หยิบหัวข้อที่ถึงรอบและให้โจทย์ทวน) · TM-01 (ระบบเลือกหัวข้อเอง) · TM-02 (เหตุผลสั้นๆ) |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูย้อนหลัง (เพิ่มเมธอดใน `app/db/room_problems.py` ของ Junior · §11) |
-| Status | approved 2026-12-21 (Jam · §10 ข้อ 1–6 ตามข้อเสนอ: ข้อ 1 (ก)) |
+| Status | approved 2026-12-21 (Jam · §10 ข้อ 1–6 ตามข้อเสนอ: ข้อ 1 (ก)) · implemented 2026-12-21 |
 | Related system spec | ai-orchestration.md §2.5.3 ข้อ 1, §2.5.5 · learning-model.md §3 · `specs/features/planner/spaced-review.md` (ครึ่งแรก: ตั้งรอบ · §9 บอกว่าครึ่งนี้เป็น PR ถัดไป) · `planner.md` §2.1, §2.3, §2.3a, §2.4 · `planner-room.md` §2.1–2.4 · `tutor/room-problems-db.md` §2.3 (สร้างโจทย์) · `config/learning.yaml` `spacing.review_slots_at_session_start` |
 
 ## 1. Context
@@ -149,6 +149,8 @@ fake `PlannerProblemRepo` และ `FakeProblemRepo` ต้องมี `review
 6. **"ตอนต้น session":** ข้อเสนอ: ทวนได้ตลอด session ตราบที่ slot ยังเหลือ (หัวข้อที่ถึงรอบรู้ตั้งแต่เปิดห้อง จึงมาก่อนอยู่แล้ว · กรณีเดียวที่มาทีหลังคือข้ามเที่ยงคืนกลาง session) · ทางเลือก: ทวนเฉพาะก่อนโจทย์แรกที่ไม่ใช่ review ของ session
 
 ## 11. Spec changes needed
+
+ทำแล้วใน PR นี้ (planner.md, planner-room.md, spaced-review.md, room-problems-db.md) · implement พบเพิ่ม: `_json` ของ `app/db/planner.py` (ของ Junior) ต้องแปลง `date` เป็น ISO text ไม่งั้น insert `planner_decisions` พังเมื่อ `inputs` มี `next_review_at` / `today` (แก้แล้ว · test `test_TM17_planner_inputs_keep_days_as_iso_text`) · `test_planner_repository.py` (ของ Junior) facts มี 2 key ใหม่ (Jam ok 2026-12-21)
 
 | ไฟล์ | เปลี่ยน | ใคร |
 |---|---|---|

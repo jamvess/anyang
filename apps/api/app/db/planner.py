@@ -13,7 +13,7 @@ Order in the room (spec §2.3 item 3, §9): `previous_mode` → `plan()` → `re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, time
+from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Protocol
 from uuid import UUID
 
@@ -109,9 +109,12 @@ class PlannerRepository(Protocol):
 
 
 def _json(value: Any) -> Any:
-    """UUIDs as strings and tuples as lists, everything else as it is (floats are not rounded)."""
+    """UUIDs as strings, days as ISO text (`next_review_at`, `today` · review-due.md §2.3 item
+    5) and tuples as lists, everything else as it is (floats are not rounded)."""
     if isinstance(value, UUID):
         return str(value)
+    if isinstance(value, date):
+        return value.isoformat()
     if isinstance(value, dict):
         return {key: _json(item) for key, item in value.items()}
     if isinstance(value, list | tuple):

@@ -271,14 +271,16 @@ def test_TM17_the_review_the_room_made_sets_the_next_round(room: Room, planner):
     in_session_review(room)
     answer_right(room)  # LIMIT's review; the next problem is FACTOR's review (AC-12)
     assert new_reviews(room.problems)[0]["topic_id"] == FACTOR.id
+    # With its working: a bare "4" is asked for working and not counted (Jam ok 2026-12-21).
+    working = [r"\lim_{x \to 2} \frac{(x-2)(x+2)}{x-2}", r"= \lim_{x \to 2} (x+2)", "= 4"]
     room.script(
-        typed_answer=[typed(["4"])],
+        typed_answer=[typed(working)],
         check_answer=[classify("correct")],
         explain_check=["เก่งมาก"],
         generate_problem=[generated()],
     )
 
-    room.say("4")
+    room.say("lim (x-2)(x+2)/(x-2) = lim (x+2) = 4")
 
     row = room.problems.rows[FACTOR.id]
     assert row["review_step"] == 2

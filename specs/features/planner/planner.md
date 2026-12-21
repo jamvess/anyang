@@ -21,8 +21,8 @@
 
 `plan(topics, facts, previous_mode, cfg) -> PlannerDecision`
 
-- `topics: Sequence[PlanTopic]` · ต่อหัวข้อ: `id`, `name`, `order_index` (ลำดับที่ผู้ใช้ยืนยัน · A6 เรียงตาม prerequisite แล้ว · SM-02), `stars` (0–3 · 0 = ตัดออก), `prereq_ids`, `skills_total` (จำนวนแถว `topic_skills` ของหัวข้อ), `skills_covered` (skill ที่มี independent correct ≥ `done.min_independent_correct_per_skill`), `level` (`not_started` · `weak` · `developing` · `passed`), `mastery_eff`
-- `facts: PlanFacts` · `days_left` (วันที่เหลือก่อนสอบ · 0 = สอบวันนี้), `daily_minutes` (`exam_preps.daily_minutes` · null ได้), `minutes_per_problem` (ค่าเฉลี่ยของผู้ใช้จาก `attempts` · null ได้), `current_topic_id` (หัวข้อที่ session ก่อนทำค้างไว้ · null ได้)
+- `topics: Sequence[PlanTopic]` · ต่อหัวข้อ: `id`, `name`, `order_index` (ลำดับที่ผู้ใช้ยืนยัน · A6 เรียงตาม prerequisite แล้ว · SM-02), `stars` (0–3 · 0 = ตัดออก), `prereq_ids`, `skills_total` (จำนวนแถว `topic_skills` ของหัวข้อ), `skills_covered` (skill ที่มี independent correct ≥ `done.min_independent_correct_per_skill`), `level` (`not_started` · `weak` · `developing` · `passed`), `mastery_eff` · `next_review_at` (`topic_progress.next_review_at` · null ได้ · `review-due.md` §2.1)
+- `facts: PlanFacts` · `days_left` (วันที่เหลือก่อนสอบ · 0 = สอบวันนี้), `daily_minutes` (`exam_preps.daily_minutes` · null ได้), `minutes_per_problem` (ค่าเฉลี่ยของผู้ใช้จาก `attempts` · null ได้), `current_topic_id` (หัวข้อที่ session ก่อนทำค้างไว้ · null ได้) · `today` (วันนี้ตาม Bangkok · null = ไม่มีหัวข้อถึงรอบ) และ `review_problems_used` (โจทย์ review ที่ session ให้แล้ว · ค่าเริ่ม 0) (`review-due.md` §2.1)
 - `previous_mode: Mode | None` · mode ที่บอกผู้ใช้ไปครั้งก่อน (null = ยังไม่เคย)
 
 ### 2.2 ขั้นที่ 1 · mode (TM-18 · learning-model §6)
@@ -40,6 +40,8 @@
 
 ### 2.3 ขั้นที่ 2 · หัวข้อถัดไป (TM-01, SM-02 · ai-orchestration §2.5.3 ข้อ 2 และ 5)
 
+0. **ถึงรอบทบทวน (TM-17 · ai-orchestration §2.5.3 ข้อ 1 · 2026-12-21):** ก่อนทุกข้อด้านล่าง หัวข้อ `passed` ที่ `next_review_at ≤ today` ได้ก่อน (`reason_code = review_due`) ตราบที่ `review_problems_used < spacing.review_slots_at_session_start` · triage ทวนเฉพาะ ★★★ · final ไม่มี · กฎเต็มใน `specs/features/planner/review-due.md` §2.2
+
 1. **ผู้สมัคร** = หัวข้อที่ `stars ≥ 1` · แล้วกรองตาม mode:
    - `normal`: ทุกหัวข้อ
    - `tight`: ทุกหัวข้อ แต่ ★ ไปท้าย (เรียงใหม่: ★★ และ ★★★ ตาม `order_index` ก่อน แล้ว ★ ตาม `order_index`)
@@ -50,7 +52,7 @@
 3. **final:** หัวข้อ ★★★ ที่ `mastery_eff` ต่ำสุด (เท่ากัน → `order_index`) · `reason_code = final_review` · ไม่ข้ามหัวข้อที่ผ่านแล้ว (Final ทวนทุก ★★★)
 4. **mode อื่น:** ผู้สมัครตัวแรกตามลำดับของข้อ 1 ที่ `level ≠ passed` · `reason_code` = `triage_focus` ถ้า mode เป็น `triage` · นอกนั้น `next_in_order`
 5. **prerequisite ก่อน (SM-02):** หัวข้อที่ได้จากข้อ 4 มี prerequisite (`prereq_ids`) ที่ `stars ≥ 1` และยังไม่ผ่าน → เลือก prerequisite ตัวที่ `order_index` น้อยสุดแทน (ไล่ซ้ำจนเจอหัวข้อที่ prerequisite ผ่านหมดหรือไม่มี) · `reason_code = prerequisite_first` · `reason_topic_id` = หัวข้อที่ได้จากข้อ 4 · ใช้กับทุก mode ยกเว้น `final` และข้อ 2 (หัวข้อค้าง)
-6. **ทุกผู้สมัครผ่านแล้ว** (mode อื่นที่ไม่ใช่ final): **ผู้สมัคร**ที่ `mastery_eff` ต่ำสุด (เท่ากัน → `order_index`) · `reason_code = all_passed` (เหมือนกฎของ demo · spaced review มาแทนใน S6) · เลือกจากผู้สมัครเท่านั้น ไม่ใช่ทุกหัวข้อ จึงไม่ได้หัวข้อที่ mode ตัด (§10 ข้อ 5)
+6. **ทุกผู้สมัครผ่านแล้ว** (mode อื่นที่ไม่ใช่ final): **ผู้สมัคร**ที่ `mastery_eff` ต่ำสุด (เท่ากัน → `order_index`) · `reason_code = all_passed` (เหมือนกฎของ demo · หัวข้อที่ถึงรอบได้ทวนด้วยข้อ 0 · `review-due.md`) · เลือกจากผู้สมัครเท่านั้น ไม่ใช่ทุกหัวข้อ จึงไม่ได้หัวข้อที่ mode ตัด (§10 ข้อ 5)
 7. **ไม่มีหัวข้อที่ `stars ≥ 1` เลย** → `topic_id = null` · `reason_code = no_topic` (ห้องติวเปิดแบบไม่มีโจทย์เหมือนเดิม)
 
 ### 2.3a self-rating (TM-01 · v2026-12-01 · `specs/features/planner/self-rating-stars.md` §2.6)
@@ -65,7 +67,7 @@
 
 ### 2.4 Output
 
-`PlannerDecision`: `mode`, `mode_changed`, `need_minutes`, `available_minutes`, `ratio` (null เมื่อ `available = 0`), `topic_id`, `reason_code` (`continue_topic` · `next_in_order` · `prerequisite_first` · `triage_focus` · `final_review` · `all_passed` · `no_topic` · `self_rating_check` (§2.3a · 2026-12-01)), `reason_topic_id` (หัวข้อที่ทำให้ต้องเรียน prerequisite · null ถ้าไม่ใช่ `prerequisite_first`)
+`PlannerDecision`: `mode`, `mode_changed`, `need_minutes`, `available_minutes`, `ratio` (null เมื่อ `available = 0`), `topic_id`, `reason_code` (`continue_topic` · `next_in_order` · `prerequisite_first` · `triage_focus` · `final_review` · `all_passed` · `no_topic` · `self_rating_check` (§2.3a · 2026-12-01) · `review_due` (§2.3 ข้อ 0 · 2026-12-21)), `reason_topic_id` (หัวข้อที่ทำให้ต้องเรียน prerequisite · null ถ้าไม่ใช่ `prerequisite_first`)
 
 - **เหตุผลที่ผู้ใช้เห็น (TM-02):** planner คืนแค่ `reason_code` + หัวข้อ · ห้องติวแปลงเป็น `focus` ของ `open_session` แล้ว LLM พูดเป็นประโยค (ai-orchestration §2.5.1 · "LLM แปลง reason_code เป็นประโยค") · planner ไม่คืน queue ทั้งหมด จึงไม่มีทางบอกแผนทั้งหมดล่วงหน้า
 - `inputs` ทั้งหมดและ output เก็บใน `planner_decisions` (ai-orchestration §2.5.7) เป็นงานของห้องติว + ตารางของ Junior (§11)

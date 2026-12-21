@@ -65,6 +65,7 @@
 | `final_review` | ทวนก่อนสอบ |
 | `all_passed` | ผ่านครบแล้ว ทวนหัวข้อที่ยังแม่นน้อยที่สุด |
 | `self_rating_check` | เช็คดาวที่ให้ตัวเอง |
+| `review_due` | ถึงรอบทบทวน (`review-due.md` §2.4) |
 
 | mode ใหม่ (เมื่อ `mode_changed`) | ข้อความ mode |
 |---|---|
@@ -178,7 +179,7 @@ test เดิมของห้องที่ assert หัวข้อจา�
 
 ## 9. Out of scope
 
-- TM-17 หัวข้อที่ถึงรอบทวน (`review_due` · สูงสุด `spacing.review_slots_at_session_start` ข้อตอนต้น session) และโจทย์ `purpose = review` (PR ถัดไป · ต่อจาก planner นี้)
+- TM-17 หัวข้อที่ถึงรอบทวน (`review_due`) และโจทย์ `purpose = review` · ทำแล้วใน `review-due.md` (input `next_review_at`, `today`, `review_problems_used` เพิ่มจาก §2.1)
 - stage machine (probe → teach → verify → practice · TM-03, TM-04) · `save_session_stage` / `tutor_sessions.current_topic_id`
 - Park และ prerequisite จาก Park (TM-19)
 - ห้องติวเขียน `self_checked_at` หลังตอบโจทย์เช็คถูกครบ และจำนวนข้อของการเช็ค (`planner.self_rating_check_problems`) (§10 ข้อ 7)

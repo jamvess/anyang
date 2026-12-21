@@ -100,6 +100,9 @@ def test_TM18_inputs_json_has_topics_facts_and_previous_mode() -> None:
         "daily_minutes": None,
         "minutes_per_problem": 3.5,
         "current_topic_id": None,
+        # review-due.md §2.3 item 5 (Jam ok 2026-12-21 · solo time, Junior to look back)
+        "today": None,
+        "review_problems_used": 0,
     }
     [topic] = out["topics"]
     assert topic["id"] == str(T1) and topic["prereq_ids"] == [str(T2)]

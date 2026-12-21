@@ -12,6 +12,7 @@ import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, replace
+from datetime import date
 from typing import cast
 from uuid import UUID
 
@@ -200,6 +201,7 @@ def plan_topics(
                 mastery_eff=eff,
                 self_rating_pending=row.self_rating if row is not None and pending else None,
                 self_checked=checked,
+                next_review_at=row.next_review_at if row is not None else None,  # review-due §2.3
             )
         )
     return tuple(out)
@@ -257,6 +259,16 @@ async def save_decision(
         log.warning("record planner decision: %s", error)
 
 
+async def review_problems_used(problems: ProblemRepository, session_id: UUID) -> int:
+    """The session's review problems (review-due.md §2.3 item 1); a count that cannot be read
+    uses every slot, so a session never gets more reviews than its slots (§2.3 item 2)."""
+    try:
+        return await run_in_threadpool(problems.review_problems, session_id)
+    except DbUnavailableError as error:
+        log.warning("review problems: %s", error)
+        return get_settings().learning.spacing.review_slots_at_session_start
+
+
 async def choose(
     problems: ProblemRepository,
     planner: PlannerRepository | None,
@@ -268,6 +280,7 @@ async def choose(
     *,
     in_session: bool,
     progress_read: bool = True,
+    today: date | None = None,
 ) -> Chosen:
     """planner-room.md §2.1-2.3: read the planner's input and decide; the caller saves it with
     `save_decision` (after the greeting at the opening · §2.2 item 4). Inside a
@@ -283,6 +296,7 @@ async def choose(
     except DbUnavailableError as error:  # every topic counts as one skill (§2.6 item 2)
         log.warning("topic_skills: %s", error)
         skills, complete = {}, False
+    reviews = await review_problems_used(problems, session_id) if in_session else 0
     inputs = PlannerInputs(
         topics=plan_topics(topics, progress, skills, previous or DEFAULT_MODE, cfg),
         facts=PlanFacts(
@@ -290,6 +304,8 @@ async def choose(
             daily_minutes=prep.daily_minutes,
             minutes_per_problem=None,  # attempts.seconds_to_answer is not written yet (§10 3)
             current_topic_id=latest.topic_id if latest else None,
+            today=today,
+            review_problems_used=reviews,
         ),
         previous_mode=previous,
     )
@@ -334,6 +350,7 @@ async def opening_events(
     topics: list[TopicFacts],
     days: int,
     fallback_greeting: str,
+    today: date | None = None,
 ) -> AsyncIterator[Event]:
     """Spec §2.2: session → progress_card → greeting → problem → done. The planner decides
     before the card, which shows the session's mode (planner-room.md §2.2)."""
@@ -353,6 +370,7 @@ async def opening_events(
         days,
         in_session=False,
         progress_read=progress_read,
+        today=today,
     )
     mode = chosen.decision.mode
     card, levels = _card(topics, progress, days, mode)
@@ -363,7 +381,15 @@ async def opening_events(
     card_latex = ""
     if chosen.topic is not None:
         found = await _problem_for(
-            gateway, problems, auth, prep.id, session.id, chosen.topic, mode, call_context
+            gateway,
+            problems,
+            auth,
+            prep.id,
+            session.id,
+            chosen.topic,
+            mode,
+            call_context,
+            review=chosen.decision.reason_code == "review_due",
         )
         if found is not None:
             problem, card_latex = found
@@ -414,15 +440,19 @@ async def _problem_for(
     topic: TopicFacts,
     mode: Mode,
     call_context: AICallContext,
+    *,
+    review: bool = False,
 ) -> tuple[ProblemRecord, str] | None:
     """The open problem of the topic, or a new verified one at the target difficulty of the
     session's mode (spec §2.3 · planner-room.md §2.2 item 2); None when there is none. The second
-    value is the card's LaTeX."""
+    value is the card's LaTeX. A ``review`` (review-due.md §2.3 item 3) reuses an open review
+    problem only, and a new one is saved with `purpose = 'review'`, which the answer reads to
+    book the next round (spaced-review.md §2.2)."""
     cfg = get_settings().learning
     difficulty = session_target(topic.importance or 0, mode, cfg)
     try:
         reused = await run_in_threadpool(problems.open_problem, prep_id, topic.id)
-        if reused is not None:
+        if reused is not None and (not review or reused.purpose == "review"):
             return reused, text_latex_of(reused.text)
         if difficulty is None:  # a skipped topic is never chosen (importance >= 1 · §2.2 item 3)
             return None
@@ -495,7 +525,7 @@ async def _problem_for(
                     answer_format=result.answer_format,
                     verified=True,
                     difficulty=difficulty,
-                    purpose="practice" if practised else "probe",
+                    purpose="review" if review else "practice" if practised else "probe",
                 )
             )
         except DbUnavailableError:
@@ -513,6 +543,7 @@ async def next_problem(
     session_id: UUID,
     days: int,
     call_context: AICallContext,
+    today: date | None = None,
 ) -> tuple[ProblemRecord, str] | None:
     """The problem after one has ended (room-answers-db.md §2.2 item 5): the planner's topic in
     the session's mode, and the problem by the rules of the opening (§2.3), in the current
@@ -525,14 +556,22 @@ async def next_problem(
     if not topics:  # usable_topics gave []: no planner (planner-room.md §2.1 item 1)
         return None
     chosen = await choose(
-        problems, planner, prep, session_id, topics, progress, days, in_session=True
+        problems, planner, prep, session_id, topics, progress, days, in_session=True, today=today
     )
     await save_decision(planner, session_id, prep.id, chosen)
     if chosen.topic is None:
         return None
     mode = chosen.decision.mode
     return await _problem_for(
-        gateway, problems, auth, prep.id, session_id, chosen.topic, mode, call_context
+        gateway,
+        problems,
+        auth,
+        prep.id,
+        session_id,
+        chosen.topic,
+        mode,
+        call_context,
+        review=chosen.decision.reason_code == "review_due",
     )
 
 

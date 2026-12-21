@@ -129,7 +129,7 @@
 
 ## 9. Out of scope
 
-- planner หยิบหัวข้อที่ถึงรอบ (สูงสุด `review_slots_at_session_start` ข้อตอนต้น session · ai-orchestration §2.5.3 ข้อ 1) และห้องติวสร้างโจทย์ `purpose = review` (PR ถัดไป)
+- planner หยิบหัวข้อที่ถึงรอบ (สูงสุด `review_slots_at_session_start` ข้อตอนต้น session · ai-orchestration §2.5.3 ข้อ 1) และห้องติวสร้างโจทย์ `purpose = review` · ทำแล้วใน `specs/features/planner/review-due.md`
 - progress card หรือหน้าเว็บแสดงรอบทวน
 - Final mode ทวน ★★★ ทั้งหมด (มีแล้วใน `planner.md` §2 ข้อ 3)
 - Park (TM-19) และ skill coverage

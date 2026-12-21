@@ -13,7 +13,7 @@
 - [x] 2. 🙋 Jam review spec และตัดสินคำถามใน §10
 - [x] 3. 🤖 `/spec-to-tests`
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 `/implement-feature` จน test เขียว
+- [x] 5. 🤖 `/implement-feature` จน test เขียว
 - [ ] 6. 🤖 `/code-review` → 🙋 `/work-done`
 
 ## Definition of done
@@ -31,7 +31,7 @@
 
 ## Next step
 
-ขั้น 5: `/implement-feature` จน test เขียว
+ขั้น 6: `/code-review high` บน PR #203 แล้ว `/work-done`
 
 ## Waiting on
 
@@ -41,3 +41,6 @@
 
 - spec draft 21 ธ.ค.: AC-1–18 + AC-tenant · ไม่มี migration, API หรือ prompt ใหม่ · เมธอดใหม่ `review_problems(session_id)` ในไฟล์ของ Junior
 - spec-to-tests 21 ธ.ค.: 27 แดง (domain 19 ตัว TypeError `next_review_at` · ห้อง 7 · focus 1) · 5 ตัวเขียวอยู่แล้วเพราะเป็นกรณี "ไม่ทวน" (AC-11 ข, AC-13, AC-14, AC-15 วันพรุ่งนี้, AC-16) · test เดิมทั้งชุดผ่าน
+- implement 21 ธ.ค.: รอบ 1 domain `due_review` (19 เขียว) · รอบ 2 ห้องติว (`review_problems_used`, `today`, `_problem_for(review=)`, `review_problems` ใน Supabase repo) · เจอบั๊ก: `_json` ของ `app/db/planner.py` แปลง `date` ไม่ได้ → insert `planner_decisions` จะพังเมื่อมี `next_review_at` · แก้แล้ว (ISO text)
+- implement test approved (Jam 21 ธ.ค.): AC-17 ตอบพร้อมวิธีทำ ("4" อย่างเดียวได้ `ask_working` ไม่นับ) · `test_planner_repository.py` ของ Junior facts มี `today`, `review_problems_used` · test ใหม่ `test_TM17_planner_inputs_keep_days_as_iso_text` · รวม red → green 3 รอบ (domain · ห้อง · วันที่ใน inputs) · unit 2650 ผ่าน
+- spec follow-up: planner.md §2.1, §2.3 ข้อ 0, §2.4 · planner-room.md §2.4, §9 · spaced-review.md §9 · room-problems-db.md §2.3 ข้อ 1, 5

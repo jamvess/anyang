@@ -366,7 +366,7 @@ class DbRoomState:
         if prep is None:  # no exam date for the planner (planner-room.md §2.6 item 4)
             self._set_pending(None)
             return None
-        days = days_left(prep.exam_date, today=bangkok_today(self._now or datetime.now(UTC)))
+        today = bangkok_today(self._now or datetime.now(UTC))
         found = await room_problems.next_problem(
             self._gateway,
             self._problems,
@@ -374,8 +374,9 @@ class DbRoomState:
             self._auth,
             prep,
             self._session.id,
-            days,
+            days_left(prep.exam_date, today=today),
             self.call_context,
+            today,
         )
         if found is None:
             self._set_pending(None)

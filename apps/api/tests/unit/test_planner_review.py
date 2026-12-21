@@ -12,11 +12,13 @@ Interfaces these tests expect (to be built by /implement-feature), in app/domain
 """
 
 import dataclasses
+import json
 import uuid
 from datetime import date, timedelta
 
 import pytest
 
+from app.db.planner import PlannerInputs, inputs_json
 from app.domain.planner import PlanFacts, PlanTopic, plan, plan_in_mode
 from app.settings import LearningConfig, get_settings
 
@@ -243,3 +245,17 @@ def test_TM17_without_rounds_the_decision_is_the_one_before(cfg: LearningConfig,
     now = dataclasses.replace(before, today=TODAY, review_problems_used=0)
 
     assert plan(topics, now, None, cfg) == plan(topics, before, None, cfg)
+
+
+# --- the decision's inputs keep the days (review-due.md §2.3 item 5 · Jam ok 2026-12-21) --------
+
+
+def test_TM17_planner_inputs_keep_days_as_iso_text(cfg: LearningConfig):
+    due = topic(2, level="passed", due=TODAY)
+
+    out = inputs_json(PlannerInputs((due,), facts(cfg, used=1), None))
+
+    assert out["topics"][0]["next_review_at"] == TODAY.isoformat()
+    assert out["facts"]["today"] == TODAY.isoformat()
+    assert out["facts"]["review_problems_used"] == 1
+    json.dumps(out)  # what the insert sends
