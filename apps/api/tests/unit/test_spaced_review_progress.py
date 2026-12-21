@@ -1,5 +1,5 @@
 """Review rounds written to topic_progress when a problem ends
-(specs/features/planner/spaced-review.md §2.2-§2.3 · AC-7 to AC-19).
+(specs/features/planner/spaced-review.md §2.2-§2.3 · AC-7 to AC-22).
 
 No network. The fakes of topic-progress-db (#132 + `topic_progress` rows) with the two columns
 `review_step` and `next_review_at`; SymPy is real. The clock is fixed by `get_now` (12:00 in
@@ -25,7 +25,7 @@ import pytest
 from app.clock import get_now
 from app.db.exam_preps import DbUnavailableError
 from app.db.room_problems import ProgressFacts, get_problem_repository
-from app.domain.bkt import update_mastery
+from app.domain.bkt import unproven_cap, update_mastery
 from app.main import app
 from app.services import room_db_state
 from app.services.dev_uploads import get_local_mode
@@ -53,6 +53,7 @@ signed_in = room_api.signed_in
 
 SPACING = CFG.spacing
 HIGH = 0.9995  # a passed topic: one wrong answer leaves it passed by the formula (spec §10 item 1)
+CAP = unproven_cap(CFG)  # where a wrong review caps mastery (spec §2.2 item 2)
 PASSED_ROW = {"attempts_n": 5, "correct_n": 5, "d_max": 3}
 GIVE_UP_ROUND = {
     "typed_answer": [json.dumps({"is_answer": False, "lines": [], "give_up": True})],
@@ -141,6 +142,27 @@ def schedule(room: Room) -> tuple[int, date | None]:
     return r["review_step"], r["next_review_at"]
 
 
+def without_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test config with reset_on_wrong = false (AC-19, AC-21)."""
+    settings = get_settings()
+    spacing = settings.learning.spacing.model_copy(update={"reset_on_wrong": False})
+    learning = settings.learning.model_copy(update={"spacing": spacing})
+    changed = settings.model_copy(update={"learning": learning})
+    monkeypatch.setattr(room_db_state, "get_settings", lambda: changed)
+
+
+def prep_unavailable(room: Room, monkeypatch: pytest.MonkeyPatch, failure: str) -> None:
+    """The prep cannot be read: gone, or the database is down (AC-17, AC-22)."""
+    if failure == "missing":
+        room.repo.preps.pop(PREP_ID)
+        return
+
+    def down(prep_id):
+        raise DbUnavailableError("select exam_preps")
+
+    monkeypatch.setattr(room.repo, "get_prep", down)
+
+
 # --- a topic passes ------------------------------------------------------------------------------
 
 
@@ -159,8 +181,9 @@ def test_TM17_a_topic_that_passes_gets_its_first_round(room: Room):
 
 
 def test_TM17_a_topic_that_passes_again_after_a_wrong_review_starts_over(room: Room):
-    # AC-11: the row a wrong review left (AC-10), answered right on a problem that is not review
-    before = update_mastery(HIGH, False, CFG.bkt)
+    # AC-11: a wrong review left the cap (AC-10); one right answer is not enough, the second passes
+    assert after(CAP, True) != "passed"
+    before = update_mastery(CAP, True, CFG.bkt)
     assert after(before, True) == "passed"
     seed(room, before, "developing")
     exam_in(room, 20)
@@ -216,7 +239,7 @@ def test_TM17_a_right_review_stops_when_the_next_gap_is_over_the_ratio(room: Roo
 
 
 def test_TM17_a_wrong_review_brings_the_level_down_and_resets_the_rounds(room: Room):
-    # AC-10: the formula still says passed; the wrong review writes developing over it, once
+    # AC-10: BKT alone still says passed; the wrong review caps mastery, the formula says developing
     assert SPACING.reset_on_wrong
     assert after(HIGH, False) == "passed"
     seed(room, HIGH, "passed", step=2, on=TODAY)
@@ -225,8 +248,23 @@ def test_TM17_a_wrong_review_brings_the_level_down_and_resets_the_rounds(room: R
 
     answer_wrong(room)
 
+    assert row(room)["mastery"] == pytest.approx(min(update_mastery(HIGH, False, CFG.bkt), CAP))
     assert row(room)["level"] == "developing"
-    assert row(room)["mastery"] == pytest.approx(update_mastery(HIGH, False, CFG.bkt))
+    assert schedule(room) == (0, None)
+
+
+def test_TM17_a_wrong_review_never_raises_the_level(room: Room):
+    # AC-20: the formula already says weak; capping mastery leaves it weak, not developing
+    before = 0.6
+    assert after(before, False) == "weak"
+    seed(room, before, "passed", step=1, on=TODAY)
+    exam_in(room, 20)
+    open_problem(room, "review")
+
+    answer_wrong(room)
+
+    assert row(room)["mastery"] == pytest.approx(update_mastery(before, False, CFG.bkt))
+    assert row(room)["level"] == "weak"
     assert schedule(room) == (0, None)
 
 
@@ -247,11 +285,7 @@ def test_TM17_without_reset_on_wrong_a_wrong_review_repeats_its_round(
     room: Room, monkeypatch: pytest.MonkeyPatch
 ):
     # AC-19: reset_on_wrong = false in a test config → level as computed, round k again from today
-    settings = get_settings()
-    spacing = settings.learning.spacing.model_copy(update={"reset_on_wrong": False})
-    learning = settings.learning.model_copy(update={"spacing": spacing})
-    changed = settings.model_copy(update={"learning": learning})
-    monkeypatch.setattr(room_db_state, "get_settings", lambda: changed)
+    without_reset(monkeypatch)
     assert after(HIGH, False) == "passed"
     seed(room, HIGH, "passed", step=2, on=TODAY)
     exam_in(room, 29)
@@ -261,6 +295,24 @@ def test_TM17_without_reset_on_wrong_a_wrong_review_repeats_its_round(
 
     assert row(room)["level"] == "passed"
     assert schedule(room) == (2, TODAY + timedelta(days=gap_days(2)))
+
+
+def test_TM17_without_reset_on_wrong_a_review_that_drops_the_level_loses_its_round(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+):
+    # AC-21: no cap, but the formula itself drops it below passed → no round
+    without_reset(monkeypatch)
+    before = 0.96
+    assert after(before, False) != "passed"
+    seed(room, before, "passed", step=1, on=TODAY)
+    exam_in(room, 29)
+    open_problem(room, "review")
+
+    answer_wrong(room)
+
+    assert row(room)["mastery"] == pytest.approx(update_mastery(before, False, CFG.bkt))
+    assert row(room)["level"] == after(before, False)
+    assert schedule(room) == (0, None)
 
 
 # --- other problems leave the rounds alone -------------------------------------------------------
@@ -340,21 +392,34 @@ def test_TM17_without_the_exam_date_the_rounds_stay_and_bkt_is_written(
     # AC-17: the prep cannot be read → BKT as usual, rounds as they were, the stream ends normally
     before = 0.9
     seed(room, before, "developing", step=0, on=None)
+    assert after(before, True) == "passed"
     open_problem(room, "probe")
-    if failure == "missing":
-        room.repo.preps.pop(PREP_ID)
-    else:
-
-        def down(prep_id):
-            raise DbUnavailableError("select exam_preps")
-
-        monkeypatch.setattr(room.repo, "get_prep", down)
+    prep_unavailable(room, monkeypatch, failure)
     room.script(**RIGHT_ROUND, generate_problem=[generated()])
 
     events = room.say("x^2-49 = (x-7)(x+7)")
 
     assert events[-1][0] == "done"
     assert row(room)["mastery"] == pytest.approx(update_mastery(before, True, CFG.bkt))
+    assert schedule(room) == (0, None)
+
+
+@pytest.mark.parametrize("failure", ["down", "missing"])
+@pytest.mark.parametrize("case", ["wrong_review", "drop"])
+def test_TM17_without_the_exam_date_a_topic_that_is_no_longer_passed_loses_its_round(
+    room: Room, monkeypatch: pytest.MonkeyPatch, failure: str, case: str
+):
+    # AC-22: clearing a round needs no exam date
+    before = HIGH if case == "wrong_review" else 0.96
+    seed(room, before, "passed", step=1, on=TODAY)
+    open_problem(room, "review" if case == "wrong_review" else "practice")
+    prep_unavailable(room, monkeypatch, failure)
+    room.script(**WRONG_ROUND, generate_problem=[generated()])
+
+    events = room.say("(x-7)(x-7)")
+
+    assert events[-1][0] == "done"
+    assert row(room)["level"] != "passed"
     assert schedule(room) == (0, None)
 
 

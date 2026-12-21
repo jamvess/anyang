@@ -74,12 +74,18 @@ def target_difficulty(stars: int, mode: Mode, cfg: LearningConfig) -> int | None
     return None
 
 
+def unproven_cap(cfg: LearningConfig) -> float:
+    """Halfway between weak and mastered: mastery not yet proven at the target difficulty
+    (learning-model.md §4 "1 below"; also a wrong spaced review, spaced-review.md §2.2)."""
+    return (cfg.bkt.weak_below + cfg.bkt.mastery_threshold) / 2
+
+
 def mastery_eff(mastery: float, d_max: int, d_target: int | None, cfg: LearningConfig) -> float:
     """BKT does not know difficulty, so mastery is capped until the target is solved (§4)."""
     if d_target is None or d_max >= d_target:
         return mastery
     if d_max == d_target - 1:
-        return min(mastery, (cfg.bkt.weak_below + cfg.bkt.mastery_threshold) / 2)
+        return min(mastery, unproven_cap(cfg))
     return min(mastery, cfg.bkt.weak_below)
 
 

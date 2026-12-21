@@ -18,7 +18,7 @@
 
 ## Definition of done
 
-- TM-17 ส่วนตั้งรอบ: หัวข้อที่ผ่านได้รอบทวนตามสูตร `learning-model.md` §3 (gap 1, 3, 6, … หยุดเมื่อเกิน 20% ของวันที่เหลือ → Final mode) · ทวนผิด → `developing` และเริ่มรอบใหม่
+- TM-17 ส่วนตั้งรอบ: หัวข้อที่ผ่านได้รอบทวนตามสูตร `learning-model.md` §3 (gap 1, 3, 6, … หยุดเมื่อเกิน 20% ของวันที่เหลือ → Final mode) · ทวนผิด → ลด mastery เหลือไม่เกิน `unproven_cap` (ระดับตามสูตร) และล้างรอบ
 - ไม่มีตัวเลขในโค้ด ทุกค่าอ่านจาก `config/learning.yaml` `spacing:`
 - test ผ่าน · ruff + pytest + CI ผ่าน · PR merge แล้ว
 
@@ -27,6 +27,7 @@
 - 2026-12-21 · ไม่ต้องมี migration: `topic_progress.review_step` และ `next_review_at` มีตั้งแต่ `0001` (index `(exam_prep_id, next_review_at)` ด้วย)
 - 2026-12-21 · spec approved (Jam · §10 ข้อ 1–5 ตามข้อเสนอ): ทวนผิด → `developing` ทับครั้งเดียว ไม่ลด mastery · `reset_on_wrong = false` → นัดรอบเดิมซ้ำ (AC-19) · ไม่นัดตรงวันสอบ · โจทย์ทวน = `purpose = review` · Final mode ไม่แตะรอบ
 - 2026-12-21 · แบ่ง 2 PR: PR นี้ = สูตร + บันทึกรอบ · PR ถัดไป = planner และห้องติวใช้รอบที่ตั้งไว้ (PR เล็ก review ง่าย · ตั้งรอบไว้ก่อนโดยยังไม่มีใครอ่านไม่ทำให้อะไรพัง)
+- 2026-12-21 · หลัง code review (medium): §10 ข้อ 1 เปลี่ยนเป็น ทวนผิด → `mastery = min(ค่าหลัง BKT, unproven_cap)` (0.725 · เพดานเดิมของ learning-model §4 ไม่มีค่าใหม่ใน config) ระดับตามสูตร · เหตุผล: progress card และ planner คำนวณระดับจาก mastery ใหม่ การเขียน `developing` ทับจึงไม่มีผล และอาจยก `weak` ขึ้น · Jam อนุมัติแก้ test AC-10, AC-11 และเพิ่ม AC-20 (ไม่ยกระดับ), AC-21 (`reset_on_wrong = false` + หลุด passed → ไม่มีรอบ), AC-22 (ไม่มี prep ก็ยังล้างรอบ)
 
 ## Next step
 
@@ -40,3 +41,4 @@
 
 - implement 21 ธ.ค.: 2 รอบ red → green (domain `spacing.py` · room state + repository) · `now` ของ request (`get_now`) ส่งเข้า `DbRoomState` จาก route ข้อความ รูป และ confirm
 - integration test ใหม่รันในเครื่องไม่ได้ (ไม่มี Docker) · ดูผลจาก CI
+- แก้หลัง code review: `bkt.unproven_cap` แยกออกมาใช้ร่วมกับ `mastery_eff` · `spacing.after_attempt` / `failed_review` / `reset_mastery` เป็นฟังก์ชันล้วน · ด้วยค่าปัจจุบันทวนผิดแล้วต้องตอบถูก 2 ข้อจึงผ่านอีกครั้ง · test AC-17 เพิ่ม guard `after(before, True) == passed` 1 บรรทัด

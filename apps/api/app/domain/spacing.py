@@ -9,7 +9,8 @@ import math
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from app.settings import SpacingConfig
+from app.domain.bkt import unproven_cap
+from app.settings import LearningConfig, SpacingConfig
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,19 @@ def schedule(k: int, today: date, exam_date: date, cfg: SpacingConfig) -> Review
     return ReviewSchedule(k, when) if when is not None else NO_ROUND
 
 
+def failed_review(*, was: str, review: bool, is_correct: bool, cfg: SpacingConfig) -> bool:
+    """A wrong answer (giving up included) to a review problem of a passed topic, with
+    `reset_on_wrong` on: its mastery is capped by `reset_mastery` (spec §2.2 item 2)."""
+    return review and was == "passed" and not is_correct and cfg.reset_on_wrong
+
+
+def reset_mastery(mastery: float, cfg: LearningConfig) -> float:
+    """TM-17 "a wrong review brings the level down": mastery no higher than the cap of a topic
+    not yet proven at its target (`bkt.unproven_cap`), so every reader of mastery computes the
+    lower level, and passing again takes new right answers (spec §10 item 1)."""
+    return min(mastery, unproven_cap(cfg))
+
+
 def after_attempt(
     *,
     was: str,
@@ -61,20 +75,23 @@ def after_attempt(
     is_correct: bool,
     current: ReviewSchedule,
     today: date,
-    exam_date: date,
+    exam_date: date | None,
     cfg: SpacingConfig,
-) -> tuple[str, ReviewSchedule]:
-    """The level to write and the rounds after one counted attempt (spec §2.2). ``was`` is the
-    stored level, ``now`` the level the formula gives after the attempt, ``review`` whether the
-    problem was a review problem."""
+) -> ReviewSchedule:
+    """The rounds after one counted attempt (spec §2.2). ``was`` is the stored level, ``now``
+    the level after the attempt (a failed review already capped), ``review`` whether the
+    problem was a review problem. Only passed topics have rounds. Without ``exam_date`` no new
+    round is booked and the stored one stays (§2.3 item 3)."""
+
+    def book(k: int) -> ReviewSchedule:
+        return current if exam_date is None else schedule(k, today, exam_date, cfg)
+
+    if now != "passed":
+        return NO_ROUND if was == "passed" else current
     if review and was == "passed":
         if is_correct:
-            return now, schedule(current.step + 1, today, exam_date, cfg)
-        if cfg.reset_on_wrong:
-            return "developing", NO_ROUND  # TM-17: a wrong review brings the level down
-        return now, schedule(max(current.step, 1), today, exam_date, cfg)
-    if was != "passed" and now == "passed":
-        return now, schedule(1, today, exam_date, cfg)
-    if was == "passed" and now != "passed":
-        return now, NO_ROUND
-    return now, current
+            return book(current.step + 1)
+        return book(max(current.step, 1))  # reset_on_wrong off and still passed: round k again
+    if was != "passed":
+        return book(1)
+    return current

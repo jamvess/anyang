@@ -37,18 +37,20 @@
 1. **เพิ่งผ่าน** (`was ≠ passed` และ `now_level = passed`) → `next_round(1, today, exam_date)`
 2. **ตอบโจทย์ทวน** (`problems.purpose = 'review'` และ `was = passed`):
    - ถูก → `next_round(review_step + 1, today, exam_date)` (ไม่มีรอบเดิม คือ `review_step = 0` → นับเป็นรอบที่ 1)
-   - ผิด และ `reset_on_wrong = true` → `level = developing` (ทับระดับที่คำนวณได้ · TM-17 "ทวนผิดให้ลดระดับ") · `review_step = 0`, `next_review_at = null` · หัวข้อกลับเข้า queue ในฐานะหัวข้อค้าง (ai-orchestration §2.5.5) · ผ่านอีกครั้งด้วยข้อ 1 เมื่อระดับคำนวณได้ `passed` อีก
-   - ผิด และ `reset_on_wrong = false` → ไม่ลดระดับ (`level` ตามที่คำนวณได้) และนัดรอบ k เดิมซ้ำจากวันนี้: `next_round(max(review_step, 1), today, exam_date)` (§10 ข้อ 2)
-3. **ระดับหลุดจาก passed** ด้วยโจทย์ที่ไม่ใช่ review (`was = passed` และ `now_level ≠ passed`) → `review_step = 0`, `next_review_at = null` (มีรอบได้เฉพาะหัวข้อที่ผ่าน)
+   - ผิด และ `reset_on_wrong = true` → ลด mastery: `mastery = min(ค่าหลัง BKT, unproven_cap)` โดย `unproven_cap = (weak_below + mastery_threshold) / 2` (`bkt.unproven_cap` · เพดานเดียวกับ learning-model §4 "1 below" · ไม่มีค่าใหม่ใน config) แล้ว `level` คำนวณจาก mastery ใหม่ (`topic_level` · ได้ `developing` หรือ `weak` ถ้าต่ำกว่าอยู่แล้ว · ไม่ยกระดับ) · TM-17 "ทวนผิดให้ลดระดับ" · รอบหายด้วยข้อ 3 · หัวข้อกลับเข้า queue ในฐานะหัวข้อค้าง (ai-orchestration §2.5.5) · ผ่านอีกครั้งด้วยข้อ 1 เมื่อระดับคำนวณได้ `passed` อีก (ค่าปัจจุบัน: ตอบถูก 2 ข้อ · AC-11)
+   - ผิด และ `reset_on_wrong = false` → ไม่ลด mastery · ระดับคำนวณได้ยัง `passed` → นัดรอบ k เดิมซ้ำจากวันนี้: `next_round(max(review_step, 1), today, exam_date)` (§10 ข้อ 2) · หลุดจาก passed → ข้อ 3
+3. **ระดับหลุดจาก passed** (`was = passed` และ `now_level ≠ passed` · โจทย์ review หรือไม่ใช่ก็ได้) → `review_step = 0`, `next_review_at = null` (มีรอบได้เฉพาะหัวข้อที่ผ่าน)
 4. **อื่นๆ** (ยังไม่ผ่าน · ผ่านอยู่แล้วและตอบโจทย์ที่ไม่ใช่ review เช่น Final mode) → ไม่แตะ `review_step` / `next_review_at` (ส่งค่าเดิมกลับไปใน upsert)
 
 ข้อ 2 "ผิด" ใช้ `is_correct` ตัวเดียวกับ BKT (`record_check`) · ยอมแพ้และดูเฉลยเป็นผิด
+
+ลดระดับด้วย mastery ไม่ใช่เขียน `level` ทับ เพราะทุกที่ที่อ่านระดับ (progress card, planner) คำนวณระดับจาก mastery ใหม่ (`topic_level`) (§10 ข้อ 1)
 
 ### 2.3 การเขียนและการอ่าน
 
 1. upsert แถวเดิมของ `topic_progress` (`topic-progress-db.md` §2.2) เพิ่ม `review_step`, `next_review_at` ใน fields เดียวกัน ไม่มี write ที่สอง · ส่วนที่เหลือของ §2.2 (กันเรตติ้งใหม่ด้วย 0015, ลองซ้ำ 1 ครั้ง) เหมือนเดิม
 2. `ProgressFacts` ได้ `review_step: int = 0` และ `next_review_at: date | None = None` · `get_topic_progress` select 2 คอลัมน์นี้เพิ่ม
-3. อ่าน `exam_date` ไม่ได้ (DB ล่ม) หรือไม่มี prep → BKT เขียนตามเดิม และไม่แตะรอบ (ส่งค่าเดิม) · log เหมือนการอ่านอื่นใน `_progress_step` (ไม่ทำให้ stream ล้ม · room-answers-db AC-13)
+3. อ่าน `exam_date` ไม่ได้ (DB ล่ม) หรือไม่มี prep → BKT เขียนตามเดิม (รวมการลด mastery ของทวนผิด) · การล้างรอบ (ทวนผิด, หลุดจาก passed) ยังทำเพราะไม่ต้องใช้วันสอบ · เฉพาะการนัดรอบใหม่ (เพิ่งผ่าน, ทวนถูก, ทวนผิดแบบ `reset_on_wrong = false`) ที่ไม่ทำ และส่งรอบเดิม · log เหมือนการอ่านอื่นใน `_progress_step` (ไม่ทำให้ stream ล้ม · room-answers-db AC-13)
 
 ## 3. Inputs and outputs
 
@@ -86,15 +88,18 @@
 - **AC-7 (TM-17)** เพิ่งผ่าน: Given หัวข้อ `developing` และ exam อีก 30 วัน When ตอบถูกจนระดับคำนวณได้ `passed` Then แถว `topic_progress` มี `level = passed`, `review_step = 1`, `next_review_at = today + 1`
 - **AC-8 (TM-17)** ทวนถูก: Given `passed`, `review_step = 1`, exam อีก 29 วัน, โจทย์ `purpose = review` When ตอบถูก Then `review_step = 2`, `next_review_at = today + 3`, `level = passed`
 - **AC-9 (TM-17)** ทวนถูกแต่รอบถัดไปเกิน limit: Given `review_step = 2`, exam อีก 26 วัน When ตอบโจทย์ review ถูก Then `review_step = 0`, `next_review_at = null`, `level = passed`
-- **AC-10 (TM-17)** ทวนผิด: Given `passed`, `review_step = 2`, mastery สูงพอที่ระดับคำนวณได้ยัง `passed` หลังผิด 1 ครั้ง When ตอบโจทย์ review ผิด Then `level = developing`, `review_step = 0`, `next_review_at = null` · `mastery` เป็นค่าหลัง BKT (ไม่ถูกบังคับลด)
-- **AC-11 (TM-17)** ผ่านอีกครั้งหลังทวนผิด: Given แถวของ AC-10 When ตอบถูก (โจทย์ไม่ใช่ review) และระดับคำนวณได้ `passed` Then `review_step = 1`, `next_review_at = today + 1`
+- **AC-10 (TM-17)** ทวนผิด: Given `passed`, `review_step = 2`, mastery สูงพอที่ระดับคำนวณได้ยัง `passed` หลังผิด 1 ครั้งตาม BKT When ตอบโจทย์ review ผิด Then `mastery = min(ค่าหลัง BKT, unproven_cap)`, `level = developing` (ตามสูตร), `review_step = 0`, `next_review_at = null` · domain: `spacing.reset_mastery(m) = min(m, unproven_cap)` (ค่าที่ต่ำกว่าเพดานไม่เปลี่ยน)
+- **AC-11 (TM-17)** ผ่านอีกครั้งหลังทวนผิด: Given แถวหลัง AC-10 ที่ตอบถูกไปแล้ว 1 ข้อ (`mastery` = BKT ถูก 1 ครั้งจาก `unproven_cap`, ยัง `developing`: ถูกข้อแรกข้อเดียวยังไม่ผ่าน) When ตอบถูกอีก 1 ข้อ (โจทย์ไม่ใช่ review) และระดับคำนวณได้ `passed` Then `review_step = 1`, `next_review_at = today + 1`
 - **AC-12 (TM-17)** ยอมแพ้ในโจทย์ review → เหมือน AC-10 (ผิด)
 - **AC-13 (TM-17)** passed แล้วตอบโจทย์ที่ไม่ใช่ review (เช่น `practice` ใน Final mode) ถูก Then `review_step`, `next_review_at` เท่าเดิม
 - **AC-14 (TM-17)** ระดับหลุดจาก passed ด้วยโจทย์ที่ไม่ใช่ review → `review_step = 0`, `next_review_at = null` · `level` ตามที่คำนวณได้
 - **AC-15 (TM-17)** ยังไม่ผ่าน และตอบแล้วยังไม่ผ่าน → `review_step = 0`, `next_review_at = null` (ค่าเดิมของแถวใหม่)
 - **AC-16 (TM-17)** attempt ที่ BKT ไม่นับ (ไม่ independent) → ไม่มี write (เหมือนเดิม) รอบไม่เปลี่ยน
-- **AC-17 (TM-17)** อ่าน prep ไม่ได้ (DB ล่ม) → แถวถูกเขียนด้วย BKT ใหม่ และ `review_step` / `next_review_at` เท่าเดิม · stream จบตามปกติ
+- **AC-17 (TM-17)** อ่าน prep ไม่ได้ (DB ล่ม) หรือไม่มี prep และหัวข้อเพิ่งผ่าน → แถวถูกเขียนด้วย BKT ใหม่ และ `review_step` / `next_review_at` เท่าเดิม (ไม่นัดรอบใหม่) · stream จบตามปกติ
 - **AC-19 (TM-17 · `reset_on_wrong = false`)** Given config ทดสอบที่ `reset_on_wrong = false`, `passed`, `review_step = 2`, exam อีก 29 วัน When ตอบโจทย์ review ผิด และระดับคำนวณได้ยัง `passed` Then `level = passed`, `review_step = 2`, `next_review_at = today + 3`
+- **AC-20 (TM-17)** ทวนผิดไม่ยกระดับ: Given แถว `passed` (`review_step = 1`) ที่ mastery ต่ำจนสูตรให้ `weak` หลังผิด When ตอบโจทย์ review ผิด Then `level = weak` (ไม่ใช่ `developing`), `review_step = 0`, `next_review_at = null`
+- **AC-21 (TM-17 · `reset_on_wrong = false`)** Given config ทดสอบที่ `reset_on_wrong = false`, `passed`, `review_step = 1`, mastery ที่สูตรให้หลุดจาก passed หลังผิด When ตอบโจทย์ review ผิด Then `level` ตามสูตร, `review_step = 0`, `next_review_at = null`
+- **AC-22 (TM-17)** อ่าน prep ไม่ได้ (DB ล่ม) หรือไม่มี prep · Given `passed`, `review_step = 1` When ตอบโจทย์ review ผิด หรือระดับหลุดจาก passed ด้วยโจทย์ที่ไม่ใช่ review Then `review_step = 0`, `next_review_at = null` (ล้างรอบโดยไม่ต้องใช้วันสอบ) · stream จบตามปกติ
 - **AC-18 (TM-17 · วันตาม Bangkok)** Given `now` = 2027-01-01 17:30 UTC (= 2027-01-02 00:30 Bangkok) When เพิ่งผ่าน Then `next_review_at` = 2027-01-03
 - **AC-tenant (SA-06 · DB)** A ผ่านหัวข้อ → แถวของ A มี `tenant_id`, `user_id` ของ A และ `next_review_at` · B (tenant อื่น) อ่าน `topic_progress` ไม่เห็นแถวนี้
 
@@ -118,8 +123,8 @@
 
 | Test | ระดับ (unit / integration / e2e / eval) | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_spacing.py` (ใหม่ · table-driven ตาม §3 และ boundary) | unit | AC-1 ถึง AC-6 |
-| `tests/unit/test_spaced_review_progress.py` (ใหม่ · fake repositories ของ `test_room_answers_db.py` + แถว `topic_progress` ที่มี 2 คอลัมน์ · `now` ตรึงค่า) | unit | AC-7 ถึง AC-19 |
+| `tests/unit/test_spacing.py` (ใหม่ · table-driven ตาม §3 และ boundary) | unit | AC-1 ถึง AC-6, `reset_mastery` ของ AC-10 |
+| `tests/unit/test_spaced_review_progress.py` (ใหม่ · fake repositories ของ `test_room_answers_db.py` + แถว `topic_progress` ที่มี 2 คอลัมน์ · `now` ตรึงค่า) | unit | AC-7 ถึง AC-22 |
 | `tests/integration/test_topic_progress_db.py` (เพิ่ม test ใหม่ 1 ตัว · ไม่แก้ตัวเดิม) | integration | AC-tenant, `get_topic_progress` อ่าน 2 คอลัมน์กลับมาได้ |
 
 ## 9. Out of scope
@@ -131,7 +136,7 @@
 
 ## 10. Open questions
 
-1. **ตัดสินแล้ว (Jam 2026-12-21): ตามข้อเสนอ** · **ทวนผิดแล้วระดับเป็น developing ได้นานแค่ไหน:** ระดับคำนวณจาก BKT ทุก attempt (`topic_level`) หลังผิด 1 ครั้ง mastery ยังเกิน `mastery_threshold` (0.9995 → ประมาณ 0.996) ข้อเสนอ: เขียน `developing` ทับครั้งเดียว แล้ว attempt ถัดไปคำนวณระดับตามปกติ ตอบถูกอีกข้อก็ผ่านอีกครั้ง (AC-11) · ทางเลือก (ข): ลด mastery ลงต่ำกว่า `mastery_threshold` ด้วย (ต้องมีค่าใหม่ใน config)
+1. **ตัดสินแล้ว (Jam 2026-12-21) · เปลี่ยนหลัง code review วันเดียวกัน: ลด mastery เหลือ `unproven_cap`** · **ทวนผิดแล้วลดระดับอย่างไร:** หลังผิด 1 ครั้ง mastery ยังเกิน `mastery_threshold` ได้ (0.9995 → ประมาณ 0.996) · ครั้งแรกตัดสินว่าเขียน `developing` ทับครั้งเดียว ไม่ลด mastery · code review พบว่า progress card และ planner คำนวณระดับจาก mastery ใหม่ทุกครั้ง (`topic_level`) การเขียนทับจึงไม่มีผล และอาจยก `weak` ขึ้นเป็น `developing` · ตอนนี้: `mastery = min(ค่าหลัง BKT, unproven_cap)` = (`weak_below` + `mastery_threshold`) / 2 ใช้เพดานที่มีอยู่แล้วของ learning-model §4 (ไม่มีค่าใหม่ใน config) ระดับมาจากสูตร · ด้วยค่าปัจจุบันต้องตอบถูก 2 ข้อจึงผ่านอีกครั้ง (AC-10, AC-11, AC-20)
 2. **ตัดสินแล้ว (Jam 2026-12-21): ตามข้อเสนอ (AC-19)** · **`reset_on_wrong = false` ทำอะไร:** ระบบไม่ได้บอก ข้อเสนอ: ไม่ลดระดับ และนัดรอบ k เดิมซ้ำจากวันนี้ (`next_round(review_step, today, exam)`) · หรือ ตัด key นี้ทิ้ง (ทวนผิด reset เสมอ ตาม TM-17)
 3. **ตัดสินแล้ว (Jam 2026-12-21): ตามข้อเสนอ** · **นัดตรงวันสอบได้ไหม:** ai-orchestration บอก "รอบที่เลยวันสอบถูกตัดทิ้ง" ข้อเสนอ: ตัดตั้งแต่ `≥ exam_date` (วันสอบไม่ทวนใหม่) · ด้วยสูตร 20% รอบปกติไม่ถึงวันสอบอยู่แล้ว เคสนี้เกิดเฉพาะ `days_left ≤ 1` (AC-5)
 4. **ตัดสินแล้ว (Jam 2026-12-21): ตามข้อเสนอ** · **โจทย์ทวนรู้ได้อย่างไร:** ข้อเสนอ: `problems.purpose = 'review'` (check constraint ของ `0001` มีค่านี้แล้ว) · PR นี้ยังไม่มีใครสร้างโจทย์ review จึงทดสอบด้วย fake
@@ -143,4 +148,4 @@
 |---|---|---|
 | `specs/features/planner/topic-progress-db.md` §2.2 | upsert มี `review_step`, `next_review_at` (ชี้มาที่ spec นี้) · §9 "spaced review" ออกจาก out of scope | Jam · PR นี้ |
 | `specs/system/data-model.md` | หมายเหตุว่า `review_step` = k ของรอบที่นัด (0 = ไม่มีรอบ) | Jam · PR นี้ |
-| `specs/system/learning-model.md` §3 | หมายเหตุ 1 บรรทัด: ทวนผิดเขียน `developing` ทับครั้งเดียว (ไม่ลด mastery) · รอบที่ตรงหรือเลยวันสอบถูกตัด · ชี้มาที่ spec นี้ | Jam · PR นี้ |
+| `specs/system/learning-model.md` §3 | หมายเหตุ 1 บรรทัด: ทวนผิดลด mastery เหลือไม่เกิน `unproven_cap` (ระดับมาจากสูตร) · รอบที่ตรงหรือเลยวันสอบถูกตัด · ชี้มาที่ spec นี้ | Jam · PR นี้ |

@@ -14,6 +14,7 @@ sees is already on screen (§2.2 item 6, §2.3 item 4).
 import asyncio
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -23,7 +24,7 @@ from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
 from app.auth import AuthContext
 from app.db.errors import DbUnavailableError
-from app.db.room import PrepRecord, RoomRepository, SessionRecord
+from app.db.room import RoomRepository, SessionRecord
 from app.db.room_problems import (
     ProblemRecord,
     ProblemRepository,
@@ -34,7 +35,13 @@ from app.domain.bkt import record_attempt
 from app.domain.checker import CheckResult
 from app.domain.exam_prep import bangkok_today
 from app.domain.room import text_latex_of
-from app.domain.spacing import NO_ROUND, ReviewSchedule, after_attempt
+from app.domain.spacing import (
+    NO_ROUND,
+    ReviewSchedule,
+    after_attempt,
+    failed_review,
+    reset_mastery,
+)
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
 from app.services import room_db, room_problems
@@ -49,7 +56,7 @@ from app.services.room_state import (
     _memory_state,
     saved_conversation,
 )
-from app.settings import LearningConfig, get_settings
+from app.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -243,8 +250,21 @@ class DbRoomState:
         topic = next((t for t in topics if t.id == topic_id), None)
         stars = (topic.importance or 0) if topic else 0
         correct_n = facts.correct_n if facts else 0
-        level, rounds = self._rounds(
-            facts, room_problems.topic_level(after, stars, cfg), pending, is_correct, prep, cfg
+        was = facts.level if facts else "not_started"
+        review = pending.purpose == "review"
+        if failed_review(was=was, review=review, is_correct=is_correct, cfg=cfg.spacing):
+            after = replace(after, mastery=reset_mastery(after.mastery, cfg))
+        level = room_problems.topic_level(after, stars, cfg)
+        current = ReviewSchedule(facts.review_step, facts.next_review_at) if facts else NO_ROUND
+        rounds = after_attempt(  # spaced-review.md §2.2 · no exam date: no new round (§2.3 3)
+            was=was,
+            now=level,
+            review=review,
+            is_correct=is_correct,
+            current=current,
+            today=bangkok_today(self._now or datetime.now(UTC)),
+            exam_date=prep.exam_date if prep else None,
+            cfg=cfg.spacing,
         )
         fields = {
             "tenant_id": self._auth.tenant_id,
@@ -268,31 +288,6 @@ class DbRoomState:
         }
         await self._db(
             "save topic progress", lambda: self._problems.save_topic_progress(**fields), None
-        )
-
-    def _rounds(
-        self,
-        facts: ProgressFacts | None,
-        level: str,
-        pending: PendingProblem,
-        is_correct: bool,
-        prep: PrepRecord | None,
-        cfg: LearningConfig,
-    ) -> tuple[str, ReviewSchedule]:
-        """The level to write and the review rounds after a counted attempt (spaced-review.md
-        §2.2), from the level the formula gives. No exam date: rounds as stored (§2.3 item 3)."""
-        current = ReviewSchedule(facts.review_step, facts.next_review_at) if facts else NO_ROUND
-        if prep is None:
-            return level, current
-        return after_attempt(
-            was=facts.level if facts else "not_started",
-            now=level,
-            review=pending.purpose == "review",
-            is_correct=is_correct,
-            current=current,
-            today=bangkok_today(self._now or datetime.now(UTC)),
-            exam_date=prep.exam_date,
-            cfg=cfg.spacing,
         )
 
     async def record_answer(

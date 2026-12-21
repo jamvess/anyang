@@ -1,4 +1,5 @@
-"""The spaced review formula (specs/features/planner/spaced-review.md §2.1 · AC-1 to AC-6).
+"""The spaced review formula (specs/features/planner/spaced-review.md §2.1 · AC-1 to AC-6)
+and the cap of a wrong review (AC-10, domain part).
 
 Pure functions, no I/O. Every threshold comes from config/learning.yaml `spacing:`; the day
 counts of AC-2 are the examples of learning-model.md §3 (spec §3).
@@ -14,7 +15,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from app.domain.spacing import ReviewSchedule, gap, next_round
+from app.domain.spacing import ReviewSchedule, gap, next_round, reset_mastery
 from app.settings import get_settings
 
 CFG = get_settings().learning.spacing
@@ -120,3 +121,11 @@ def test_TM17_review_schedule_has_a_step_and_a_date():
     # spec §2.1 item 4: no round is (0, None)
     assert ReviewSchedule(0, None) == ReviewSchedule(step=0, next_review_at=None)
     assert ReviewSchedule(1, START).next_review_at == START
+
+
+@pytest.mark.parametrize("mastery", [0.99, 0.3])
+def test_TM17_a_wrong_review_caps_mastery_at_the_unproven_cap(mastery: float):
+    # AC-10 (domain): halfway between weak and mastered; a lower mastery is left as it is
+    learning = get_settings().learning
+    cap = (learning.bkt.weak_below + learning.bkt.mastery_threshold) / 2
+    assert reset_mastery(mastery, learning) == pytest.approx(min(mastery, cap))
