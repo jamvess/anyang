@@ -1,6 +1,7 @@
 """Opening the room with a token when the prep has topics: progress card from the database, the
 chosen topic and its reason, and a problem whose answer SymPy verified
-(specs/features/tutor/room-problems-db.md · ai-orchestration §2.2.2, §2.4.6 · AM-11).
+(specs/features/tutor/room-problems-db.md · ai-orchestration §2.2.2, §2.4.6 · AM-11). The topic
+and the mode come from the planner (specs/features/planner/planner-room.md · TM-01, TM-18).
 
 Code chooses the topic, the difficulty and whether the answer is right; the model writes the
 problem and the greeting (CLAUDE.md rules 1, 4). Store calls run in the thread pool: the
@@ -10,7 +11,8 @@ Supabase client blocks.
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from typing import cast
 from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
@@ -19,9 +21,12 @@ from app.ai.call_context import AICallContext
 from app.ai.gateway import AIRateLimitedError, Gateway
 from app.auth import AuthContext
 from app.db.errors import DbUnavailableError
+from app.db.planner import LatestDecision, PlannerInputs, PlannerRepository
 from app.db.room import PrepRecord, RoomRepository, SessionRecord
 from app.db.room_problems import ProblemRecord, ProblemRepository, ProgressFacts
 from app.domain.bkt import (
+    Level,
+    Mode,
     ReadinessTopic,
     TopicProgress,
     level,
@@ -29,9 +34,10 @@ from app.domain.bkt import (
     readiness,
     target_difficulty,
 )
+from app.domain.planner import PlanFacts, PlannerDecision, PlanTopic, plan, plan_in_mode
 from app.domain.room import (
+    MODE_TEXTS,
     TopicFacts,
-    choose_topic,
     focus_text,
     poses_a_problem,
     same_problem,
@@ -62,8 +68,9 @@ from app.settings import LearningConfig, get_settings
 
 log = logging.getLogger(__name__)
 
-# No planner yet, so the mode never changes (bkt-mastery.md §10 item 2).
-MODE = "normal"
+# The mode before any decision of the prep, or when it cannot be read (planner.md §11 item 1 ·
+# planner-room.md §2.5).
+DEFAULT_MODE: Mode = "normal"
 # What the checker grades (spec §2.3 item 2).
 ANSWER_FORMATS = "expression, factored, equation"
 NONE = "none"  # the prompts' word for "nothing"
@@ -94,29 +101,38 @@ def progress_state(row: ProgressFacts | None, cfg: LearningConfig) -> TopicProgr
     return replace(state, mastery=start_mastery(row.mastery, row.self_rating, True, cfg))
 
 
-def topic_level(state: TopicProgress, stars: int, cfg: LearningConfig) -> str:
-    """The level of the card and of `topic_progress.level` (topic-progress-db.md §2.2 item 3):
-    every skill counts as covered until skill coverage exists (§10 item 2)."""
-    return level(state, target_difficulty(stars, MODE, cfg), True, cfg)
+def session_target(stars: int, mode: Mode, cfg: LearningConfig) -> int | None:
+    """The target difficulty of a topic in the session's mode; a topic the mode skips (★ in
+    triage) was chosen from normal's queue, so it is measured at normal's target
+    (planner-room.md §2.2 item 2, §2.5 · self-review)."""
+    target = target_difficulty(stars, mode, cfg)
+    return target if target is not None else target_difficulty(stars, DEFAULT_MODE, cfg)
+
+
+def topic_level(
+    state: TopicProgress, stars: int, cfg: LearningConfig, mode: Mode = DEFAULT_MODE
+) -> str:
+    """The level of the card and of `topic_progress.level` (topic-progress-db.md §2.2 item 3) in
+    the mode of the session (planner-room.md §2.5): every skill counts as covered until skill
+    coverage exists (§10 item 2)."""
+    return level(state, session_target(stars, mode, cfg), True, cfg)
 
 
 def _card(
-    topics: list[TopicFacts], progress: list[ProgressFacts], days: int
-) -> tuple[ProgressCardEvent, dict[UUID, str], dict[UUID, float]]:
-    """The progress card from the database (spec §2.2 item 2), and each topic's level and mastery
-    for choosing the topic."""
+    topics: list[TopicFacts], progress: list[ProgressFacts], days: int, mode: Mode
+) -> tuple[ProgressCardEvent, dict[UUID, str]]:
+    """The progress card from the database (spec §2.2 item 2) in the session's mode, and each
+    topic's level for the greeting."""
     cfg = get_settings().learning
     rows = {p.topic_id: p for p in progress}
-    card_topics, weights, self_weights, levels, mastery = [], [], [], {}, {}
+    card_topics, weights, self_weights, levels = [], [], [], {}
     for topic in topics:
         stars = topic.importance or 0
         row = rows.get(topic.id)
         state = stored_progress(row, cfg)
-        d_target = target_difficulty(stars, MODE, cfg)
-        this_level = topic_level(state, stars, cfg) if row else "not_started"
+        d_target = session_target(stars, mode, cfg)
+        this_level = topic_level(state, stars, cfg, mode) if row else "not_started"
         levels[topic.id] = this_level
-        if row:
-            mastery[topic.id] = row.mastery
         eff = mastery_eff(state.mastery, state.d_max, d_target, cfg)
         rating = row.self_rating if row else None
         shown = row is not None and is_shown(
@@ -143,13 +159,175 @@ def _card(
         self_readiness=self_readiness(self_weights, cfg),
         topics=card_topics,
     )
-    return card, levels, mastery
+    return card, levels
+
+
+def plan_topics(
+    topics: list[TopicFacts],
+    progress: list[ProgressFacts],
+    skills: dict[UUID, int],
+    mode: Mode,
+    cfg: LearningConfig,
+) -> tuple[PlanTopic, ...]:
+    """planner-room.md §2.1 item 1: the planner's view of each topic, with the level and
+    `mastery_eff` of the card in ``mode`` (the previous decision's · planner.md §11 item 1)."""
+    rows = {p.topic_id: p for p in progress}
+    least = cfg.done.min_independent_correct_per_skill
+    out = []
+    for topic in topics:
+        stars = topic.importance or 0
+        row = rows.get(topic.id)
+        state = stored_progress(row, cfg)
+        this_level = topic_level(state, stars, cfg, mode) if row else "not_started"
+        eff = mastery_eff(state.mastery, state.d_max, session_target(stars, mode, cfg), cfg)
+        covered = sum(1 for n in row.skill_coverage.values() if n >= least) if row else 0
+        pending = row is not None and is_pending(row.self_rated_at, row.last_seen_at)
+        checked = (
+            row is not None
+            and row.self_checked_at is not None
+            and (row.last_seen_at is None or row.self_checked_at >= row.last_seen_at)
+        )
+        out.append(
+            PlanTopic(
+                id=topic.id,
+                name=topic.name,
+                order_index=topic.order_index,
+                stars=stars,
+                prereq_ids=topic.prereq_ids,
+                skills_total=skills.get(topic.id, 0),
+                skills_covered=covered,
+                level=cast(Level, this_level),  # topic_level gives a Level
+                mastery_eff=eff,
+                self_rating_pending=row.self_rating if row is not None and pending else None,
+                self_checked=checked,
+            )
+        )
+    return tuple(out)
+
+
+@dataclass(frozen=True)
+class Chosen:
+    """What the planner chose, with the topics it names (planner-room.md §2.2-2.3)."""
+
+    decision: PlannerDecision
+    topic: TopicFacts | None
+    reason_topic: TopicFacts | None
+    inputs: PlannerInputs
+    # False when a session could not read its own row: the decision is not saved, so a short
+    # database error never replaces the mode the user was told (planner-room.md §2.3 item 4).
+    save: bool = True
+
+
+async def read_decision(
+    planner: PlannerRepository | None, prep_id: UUID, session_id: UUID | None = None
+) -> tuple[LatestDecision | None, bool]:
+    """The newest decision of the prep, or of the session when given (planner-room.md §2.3
+    item 2), and whether it could be read; none without a repository (§2.6 item 1)."""
+    if planner is None:
+        return None, True
+    try:
+        if session_id is None:
+            return await run_in_threadpool(planner.latest_decision, prep_id), True
+        return await run_in_threadpool(planner.latest_decision, prep_id, session_id), True
+    except DbUnavailableError as error:
+        log.warning("planner_decisions: %s", error)
+        return None, False
+
+
+async def latest_decision(
+    planner: PlannerRepository | None, prep_id: UUID, session_id: UUID | None = None
+) -> LatestDecision | None:
+    """`read_decision` without whether it was read: a failed read gives none (§2.6 item 1)."""
+    latest, _ = await read_decision(planner, prep_id, session_id)
+    return latest
+
+
+async def save_decision(
+    planner: PlannerRepository | None, session_id: UUID, prep_id: UUID, chosen: Chosen
+) -> None:
+    """One `planner_decisions` row per decision (planner-room.md §2.2 item 4, §2.3 item 3); a
+    failed insert is logged and the room goes on (§2.6 item 3)."""
+    if planner is None or not chosen.save:
+        return
+    try:
+        await run_in_threadpool(
+            planner.record_decision, session_id, prep_id, chosen.decision, chosen.inputs
+        )
+    except DbUnavailableError as error:
+        log.warning("record planner decision: %s", error)
+
+
+async def choose(
+    problems: ProblemRepository,
+    planner: PlannerRepository | None,
+    prep: PrepRecord,
+    session_id: UUID,
+    topics: list[TopicFacts],
+    progress: list[ProgressFacts],
+    days: int,
+    *,
+    in_session: bool,
+    progress_read: bool = True,
+) -> Chosen:
+    """planner-room.md §2.1-2.3: read the planner's input and decide; the caller saves it with
+    `save_decision` (after the greeting at the opening · §2.2 item 4). Inside a
+    session (``in_session``) the mode of the session's own latest decision is kept (§2.3 item
+    2); at the opening a failed read (``progress_read`` false, or the skills) keeps the previous
+    mode, so a database error is never told as a new mode (§2.2 item 5a)."""
+    cfg = get_settings().learning
+    latest, read = await read_decision(planner, prep.id, session_id if in_session else None)
+    previous: Mode | None = latest.mode if latest else None
+    complete = progress_read
+    try:
+        skills = await run_in_threadpool(problems.skill_totals, prep.id)
+    except DbUnavailableError as error:  # every topic counts as one skill (§2.6 item 2)
+        log.warning("topic_skills: %s", error)
+        skills, complete = {}, False
+    inputs = PlannerInputs(
+        topics=plan_topics(topics, progress, skills, previous or DEFAULT_MODE, cfg),
+        facts=PlanFacts(
+            days_left=days,
+            daily_minutes=prep.daily_minutes,
+            minutes_per_problem=None,  # attempts.seconds_to_answer is not written yet (§10 3)
+            current_topic_id=latest.topic_id if latest else None,
+        ),
+        previous_mode=previous,
+    )
+    if in_session and previous is not None:
+        decision = plan_in_mode(inputs.topics, inputs.facts, previous, cfg)
+    elif not in_session and not complete:
+        decision = plan_in_mode(inputs.topics, inputs.facts, previous or DEFAULT_MODE, cfg)
+    else:
+        decision = plan(inputs.topics, inputs.facts, previous, cfg)
+    by_id = {t.id: t for t in topics}
+    return Chosen(
+        decision,
+        by_id.get(decision.topic_id) if decision.topic_id else None,
+        by_id.get(decision.reason_topic_id) if decision.reason_topic_id else None,
+        inputs,
+        save=read or not in_session,
+    )
+
+
+def chosen_focus(chosen: Chosen, levels: dict[UUID, str]) -> str:
+    """`focus` of the greeting (planner-room.md §2.4)."""
+    decision = chosen.decision
+    if chosen.topic is None:
+        return NONE
+    return focus_text(
+        chosen.topic,
+        levels[chosen.topic.id],
+        decision.reason_code,
+        reason_topic=chosen.reason_topic.name if chosen.reason_topic else None,
+        new_mode=decision.mode if decision.mode_changed else None,
+    )
 
 
 async def opening_events(
     gateway: Gateway,
     repo: RoomRepository,
     problems: ProblemRepository,
+    planner: PlannerRepository | None,
     auth: AuthContext,
     prep: PrepRecord,
     session: SessionRecord,
@@ -157,23 +335,35 @@ async def opening_events(
     days: int,
     fallback_greeting: str,
 ) -> AsyncIterator[Event]:
-    """Spec §2.2: session → progress_card → greeting → problem → done."""
+    """Spec §2.2: session → progress_card → greeting → problem → done. The planner decides
+    before the card, which shows the session's mode (planner-room.md §2.2)."""
     yield "session", SessionEvent(session_id=session.id)
+    progress_read = True
     try:
         progress = await run_in_threadpool(problems.list_progress, prep.id)
     except DbUnavailableError:
-        progress = []
-    card, levels, mastery = _card(topics, progress, days)
+        progress, progress_read = [], False
+    chosen = await choose(
+        problems,
+        planner,
+        prep,
+        session.id,
+        topics,
+        progress,
+        days,
+        in_session=False,
+        progress_read=progress_read,
+    )
+    mode = chosen.decision.mode
+    card, levels = _card(topics, progress, days, mode)
     yield "progress_card", card
 
-    cfg = get_settings().learning
     call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
-    chosen = choose_topic(topics, mastery, levels, cfg.bkt.p_init)
     problem: ProblemRecord | None = None
     card_latex = ""
-    if chosen is not None:
+    if chosen.topic is not None:
         found = await _problem_for(
-            gateway, problems, auth, prep.id, session.id, chosen, call_context
+            gateway, problems, auth, prep.id, session.id, chosen.topic, mode, call_context
         )
         if found is not None:
             problem, card_latex = found
@@ -183,8 +373,10 @@ async def opening_events(
         "readiness": f"{round(card.readiness * 100)}%",
         "topics": topic_lines(card),
         "problem": problem.text if problem else NONE,  # never the answer (AM-13)
-        "focus": focus_text(chosen, levels[chosen.id]) if chosen else NONE,
+        "focus": chosen_focus(chosen, levels),
     }
+    if chosen.decision.mode_changed:  # the template also tells a new mode (§2.2 item 5)
+        fallback_greeting = f"{fallback_greeting} {MODE_TEXTS[mode]}"
     said: list[str] = []
     # Closed with the stream: a client that leaves also closes the model's stream.
     async with aclosing(
@@ -192,6 +384,9 @@ async def opening_events(
     ) as greeting:
         async for event in greeting:
             yield event
+    # Saved once the greeting has been sent: a user who leaves before it ends is told a new mode
+    # again at the next opening (planner-room.md §2.2 item 4 · TM-18).
+    await save_decision(planner, session.id, prep.id, chosen)
     ids = await _save_tutor(repo, auth, session, "".join(said))
     if problem is not None:
         problem_card = ProblemEvent(
@@ -203,7 +398,7 @@ async def opening_events(
         # Saved before it is sent, after the greeting (problem-card-history.md §6 item 1).
         await save_problem_card(repo, auth, session.id, problem_card)
         yield "problem", problem_card
-    elif chosen is not None:
+    elif chosen.topic is not None:
         line = get_settings().messages.room.no_problem
         yield "token", TokenEvent(speaker="tutor", text=line)
         ids += await _save_tutor(repo, auth, session, line)  # what was sent is saved (§2.2)
@@ -217,12 +412,14 @@ async def _problem_for(
     prep_id: UUID,
     session_id: UUID,
     topic: TopicFacts,
+    mode: Mode,
     call_context: AICallContext,
 ) -> tuple[ProblemRecord, str] | None:
-    """The open problem of the topic, or a new verified one (spec §2.3); None when there is
-    none. The second value is the card's LaTeX."""
+    """The open problem of the topic, or a new verified one at the target difficulty of the
+    session's mode (spec §2.3 · planner-room.md §2.2 item 2); None when there is none. The second
+    value is the card's LaTeX."""
     cfg = get_settings().learning
-    difficulty = target_difficulty(topic.importance or 0, MODE, cfg)
+    difficulty = session_target(topic.importance or 0, mode, cfg)
     try:
         reused = await run_in_threadpool(problems.open_problem, prep_id, topic.id)
         if reused is not None:
@@ -310,23 +507,39 @@ async def _problem_for(
 async def next_problem(
     gateway: Gateway,
     problems: ProblemRepository,
+    planner: PlannerRepository | None,
     auth: AuthContext,
-    prep_id: UUID,
+    prep: PrepRecord,
     session_id: UUID,
+    days: int,
     call_context: AICallContext,
 ) -> tuple[ProblemRecord, str] | None:
-    """The problem after one has ended (room-answers-db.md §2.2 item 5): the topic and the
-    problem by the rules of the opening (§2.2 item 3, §2.3), in the current session."""
+    """The problem after one has ended (room-answers-db.md §2.2 item 5): the planner's topic in
+    the session's mode, and the problem by the rules of the opening (§2.3), in the current
+    session (planner-room.md §2.3)."""
     try:
-        topics = usable_topics(await run_in_threadpool(problems.list_topics, prep_id))
-        progress = await run_in_threadpool(problems.list_progress, prep_id)
+        topics = usable_topics(await run_in_threadpool(problems.list_topics, prep.id))
+        progress = await run_in_threadpool(problems.list_progress, prep.id)
     except DbUnavailableError:
         return None
-    _, levels, mastery = _card(topics, progress, days=0)  # the card itself comes at opening
-    chosen = choose_topic(topics, mastery, levels, get_settings().learning.bkt.p_init)
-    if chosen is None:  # also no topics (usable_topics gave [])
+    if not topics:  # usable_topics gave []: no planner (planner-room.md §2.1 item 1)
         return None
-    return await _problem_for(gateway, problems, auth, prep_id, session_id, chosen, call_context)
+    chosen = await choose(
+        problems, planner, prep, session_id, topics, progress, days, in_session=True
+    )
+    await save_decision(planner, session_id, prep.id, chosen)
+    if chosen.topic is None:
+        return None
+    mode = chosen.decision.mode
+    return await _problem_for(
+        gateway, problems, auth, prep.id, session_id, chosen.topic, mode, call_context
+    )
+
+
+async def session_mode(planner: PlannerRepository | None, prep_id: UUID, session_id: UUID) -> Mode:
+    """The mode of the session: its own latest decision's, else normal (planner-room.md §2.5)."""
+    latest = await latest_decision(planner, prep_id, session_id)
+    return latest.mode if latest else DEFAULT_MODE
 
 
 async def verified(result: GenerateProblemResult) -> bool:

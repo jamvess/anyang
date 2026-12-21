@@ -36,6 +36,7 @@ Jam ทำ domain ของ planner (`app/domain/planner.py` · #166) และ 
 1. `record_decision(session_id, exam_prep_id, decision, inputs)` insert 1 แถว: `tenant_id`, `user_id` จาก `AuthContext` · `mode = decision.mode` · `reason_code = decision.reason_code` · `decision` jsonb = ทุก field ของ `PlannerDecision` (`mode`, `mode_changed`, `need_minutes`, `available_minutes`, `ratio`, `topic_id`, `reason_code`, `reason_topic_id`) · `inputs` jsonb = `{topics: [PlanTopic…], facts: PlanFacts, previous_mode}` · UUID เป็น string · `ratio` null ได้ · float เก็บตามค่า (ไม่ปัด) · ห้องติวเรียกทุกครั้งที่เรียก `plan()` (Jam ตัดสินจังหวะ · §9)
 2. `previous_mode(exam_prep_id) -> Mode | None` = `mode` ของแถว**ล่าสุด**ของ prep นี้ของผู้ใช้ (เรียง `created_at desc`, `id desc` เมื่อเวลาเท่ากัน) · ไม่มีแถว → `None` · ข้าม session ได้ (mode ของ session ก่อนหน้าคือ "mode ที่บอกผู้ใช้ไปครั้งก่อน" · planner.md §2 ข้อ 6) · **ไม่มีคอลัมน์แยก** (Junior 2026-11-30)
 3. ห้องติวต้องเรียก `previous_mode` **ก่อน** `record_decision` ของรอบนี้ (ไม่งั้นได้ mode ของตัวเอง) · เขียนไว้ใน docstring และ §9 handoff
+4. `latest_decision(exam_prep_id, session_id=None) -> LatestDecision(mode, topic_id) | None` = แถวเดียวกับข้อ 2 พร้อม `decision.topic_id` (null เมื่อ `no_topic`) · ให้ `session_id` → แถวล่าสุดของ session นั้นเท่านั้น (mode ของ session กลางห้อง) · `previous_mode` อ่านผ่านเมธอดนี้ (ไม่กรอง session) · ห้องติวใช้เป็นหัวข้อค้างและ mode ของ session (`specs/features/planner/planner-room.md` §2.1 · เพิ่ม 2026-12-21 · Junior ดูย้อนหลัง)
 
 ### 2.4 stage ของ session
 

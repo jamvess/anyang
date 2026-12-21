@@ -219,12 +219,10 @@ def next_topic(
 # --- §2.4 · the decision ------------------------------------------------------------------------
 
 
-def plan(
-    topics: Sequence[PlanTopic],
-    facts: PlanFacts,
-    previous_mode: Mode | None,
-    cfg: LearningConfig,
-) -> PlannerDecision:
+def _estimate(
+    topics: Sequence[PlanTopic], facts: PlanFacts, cfg: LearningConfig
+) -> tuple[float, float, float | None]:
+    """§2.2 items 1-4: need, available and their ratio (None when available is 0)."""
     p = cfg.planner
     minutes_per_problem = (
         p.default_minutes_per_problem
@@ -232,18 +230,24 @@ def plan(
         else facts.minutes_per_problem
     )
     daily = p.default_daily_minutes if facts.daily_minutes is None else facts.daily_minutes
-
     need = _need_minutes(topics, minutes_per_problem, problems_per_skill(cfg))
     available = facts.days_left * daily
-    ratio = need / available if available > 0 else None
-    # No time at all: work left is over every ratio, no work is under all (spec §2.2 item 4).
-    mode_ratio = ratio if ratio is not None else (math.inf if need > 0 else 0.0)
-    mode = choose_mode(mode_ratio, facts.days_left, cfg)
-    choice = next_topic(topics, mode, facts.current_topic_id, cfg)
+    return need, available, (need / available if available > 0 else None)
 
+
+def _decision(
+    topics: Sequence[PlanTopic],
+    facts: PlanFacts,
+    mode: Mode,
+    mode_changed: bool,
+    estimate: tuple[float, float, float | None],
+    cfg: LearningConfig,
+) -> PlannerDecision:
+    need, available, ratio = estimate
+    choice = next_topic(topics, mode, facts.current_topic_id, cfg)
     return PlannerDecision(
         mode=mode,
-        mode_changed=previous_mode is not None and previous_mode != mode,
+        mode_changed=mode_changed,
         need_minutes=need,
         available_minutes=available,
         ratio=ratio,
@@ -251,3 +255,27 @@ def plan(
         reason_code=choice.reason_code,
         reason_topic_id=choice.reason_topic_id,
     )
+
+
+def plan(
+    topics: Sequence[PlanTopic],
+    facts: PlanFacts,
+    previous_mode: Mode | None,
+    cfg: LearningConfig,
+) -> PlannerDecision:
+    estimate = _estimate(topics, facts, cfg)
+    need, _, ratio = estimate
+    # No time at all: work left is over every ratio, no work is under all (spec §2.2 item 4).
+    mode_ratio = ratio if ratio is not None else (math.inf if need > 0 else 0.0)
+    mode = choose_mode(mode_ratio, facts.days_left, cfg)
+    changed = previous_mode is not None and previous_mode != mode
+    return _decision(topics, facts, mode, changed, estimate, cfg)
+
+
+def plan_in_mode(
+    topics: Sequence[PlanTopic], facts: PlanFacts, mode: Mode, cfg: LearningConfig
+) -> PlannerDecision:
+    """The next topic inside a session, in the mode the session opened with: the mode is told
+    once when the room opens and changes only at the next opening (planner-room.md §2.3 item 2
+    · ai-orchestration §2.5.2). Need and available are computed as usual, to be recorded."""
+    return _decision(topics, facts, mode, False, _estimate(topics, facts, cfg), cfg)

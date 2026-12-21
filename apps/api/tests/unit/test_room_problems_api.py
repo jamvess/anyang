@@ -94,6 +94,11 @@ class FakeProblemRepo:
     def list_skills(self, topic_id: uuid.UUID) -> list[SkillFacts]:
         return list(self.skills.get(topic_id, []))
 
+    # Added for the planner in the room (planner-room.md §2.1 · Jam ok 2026-12-21); no assertion
+    # changed.
+    def skill_totals(self, prep_id: uuid.UUID) -> dict[uuid.UUID, int]:
+        return {topic_id: len(skills) for topic_id, skills in self.skills.items() if skills}
+
     def source_chunks(self, topic_id: uuid.UUID, limit: int) -> list[str]:
         self.chunk_limits.append(limit)
         return self.chunks.get(topic_id, [])[:limit]
@@ -234,7 +239,8 @@ def test_TM02_AM13_open_session_gets_the_focus_and_the_problem_without_its_answe
     parse_sse(signed_in.post(OPEN).text)
 
     [greeting] = requests(fake, "open_session")
-    assert block(greeting, "focus") == "ลิมิต · ความสำคัญ 3/3 · ยังไม่เริ่ม"
+    # planner-room.md §2.4: the planner's reason is added (Jam ok 2026-12-21)
+    assert block(greeting, "focus") == "ลิมิต · ความสำคัญ 3/3 · ยังไม่เริ่ม · หัวข้อถัดไปตามลำดับ"
     assert r"\lim" in block(greeting, "problem")
     assert "= x+2" not in greeting.prompt  # no solution step
     assert "= 4" not in greeting.prompt  # no answer
