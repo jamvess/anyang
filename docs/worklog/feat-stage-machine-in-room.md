@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` ร่าง `specs/features/tutor/stage-room.md`: ต่อ `next_step()` (#168) เข้าห้องติวบน DB · เปิดห้อง = `Start` · ตอบจบข้อ = `Answer` หลัง BKT · โจทย์ถัดไปตาม `ProblemSpec` (skill, ความยาก, purpose) · เขียน `topic_progress.stage`/`fail_streak`/Park และ `tutor_sessions.stage` · `problems_today` จาก `skill_counts` · ลำดับกับ planner (`review_due`, หัวข้อค้าง) · Teach ส่งเข้า `explain_check` · รายการคำถามเปิด
-- [ ] 2. 🙋 Jam review spec + ตอบคำถามเปิด (§10)
+- [x] 1. 🤖 `/spec-feature` ร่าง `specs/features/tutor/stage-room.md`: ต่อ `next_step()` (#168) เข้าห้องติวบน DB · เปิดห้อง = `Start` · ตอบจบข้อ = `Answer` หลัง BKT · โจทย์ถัดไปตาม `ProblemSpec` (skill, ความยาก, purpose) · เขียน `topic_progress.stage`/`fail_streak`/Park และ `tutor_sessions.stage` · `problems_today` จาก `skill_counts` · ลำดับกับ planner (`review_due`, หัวข้อค้าง) · Teach ส่งเข้า `explain_check` · รายการคำถามเปิด
+- [x] 2. 🙋 Jam review spec + ตอบคำถามเปิด (§10)
 - [ ] 3. 🤖 `/spec-to-tests` → test สีแดง
 - [ ] 4. 🙋 Jam review tests
 - [ ] 5. 🤖 `/implement-feature` จน green · ruff + unit ทั้งชุด
@@ -25,11 +25,12 @@
 
 ## Decisions
 
+- 2026-12-22 · spec §10 ทุกข้อตามข้อเสนอ: ถาม planner ทุกครั้ง · ตัดหัวข้อที่ Park ใน session นี้ · ไม่แก้ prompt (AM-09 มุมใหม่ไป PR ถัดไป) · `user_new` false · ไม่ backfill coverage · ขอเฉลย = `no_answer` · แก้ไฟล์ของ Junior ช่วง solo
 - 2026-12-22 · เริ่มหลัง TM-17 (#203) · Jam เลือกข้อนี้เพราะ Park (TM-19) และโจทย์เช็ค self-rating รอข้อนี้
 
 ## Next step
 
-ข้อ 1: `/spec-feature` ร่าง `specs/features/tutor/stage-room.md`
+ข้อ 3: `/spec-to-tests` จาก `specs/features/tutor/stage-room.md`
 
 ## Waiting on
 
@@ -38,4 +39,5 @@
 ## Notes for next time
 
 - ห้องบน DB ไม่มี hint ladder (`ladder` คืน None นอกเดโม่) ผิดครั้งเดียว → `reveal` แล้วจบข้อ · stage machine จะเปลี่ยนเป็น Teach → Verify
+- `skill_coverage` ไม่เคยถูกเขียน (`topic_level` ถือว่าครอบคลุมเสมอ) · spec §2.2 เริ่มเขียนและใช้จริง (TM-16)
 - `generate_problem` v2 รับ `skills` เป็นรายการ: ส่งแค่ skill ที่ stage machine เลือกได้โดยไม่ต้องแก้ prompt
