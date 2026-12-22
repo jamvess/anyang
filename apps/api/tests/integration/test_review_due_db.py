@@ -7,7 +7,8 @@ Helpers and users come from test_planner_db.py and test_room_sessions_db.py.
 Interface this test expects (to be built by /implement-feature):
 - `SupabaseProblemRepository.review_problems(session_id) -> int`
 - `SupabasePlannerRepository.latest_decision`: the topic of a `review_due` row is its
-  `reason_topic_id` (AC-19 · self-review · Jam ok 2026-12-22)
+  `reason_topic_id` (AC-19 · self-review · Jam ok 2026-12-22), and `review_topic_id` is the
+  topic it reviewed, None for other rows (AC-14 · self-review round 2)
 """
 
 from collections.abc import Callable
@@ -92,6 +93,7 @@ def test_TM17_TM01_a_review_row_keeps_the_open_topic_it_came_before(
     ):
         assert latest is not None
         assert (latest.mode, latest.topic_id) == ("tight", UUID(open_one))
+        assert latest.review_topic_id == UUID(due)
 
     alone = _session(admin, user, prep)
     admin.table("planner_decisions").insert(
@@ -101,3 +103,13 @@ def test_TM17_TM01_a_review_row_keeps_the_open_topic_it_came_before(
     ).execute()
     first = repo(user).latest_decision(UUID(prep), UUID(alone))
     assert first is not None and first.topic_id is None
+    assert first.review_topic_id == UUID(due)
+
+    other = _session(admin, user, prep)
+    admin.table("planner_decisions").insert(
+        _decision_row(
+            user, other, prep, "normal", reason_code="continue_topic", decision={"topic_id": due}
+        )
+    ).execute()
+    plain = repo(user).latest_decision(UUID(prep), UUID(other))
+    assert plain is not None and plain.review_topic_id is None

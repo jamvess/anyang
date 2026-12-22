@@ -46,10 +46,13 @@ class PlannerInputs:
 @dataclass(frozen=True)
 class LatestDecision:
     """The newest decision of a prep: the mode the user was told and the topic it chose
-    (`decision.topic_id`, None for `no_topic` · planner-room.md §2.1 items 2-3)."""
+    (`decision.topic_id`, None for `no_topic` · planner-room.md §2.1 items 2-3). A `review_due`
+    row gives the open topic the review came before as ``topic_id`` and the topic it reviewed as
+    ``review_topic_id`` (review-due.md AC-14, AC-19); other rows give None there."""
 
     mode: Mode
     topic_id: UUID | None
+    review_topic_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -235,7 +238,8 @@ class SupabasePlannerRepository:
     ) -> LatestDecision | None:
         """The newest row of the prep by `created_at`, then `id` (spec AC-3, AC-4); with
         ``session_id`` the newest row of that session (planner-room.md §2.3 item 2). The topic of
-        a `review_due` row is the open topic the review came before (review-due.md AC-19)."""
+        a `review_due` row is the open topic the review came before, with the topic it reviewed
+        (review-due.md AC-14, AC-19)."""
 
         def query() -> LatestDecision | None:
             select = (
@@ -254,7 +258,12 @@ class SupabasePlannerRepository:
             decided = rows[0].get("decision") or {}
             review = rows[0].get("reason_code") == "review_due"
             topic = decided.get("reason_topic_id" if review else "topic_id")
-            return LatestDecision(rows[0]["mode"], UUID(str(topic)) if topic else None)
+            reviewed = decided.get("topic_id") if review else None
+            return LatestDecision(
+                rows[0]["mode"],
+                UUID(str(topic)) if topic else None,
+                UUID(str(reviewed)) if reviewed else None,
+            )
 
         return self._run("planner_decisions select", query)
 

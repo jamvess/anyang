@@ -297,13 +297,14 @@ async def choose(
         log.warning("topic_skills: %s", error)
         skills, complete = {}, False
     reviews = await review_problems_used(problems, session_id) if in_session else 0
+    planned = plan_topics(topics, progress, skills, previous or DEFAULT_MODE, cfg)
     inputs = PlannerInputs(
-        topics=plan_topics(topics, progress, skills, previous or DEFAULT_MODE, cfg),
+        topics=planned,
         facts=PlanFacts(
             days_left=days,
             daily_minutes=prep.daily_minutes,
             minutes_per_problem=None,  # attempts.seconds_to_answer is not written yet (§10 3)
-            current_topic_id=latest.topic_id if latest else None,
+            current_topic_id=_open_topic(latest, planned),
             today=today,
             review_problems_used=reviews,
         ),
@@ -323,6 +324,19 @@ async def choose(
         inputs,
         save=read or not in_session,
     )
+
+
+def _open_topic(latest: LatestDecision | None, topics: tuple[PlanTopic, ...]) -> UUID | None:
+    """`current_topic_id` from the latest decision (planner-room.md §2.1 item 2): after a review
+    the topic it reviewed when that is no longer passed (a wrong review · review-due.md AC-14),
+    otherwise the open topic the review came before (AC-19)."""
+    if latest is None:
+        return None
+    levels = {t.id: t.level for t in topics}
+    reviewed = latest.review_topic_id
+    if reviewed is not None and reviewed in levels and levels[reviewed] != "passed":
+        return reviewed
+    return latest.topic_id
 
 
 def chosen_focus(chosen: Chosen, levels: dict[UUID, str]) -> str:
@@ -448,14 +462,39 @@ async def _problem_for(
     value is the card's LaTeX. A ``review`` (review-due.md §2.3 item 3) reuses an open review
     problem only, and a new one is saved with `purpose = 'review'`, which the answer reads to
     book the next round (spaced-review.md §2.2)."""
-    cfg = get_settings().learning
-    difficulty = session_target(topic.importance or 0, mode, cfg)
     try:
         reused = await run_in_threadpool(problems.open_problem, prep_id, topic.id)
-        if reused is not None and (not review or reused.purpose == "review"):
-            return reused, text_latex_of(reused.text)
-        if difficulty is None:  # a skipped topic is never chosen (importance >= 1 · §2.2 item 3)
-            return None
+    except DbUnavailableError:
+        return None
+    if reused is not None and (not review or reused.purpose == "review"):
+        return reused, text_latex_of(reused.text)
+    made = await _generated(
+        gateway, problems, auth, prep_id, session_id, topic, mode, call_context, review=review
+    )
+    if reused is not None:  # a review left the topic's other open problem, made or not (§2.3 3)
+        await _close_unshown(problems, reused)
+    return made
+
+
+async def _generated(
+    gateway: Gateway,
+    problems: ProblemRepository,
+    auth: AuthContext,
+    prep_id: UUID,
+    session_id: UUID,
+    topic: TopicFacts,
+    mode: Mode,
+    call_context: AICallContext,
+    *,
+    review: bool,
+) -> tuple[ProblemRecord, str] | None:
+    """A new verified problem of the topic at the target difficulty of ``mode``, saved; None
+    when it cannot be made (room-problems-db.md §2.3)."""
+    cfg = get_settings().learning
+    difficulty = session_target(topic.importance or 0, mode, cfg)
+    if difficulty is None:  # a skipped topic is never chosen (importance >= 1 · §2.2 item 3)
+        return None
+    try:
         skills = await run_in_threadpool(problems.list_skills, topic.id)
         limit = cfg.session.grounding_chunks
         chunks = await run_in_threadpool(problems.source_chunks, topic.id, limit)
@@ -530,8 +569,6 @@ async def _problem_for(
             )
         except DbUnavailableError:
             return None
-        if reused is not None:  # a review left the topic's other open problem (§2.3 item 3)
-            await _close_unshown(problems, reused)
         return saved, result.text_latex
     return None
 
@@ -539,7 +576,8 @@ async def _problem_for(
 async def _close_unshown(problems: ProblemRepository, left: ProblemRecord) -> None:
     """End the topic's open problem a new review replaced, without an attempt: the room takes
     the newest open problem of the prep as the one awaiting an answer, and this one was not
-    shown in the session (review-due.md §2.3 item 3 · self-review)."""
+    shown in the session, whether the review was made or not (review-due.md §2.3 item 3, AC-20,
+    AC-21 · self-review)."""
     try:
         await run_in_threadpool(problems.end_problem, left.id)
     except DbUnavailableError as error:

@@ -90,12 +90,12 @@ class ReviewProblemRepo(PlannerProblemRepo):
 class ReviewPlannerRepo(FakePlannerRepo):
     """test_planner_room's fake with the topic rule of `latest_decision` (AC-19 · self-review ·
     Jam ok 2026-12-22): the topic of a `review_due` row is its `reason_topic_id`, the open topic
-    the review came before."""
+    the review came before, and the topic it reviewed (AC-14 · self-review round 2)."""
 
     def record_decision(self, session_id, exam_prep_id, decision, inputs) -> None:
         super().record_decision(session_id, exam_prep_id, decision, inputs)
         if decision.reason_code == "review_due":
-            self.latest = Latest(decision.mode, decision.reason_topic_id)
+            self.latest = Latest(decision.mode, decision.reason_topic_id, decision.topic_id)
             self.by_session[session_id] = self.latest
 
 
@@ -273,10 +273,11 @@ def test_TM17_no_review_once_the_session_used_its_slots(room: Room, planner):
 
 
 def test_TM17_a_wrong_review_continues_the_topic(room: Room, planner):
-    # AC-14: only LIMIT is due; the wrong review brings it down (#201) and it is finished next
+    # AC-14: only LIMIT is due; the wrong review brings it down (#201) and it is finished next.
+    # The session's row is the review_due row of LIMIT, with no open topic before it (round 2).
     in_session_review(room)
     room.problems.rows[FACTOR.id] = passed_row(FACTOR.id, None, step=0)
-    planner.by_session[room.session_id] = Latest("normal", LIMIT.id)
+    planner.by_session[room.session_id] = Latest("normal", None, LIMIT.id)
     room.script(**WRONG_ROUND, generate_problem=[generated()])
 
     room.say("(x-7)(x-7)")
@@ -356,5 +357,26 @@ def test_TM17_no_problem_waits_that_was_not_shown(signed_in, fake, repo, store, 
 
     room_api.send(signed_in, session_id, LIMIT_SAID)
 
+    assert left.id in store.ended
+    assert store.session_problem(session_id) is None
+
+
+def test_TM17_a_review_that_cannot_be_made_still_closes_the_left_problem(
+    signed_in, fake, repo, store, planner
+):
+    # AC-21: P1 is not shown when the review cannot be made, so it is closed too (round 2)
+    due = topic("อนุพันธ์", 1, 3)
+    store.topics = [due]
+    store.rows[due.id] = passed_row(due.id, TODAY)
+    left = replace(factor_problem(uuid.uuid4()), topic_id=due.id, purpose="practice")
+    store.problems.append(left)
+    exam(repo, DAYS)
+    tries = 1 + CFG.checker.max_generate_retries
+    script(fake, generate_problem=[RuntimeError("down")] * tries, open_session=["สวัสดี"])
+
+    events = parse_sse(signed_in.post(OPEN).text)
+    session_id = uuid.UUID(events[0][1]["session_id"])
+
+    assert "problem" not in names(events)
     assert left.id in store.ended
     assert store.session_problem(session_id) is None
