@@ -111,6 +111,13 @@ def _required(skills: Sequence[SkillState], cfg: LearningConfig) -> list[SkillSt
     return list(skills)
 
 
+def covered(skills: Sequence[SkillState], cfg: LearningConfig) -> bool:
+    """TM-16 (learning-model §4 item 1): every skill the Done rule asks for has its independent
+    corrects; a topic without skills has none to ask for (stage-room.md §2.2 item 2)."""
+    need = cfg.done.min_independent_correct_per_skill
+    return all(s.independent_correct >= need for s in _required(skills, cfg))
+
+
 def next_skill(skills: Sequence[SkillState], cfg: LearningConfig) -> UUID | None:
     """Spec §2.2 item 3: the open exam skill with most exam_freq, else the least practised."""
     required = _required(skills, cfg)

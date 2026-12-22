@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from app.ai.call_context import AICallContext
 from app.ai.gateway import AIProviderError, AISchemaError, Gateway, Image
 from app.auth import AuthContext, get_auth
-from app.domain.checker import CheckResult, working_missing, working_steps
+from app.domain.checker import CheckResult, ErrorType, working_missing, working_steps
 from app.domain.hint_ladder import Directive, attempt_outcome, decide_directive, unfinished
 from app.models.room import (
     DoneEvent,
@@ -310,7 +310,7 @@ async def _verdict_and_explanation(
             independent = True
         else:
             independent = await _record_attempt(
-                state, key, pending, directive, progress, result.is_correct
+                state, key, pending, directive, progress, result.is_correct, result.error_type
             )
         # Every answer with a verdict (room-answers-db.md §2.3 · PM-01); the demo keeps none.
         await state.record_answer(key, pending, lines, result, independent)
@@ -350,7 +350,7 @@ async def give_up_events(
         wrong_before=progress.wrong_before if progress else None,
         cfg=get_settings().learning.tutoring,
     )
-    await _record_attempt(state, key, pending, directive, progress, False)
+    await _record_attempt(state, key, pending, directive, progress, False, "no_answer")
     await state.remember(key, TUTOR, GAVE_UP_LINE)
     explain_input = _explain_input(pending.problem, directive, NONE, NONE)
     async with aclosing(
@@ -367,16 +367,18 @@ async def _record_attempt(
     directive: Directive,
     progress: LadderProgress | None,
     is_correct: bool,
+    error_type: ErrorType | None,
 ) -> bool:
     """The problem's one attempt (demo: BKT · §2 D, §2 K item 8). With no ladder, every
-    finished answer counts as it is, independent. Returns whether it was independent."""
+    finished answer counts as it is, independent. Returns whether it was independent. The
+    error type moves the stage machine (stage-room.md §2.4 item 1)."""
     if progress is None:
-        await state.record_check(key, pending, is_correct)
+        await state.record_check(key, pending, is_correct, error_type=error_type)
         return True
     outcome = attempt_outcome(directive, progress.wrong_before, get_settings().learning.tutoring)
     if outcome is None:
         return True
-    await state.record_check(key, pending, *outcome)
+    await state.record_check(key, pending, *outcome, error_type=error_type)
     return outcome[1]
 
 

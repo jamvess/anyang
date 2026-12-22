@@ -91,6 +91,7 @@ class FakePlannerRepo:
     by_session: dict[uuid.UUID, Latest] = field(default_factory=dict)
     fail_latest: bool = False
     fail_record: bool = False
+    stage_writes: list[dict[str, Any]] = field(default_factory=list)
 
     def record_decision(self, session_id, exam_prep_id, decision, inputs) -> None:
         if self.fail_record:
@@ -114,6 +115,20 @@ class FakePlannerRepo:
     def previous_mode(self, exam_prep_id) -> str | None:
         latest = self.latest_decision(exam_prep_id)
         return latest.mode if latest else None
+
+    # Added for the stage machine in the room (stage-room.md §2.6 · planner-db.md §2.4-2.6):
+    # no stage rows, nothing counted today, writes are kept; no assertion changed.
+    def topic_stage(self, topic_id):
+        return None
+
+    def save_topic_stage(self, **fields: Any) -> None:
+        self.stage_writes.append(dict(fields))
+
+    def skill_counts(self, topic_id, now) -> dict[uuid.UUID, int]:
+        return {}
+
+    def save_session_stage(self, session_id, **fields: Any) -> bool:
+        return True
 
 
 @dataclass

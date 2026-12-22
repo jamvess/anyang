@@ -18,6 +18,7 @@ from app.domain.bkt import (
     record_attempt,
     target_difficulty,
 )
+from app.domain.checker import ErrorType
 from app.domain.self_rating import mastery_stars
 from app.models.room import ProgressCardEvent, ProgressTopic
 from app.services.checker import CheckProblem
@@ -148,7 +149,12 @@ class DemoRoomState(InMemoryRoomState):
         return DEMO_PROBLEMS[self._index.get(_student(key), 0)].problem_id == problem.problem_id
 
     async def record_check(
-        self, key: str, pending: PendingProblem, is_correct: bool, independent: bool = True
+        self,
+        key: str,
+        pending: PendingProblem,
+        is_correct: bool,
+        independent: bool = True,
+        error_type: ErrorType | None = None,
     ) -> None:
         # A stale preview of a problem already answered is not counted twice (self-review).
         if pending.topic_id is None or not self._is_pending(key, pending):

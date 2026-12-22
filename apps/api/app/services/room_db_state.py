@@ -16,6 +16,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import cast
 from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
@@ -32,10 +33,10 @@ from app.db.room_problems import (
     ProgressChangedError,
     ProgressFacts,
 )
-from app.domain.bkt import record_attempt
-from app.domain.checker import CheckResult
+from app.domain.bkt import Level, Mode, record_attempt
+from app.domain.checker import CheckResult, ErrorType
 from app.domain.exam_prep import bangkok_today, days_left
-from app.domain.room import text_latex_of
+from app.domain.room import TopicFacts, text_latex_of
 from app.domain.spacing import (
     NO_ROUND,
     ReviewSchedule,
@@ -43,9 +44,10 @@ from app.domain.spacing import (
     failed_review,
     reset_mastery,
 )
+from app.domain.stage_machine import Answer, covered, next_step
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
-from app.services import room_db, room_problems
+from app.services import room_db, room_problems, room_stages
 from app.services.checker import CheckProblem
 from app.services.room_state import (
     STUDENT,
@@ -120,6 +122,11 @@ class DbRoomState:
         self._loaded = False
         self._records: dict[str, ProblemRecord] = {}
         self._ended: set[str] = set()  # problems this request has ended
+        # What the stage machine needs of each problem this request counted (stage-room.md
+        # §2.4): the check, the error type, and the topic's level after the BKT step.
+        self._checks: dict[str, tuple[bool, bool]] = {}  # (correct, independent)
+        self._levels: dict[str, tuple[TopicFacts, Level, Mode]] = {}
+        self._steps: dict[str, room_stages.Answered | None] = {}
         if open_problem is not None:
             self._set_pending(open_problem)
 
@@ -201,7 +208,12 @@ class DbRoomState:
         return None
 
     async def record_check(
-        self, key: str, pending: PendingProblem, is_correct: bool, independent: bool = True
+        self,
+        key: str,
+        pending: PendingProblem,
+        is_correct: bool,
+        independent: bool = True,
+        error_type: ErrorType | None = None,
     ) -> None:
         """Called when code decides the problem is over (right, solution, give up): it ends
         now, before the explanation, so a tutor that fails or a client that leaves cannot leave
@@ -209,7 +221,12 @@ class DbRoomState:
         takes its one BKT step (topic-progress-db.md §2), only for a problem this request
         ended: one that stays open could be answered again and counted twice."""
         if await self._is_pending(key, pending) and await self._end(pending):
+            self._checks[pending.problem_id] = (is_correct, independent)
             await self._record_progress(pending, is_correct, independent)
+            # The stage moves now too, before the tutor speaks: an explanation that fails or a
+            # client that leaves cannot skip it (stage-room.md §2.4 item 1 · self-review).
+            now = self._now or datetime.now(UTC)
+            self._steps[pending.problem_id] = await self._answered(pending, now, error_type)
 
     async def _record_progress(
         self, pending: PendingProblem, is_correct: bool, independent: bool
@@ -240,13 +257,16 @@ class DbRoomState:
         # Reads at once: they run before the tutor speaks (self-review PR #135). The prep is for
         # its exam date (spaced-review.md §2.2): without it the rounds stay as they are (§2.3 3).
         # The level is in the session's mode (planner-room.md §2.5).
-        row, topics, prep, mode = await asyncio.gather(
+        # The skills give the coverage the level needs (stage-room.md §2.2 item 2): unread, no
+        # write, so a database error never passes a topic (self-review).
+        row, topics, prep, mode, skills = await asyncio.gather(
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
             self._db("topics", lambda: self._problems.list_topics(prep_id), None),
             self._db("prep", lambda: self._repo.get_prep(prep_id), None),
             room_problems.session_mode(self._planner, prep_id, self._session.id),
+            self._db("skills", lambda: self._problems.list_skills(topic_id), None),
         )
-        if row is failed or topics is None:
+        if row is failed or topics is None or skills is None:  # skills: stage-room.md §2.2 item 2
             return
         facts = row if isinstance(row, ProgressFacts) else None
         before = room_problems.progress_state(facts, cfg)
@@ -260,7 +280,15 @@ class DbRoomState:
         review = pending.purpose == "review"
         if failed_review(was=was, review=review, is_correct=is_correct, cfg=cfg.spacing):
             after = replace(after, mastery=reset_mastery(after.mastery, cfg))
-        level = room_problems.topic_level(after, stars, cfg, mode)
+        # stage-room.md §2.2 item 1: an independent right answer covers the problem's skill once
+        coverage = dict(facts.skill_coverage) if facts else {}
+        record = self._records.get(pending.problem_id)
+        skill_id = record.skill_id if record else None
+        counts_skill = is_correct and independent and skill_id is not None
+        if counts_skill:
+            coverage[skill_id] = coverage.get(skill_id, 0) + 1  # type: ignore[index]
+        skills_covered = covered(room_stages.skill_states(skills, coverage), cfg)
+        level = room_problems.topic_level(after, stars, cfg, mode, skills_covered)
         current = ReviewSchedule(facts.review_step, facts.next_review_at) if facts else NO_ROUND
         rounds = after_attempt(  # spaced-review.md §2.2 · no exam date: no new round (§2.3 3)
             was=was,
@@ -292,9 +320,13 @@ class DbRoomState:
             "self_rating": facts.self_rating if facts else None,
             "self_rated_at": facts.self_rated_at if facts else None,
         }
+        if counts_skill:  # only when it changes: an upsert keeps the column otherwise
+            fields["skill_coverage"] = coverage
         await self._db(
             "save topic progress", lambda: self._problems.save_topic_progress(**fields), None
         )
+        if topic is not None:
+            self._levels[pending.problem_id] = (topic, cast(Level, level), mode)
 
     async def record_answer(
         self,
@@ -366,17 +398,23 @@ class DbRoomState:
         if prep is None:  # no exam date for the planner (planner-room.md §2.6 item 4)
             self._set_pending(None)
             return None
-        today = bangkok_today(self._now or datetime.now(UTC))
+        now = self._now or datetime.now(UTC)
+        today = bangkok_today(now)
         found = await room_problems.next_problem(
             self._gateway,
             self._problems,
             self._planner,
             self._auth,
             prep,
-            self._session.id,
+            self._session,
             days_left(prep.exam_date, today=today),
             self.call_context,
             today,
+            now,
+            # The step record_check took; none taken: the old rule (stage-room.md §2.4 item 5).
+            self._steps.get(
+                answered.problem_id, room_stages.Answered(UUID(str(answered.topic_id)), None)
+            ),
         )
         if found is None:
             self._set_pending(None)
@@ -384,6 +422,34 @@ class DbRoomState:
         record, text_latex = found
         self._set_pending(record, text_latex)
         return self._pending
+
+    async def _answered(
+        self, answered: PendingProblem, now: datetime, error_type: ErrorType | None
+    ) -> room_stages.Answered | None:
+        """The stage machine's step after the answer (stage-room.md §2.4 items 1-2), saved; its
+        step is None when the BKT step was not taken or the input cannot be read (§2.4 item 5).
+        A give-up comes with `no_answer` (§10 item 6)."""
+        if self._planner is None:
+            return None
+        topic_id = UUID(str(answered.topic_id))
+        check = self._checks.get(answered.problem_id)
+        after = self._levels.get(answered.problem_id)
+        if check is None or after is None:
+            return room_stages.Answered(topic_id, None)
+        topic, level, mode = after
+        correct, independent = check
+        record = self._records.get(answered.problem_id)
+        last = (record.skill_id if record else None, answered.difficulty)
+        prep_id = self._session.exam_prep_id
+        state = await room_stages.topic_state(
+            self._problems, self._planner, prep_id, topic, level, now, last
+        )
+        if state is None:
+            return room_stages.Answered(topic_id, None)
+        error = None if correct else error_type
+        step = next_step(state, Answer(correct, error, independent), mode, get_settings().learning)
+        await room_stages.save_step(self._planner, prep_id, self._session.id, topic_id, step, mode)
+        return room_stages.Answered(topic_id, step)
 
     async def remember(self, key: str, role: str, text: str) -> None:
         own_words = role == STUDENT and text == self._student_text
