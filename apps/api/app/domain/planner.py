@@ -11,6 +11,7 @@ import math
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from typing import Literal
 from uuid import UUID
@@ -27,6 +28,7 @@ ReasonCode = Literal[
     "all_passed",
     "no_topic",
     "self_rating_check",
+    "review_due",
 ]
 
 # Constants of the simulation (spec §10 item 1 (a)), not thresholds of the learning model:
@@ -53,6 +55,8 @@ class PlanTopic:
     # attempt came after it, and a passed check of a high rating (goes to the end of the queue)
     self_rating_pending: int | None = None
     self_checked: bool = False
+    # review-due.md §2.1: `topic_progress.next_review_at`, the day of the booked review round
+    next_review_at: date | None = None
 
 
 def _done(t: PlanTopic) -> bool:
@@ -66,6 +70,10 @@ class PlanFacts:
     daily_minutes: float | None
     minutes_per_problem: float | None
     current_topic_id: UUID | None
+    # review-due.md §2.1: today in Bangkok (None: no review is due) and the review problems the
+    # session already gave
+    today: date | None = None
+    review_problems_used: int = 0
 
 
 @dataclass(frozen=True)
@@ -216,6 +224,39 @@ def next_topic(
     return Choice(weakest.id, "all_passed")
 
 
+# --- review-due.md §2.2 · a topic due for review comes first ------------------------------------
+
+
+def due_review(
+    topics: Sequence[PlanTopic], facts: PlanFacts, mode: Mode, cfg: LearningConfig
+) -> Choice | None:
+    """The passed topic whose review round is the oldest due, while the session has review
+    slots left (ai-orchestration §2.5.3 item 1); None otherwise. Triage reviews ★★★ topics only;
+    final has no review: it reviews every ★★★ topic already (review-due.md §10 item 1). The open
+    topic the review comes before is kept as ``reason_topic_id``, so the room finishes it after
+    the reviews (AC-19 · ai-orchestration §2.5.3 item 2)."""
+    today = facts.today
+    if (
+        today is None
+        or mode == "final"
+        or facts.review_problems_used >= cfg.spacing.review_slots_at_session_start
+    ):
+        return None
+    least_stars = 3 if mode == "triage" else 1
+    due = [
+        t
+        for t in topics
+        if t.stars >= least_stars
+        and t.level == "passed"
+        and t.next_review_at is not None
+        and t.next_review_at <= today
+    ]
+    if not due:
+        return None
+    first = min(due, key=lambda t: (t.next_review_at or today, t.order_index))
+    return Choice(first.id, "review_due", facts.current_topic_id)
+
+
 # --- §2.4 · the decision ------------------------------------------------------------------------
 
 
@@ -244,7 +285,9 @@ def _decision(
     cfg: LearningConfig,
 ) -> PlannerDecision:
     need, available, ratio = estimate
-    choice = next_topic(topics, mode, facts.current_topic_id, cfg)
+    choice = due_review(topics, facts, mode, cfg) or next_topic(
+        topics, mode, facts.current_topic_id, cfg
+    )
     return PlannerDecision(
         mode=mode,
         mode_changed=mode_changed,

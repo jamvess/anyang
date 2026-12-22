@@ -32,7 +32,7 @@
    - `days_left` = วันที่เหลือแบบเดียวกับการ์ด (`exam_date − bangkok_today(now)`)
    - `daily_minutes` = `exam_preps.daily_minutes` (null ได้ · `PrepRecord` เพิ่ม field นี้)
    - `minutes_per_problem` = null เสมอใน PR นี้ → planner ใช้ `planner.default_minutes_per_problem` (`attempts.seconds_to_answer` ยังไม่มีใครเขียน · §10 ข้อ 3)
-   - `current_topic_id` = `topic_id` ใน `decision` ของแถวล่าสุดของ prep ใน `planner_decisions` (หัวข้อที่ planner เลือกครั้งก่อน · §10 ข้อ 1)
+   - `current_topic_id` = `topic_id` ใน `decision` ของแถวล่าสุดของ prep ใน `planner_decisions` (หัวข้อที่ planner เลือกครั้งก่อน · §10 ข้อ 1) · แถว `review_due` ใช้ `reason_topic_id` แทน (หัวข้อค้างที่การทวนแทรก · โจทย์ทวนไม่ใช่หัวข้อค้าง · `review-due.md` AC-19) ยกเว้นหัวข้อที่ทวน (`topic_id` ของแถวนั้น) ไม่ `passed` แล้ว (ทวนผิด) → หัวข้อที่ทวน (`review-due.md` AC-14)
 3. **`previous_mode`** = `mode` ของแถวล่าสุดเดียวกัน (planner-db §2.3) · อ่าน mode และหัวข้อจากแถวเดียวกันใน query เดียว (`latest_decision(prep_id)` ใหม่ · §11) · ข้อ 2–3 นี้ใช้ตอน**เปิดห้อง** · กลาง session อ่านแถวของ session นี้เท่านั้น (§2.3 ข้อ 2)
 
 ### 2.2 เปิดห้อง (room-problems-db §2.2 · แทน `choose_topic`)
@@ -65,6 +65,7 @@
 | `final_review` | ทวนก่อนสอบ |
 | `all_passed` | ผ่านครบแล้ว ทวนหัวข้อที่ยังแม่นน้อยที่สุด |
 | `self_rating_check` | เช็คดาวที่ให้ตัวเอง |
+| `review_due` | ถึงรอบทบทวน (`review-due.md` §2.4) |
 
 | mode ใหม่ (เมื่อ `mode_changed`) | ข้อความ mode |
 |---|---|
@@ -178,7 +179,7 @@ test เดิมของห้องที่ assert หัวข้อจา�
 
 ## 9. Out of scope
 
-- TM-17 หัวข้อที่ถึงรอบทวน (`review_due` · สูงสุด `spacing.review_slots_at_session_start` ข้อตอนต้น session) และโจทย์ `purpose = review` (PR ถัดไป · ต่อจาก planner นี้)
+- TM-17 หัวข้อที่ถึงรอบทวน (`review_due`) และโจทย์ `purpose = review` · ทำแล้วใน `review-due.md` (input `next_review_at`, `today`, `review_problems_used` เพิ่มจาก §2.1)
 - stage machine (probe → teach → verify → practice · TM-03, TM-04) · `save_session_stage` / `tutor_sessions.current_topic_id`
 - Park และ prerequisite จาก Park (TM-19)
 - ห้องติวเขียน `self_checked_at` หลังตอบโจทย์เช็คถูกครบ และจำนวนข้อของการเช็ค (`planner.self_rating_check_problems`) (§10 ข้อ 7)

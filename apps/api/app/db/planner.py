@@ -13,7 +13,7 @@ Order in the room (spec §2.3 item 3, §9): `previous_mode` → `plan()` → `re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, time
+from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Protocol
 from uuid import UUID
 
@@ -46,10 +46,13 @@ class PlannerInputs:
 @dataclass(frozen=True)
 class LatestDecision:
     """The newest decision of a prep: the mode the user was told and the topic it chose
-    (`decision.topic_id`, None for `no_topic` · planner-room.md §2.1 items 2-3)."""
+    (`decision.topic_id`, None for `no_topic` · planner-room.md §2.1 items 2-3). A `review_due`
+    row gives the open topic the review came before as ``topic_id`` and the topic it reviewed as
+    ``review_topic_id`` (review-due.md AC-14, AC-19); other rows give None there."""
 
     mode: Mode
     topic_id: UUID | None
+    review_topic_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -109,9 +112,12 @@ class PlannerRepository(Protocol):
 
 
 def _json(value: Any) -> Any:
-    """UUIDs as strings and tuples as lists, everything else as it is (floats are not rounded)."""
+    """UUIDs as strings, days as ISO text (`next_review_at`, `today` · review-due.md §2.3 item
+    5) and tuples as lists, everything else as it is (floats are not rounded)."""
     if isinstance(value, UUID):
         return str(value)
+    if isinstance(value, date):
+        return value.isoformat()
     if isinstance(value, dict):
         return {key: _json(item) for key, item in value.items()}
     if isinstance(value, list | tuple):
@@ -231,12 +237,14 @@ class SupabasePlannerRepository:
         self, exam_prep_id: UUID, session_id: UUID | None = None
     ) -> LatestDecision | None:
         """The newest row of the prep by `created_at`, then `id` (spec AC-3, AC-4); with
-        ``session_id`` the newest row of that session (planner-room.md §2.3 item 2)."""
+        ``session_id`` the newest row of that session (planner-room.md §2.3 item 2). The topic of
+        a `review_due` row is the open topic the review came before, with the topic it reviewed
+        (review-due.md AC-14, AC-19)."""
 
         def query() -> LatestDecision | None:
             select = (
                 self._db.table("planner_decisions")
-                .select("mode,decision")
+                .select("mode,decision,reason_code")
                 .eq("exam_prep_id", str(exam_prep_id))
                 .eq("user_id", str(self._user_id))
             )
@@ -247,8 +255,15 @@ class SupabasePlannerRepository:
             )
             if not rows:
                 return None
-            topic = (rows[0].get("decision") or {}).get("topic_id")
-            return LatestDecision(rows[0]["mode"], UUID(str(topic)) if topic else None)
+            decided = rows[0].get("decision") or {}
+            review = rows[0].get("reason_code") == "review_due"
+            topic = decided.get("reason_topic_id" if review else "topic_id")
+            reviewed = decided.get("topic_id") if review else None
+            return LatestDecision(
+                rows[0]["mode"],
+                UUID(str(topic)) if topic else None,
+                UUID(str(reviewed)) if reviewed else None,
+            )
 
         return self._run("planner_decisions select", query)
 

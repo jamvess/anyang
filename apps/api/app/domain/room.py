@@ -150,6 +150,7 @@ REASON_TEXTS = {
     "final_review": "ทวนก่อนสอบ",
     "all_passed": "ผ่านครบแล้ว ทวนหัวข้อที่ยังแม่นน้อยที่สุด",
     "self_rating_check": "เช็คดาวที่ให้ตัวเอง",
+    "review_due": "ถึงรอบทบทวน",  # review-due.md §2.4
 }
 
 # What a new mode means, said once when it changes (planner-room.md §2.4 · TM-18).

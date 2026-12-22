@@ -146,6 +146,11 @@ class ProblemRepository(Protocol):
         (§2.3 item 2 · v2)."""
         ...
 
+    def review_problems(self, session_id: UUID) -> int:
+        """The session's problems with `purpose = 'review'`, ended or not (review-due.md §2.3
+        item 1)."""
+        ...
+
     def add_problem(self, **fields: Any) -> ProblemRecord:
         """Insert a `problems` row from its columns; the saved row."""
         ...
@@ -488,6 +493,22 @@ class SupabaseProblemRepository:
             ),
         )
         return [_problem(row) for row in rows]
+
+    def review_problems(self, session_id: UUID) -> int:
+        """The session's problems with `purpose = 'review'` (review-due.md §2.3 item 1)."""
+        rows = self._run(
+            "review problems",
+            lambda: (
+                self._db()
+                .table("problems")
+                .select("id")
+                .eq("session_id", str(session_id))
+                .eq("purpose", "review")
+                .execute()
+                .data
+            ),
+        )
+        return len(rows)
 
     def add_problem(self, **fields: Any) -> ProblemRecord:
         rows = self._run(

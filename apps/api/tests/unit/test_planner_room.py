@@ -78,6 +78,7 @@ class Latest:
 
     mode: str
     topic_id: uuid.UUID | None
+    review_topic_id: uuid.UUID | None = None  # the topic a review_due row reviewed (#203)
 
 
 @dataclass

@@ -34,6 +34,13 @@ def test_TM02_focus_gives_the_reason_of_the_choice(reason_code: str, reason: str
     assert focus_text(LIMIT, "not_started", reason_code) == f"{BASE} · {reason}"
 
 
+def test_TM17_TM02_a_review_says_its_round_is_due():
+    # review-due.md §2.4 · AC-10 (a row added; the rows above are unchanged)
+    text = focus_text(LIMIT, "passed", "review_due")
+
+    assert text == "ลิมิต · ความสำคัญ 3/3 · ผ่าน · ถึงรอบทบทวน"
+
+
 def test_SM02_TM02_a_prerequisite_names_the_topic_that_needs_it():
     text = focus_text(LIMIT, "not_started", "prerequisite_first", reason_topic="อนุพันธ์")
 

@@ -99,6 +99,11 @@ class FakeProblemRepo:
     def skill_totals(self, prep_id: uuid.UUID) -> dict[uuid.UUID, int]:
         return {topic_id: len(skills) for topic_id, skills in self.skills.items() if skills}
 
+    # Added for review problems (review-due.md §2.3 item 1 · Jam ok 2026-12-21); no assertion
+    # changed.
+    def review_problems(self, session_id: uuid.UUID) -> int:
+        return sum(1 for p in self.problems if p.session_id == session_id and p.purpose == "review")
+
     def source_chunks(self, topic_id: uuid.UUID, limit: int) -> list[str]:
         self.chunk_limits.append(limit)
         return self.chunks.get(topic_id, [])[:limit]
