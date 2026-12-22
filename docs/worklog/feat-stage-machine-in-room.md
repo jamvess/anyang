@@ -1,0 +1,41 @@
+# stage machine เข้าห้องติว
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `feat/stage-machine-in-room` |
+| Checklist item | stage machine: probe → teach → Verify ด้วยโจทย์แบบเดียวกัน → practice (TM-03, TM-04, AM-08, AM-09) · ผ่านตาม skill (TM-16, SM-12) |
+| Status | in progress · 2026-12-22 |
+
+## Plan
+
+- [ ] 1. 🤖 `/spec-feature` ร่าง `specs/features/tutor/stage-room.md`: ต่อ `next_step()` (#168) เข้าห้องติวบน DB · เปิดห้อง = `Start` · ตอบจบข้อ = `Answer` หลัง BKT · โจทย์ถัดไปตาม `ProblemSpec` (skill, ความยาก, purpose) · เขียน `topic_progress.stage`/`fail_streak`/Park และ `tutor_sessions.stage` · `problems_today` จาก `skill_counts` · ลำดับกับ planner (`review_due`, หัวข้อค้าง) · Teach ส่งเข้า `explain_check` · รายการคำถามเปิด
+- [ ] 2. 🙋 Jam review spec + ตอบคำถามเปิด (§10)
+- [ ] 3. 🤖 `/spec-to-tests` → test สีแดง
+- [ ] 4. 🙋 Jam review tests
+- [ ] 5. 🤖 `/implement-feature` จน green · ruff + unit ทั้งชุด
+- [ ] 6. 🤖 (ถ้า spec เลือกส่ง Teach เข้า prompt) prompt `explain_check` v4 + eval ผ่าน
+- [ ] 7. 🤖 `/work-done` (self-review `/code-review high` · PR description · checklist)
+
+## Definition of done
+
+- ห้องติวบน DB ตัดสิน stage ด้วย `app/domain/stage_machine.py`: probe ก่อนสอน, ผิด → สอนทันทีแล้ว Verify ด้วยโจทย์ skill เดิม, ถูก → practice skill ถัดไป, ผ่านตาม skill → Done แล้ว planner เลือกหัวข้อต่อ
+- `topic_progress.stage`, `fail_streak`, `parked_*` และ `tutor_sessions.stage` ถูกเขียนทุกครั้งที่ stage เปลี่ยน
+- ทุก AC ของ `stage-room.md` มี test ที่ผ่าน · CI เขียว
+
+## Decisions
+
+- 2026-12-22 · เริ่มหลัง TM-17 (#203) · Jam เลือกข้อนี้เพราะ Park (TM-19) และโจทย์เช็ค self-rating รอข้อนี้
+
+## Next step
+
+ข้อ 1: `/spec-feature` ร่าง `specs/features/tutor/stage-room.md`
+
+## Waiting on
+
+ไม่มี (`topic_stage`, `save_topic_stage`, `skill_counts`, `save_session_stage` ใน `app/db/planner.py` ของ Junior มีแล้วตั้งแต่ planner-db · ถ้าต้องแก้ไฟล์ของ Junior จะบอกในแชทกลุ่มตอนเปิดเทอม)
+
+## Notes for next time
+
+- ห้องบน DB ไม่มี hint ladder (`ladder` คืน None นอกเดโม่) ผิดครั้งเดียว → `reveal` แล้วจบข้อ · stage machine จะเปลี่ยนเป็น Teach → Verify
+- `generate_problem` v2 รับ `skills` เป็นรายการ: ส่งแค่ skill ที่ stage machine เลือกได้โดยไม่ต้องแก้ prompt
