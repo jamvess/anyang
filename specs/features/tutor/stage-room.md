@@ -6,7 +6,7 @@
 | Requirements | TM-03 (probe ก่อนสอน) · TM-04 (สลับ explain กับ practice ทีละหัวข้อ) · AM-08 (Verify ด้วยโจทย์แบบเดียวกัน) · AM-09 (มุมใหม่ · ดู §10 ข้อ 3) · TM-16 (ผ่านตาม skill) · SM-12 (skills ของหัวข้อ) · TM-19 (เข้า Park เท่านั้น) |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูย้อนหลัง (`app/db/room_problems.py` เป็นของ Junior) |
-| Status | approved 2026-12-22 (Jam · §10 ทุกข้อตามข้อเสนอ) |
+| Status | approved 2026-12-22 (Jam · §10 ทุกข้อตามข้อเสนอ) · implemented 2026-12-22 |
 | Related system spec | ai-orchestration.md §2.2.3–2.2.4, §2.2.10, §2.5.4 · learning-model.md §4, §7 · `tutor/stage-machine.md` (pure function `next_step` · #168) · `planner/planner-db.md` §2.4–2.6 (`save_session_stage`, `topic_stage`, `save_topic_stage`, `skill_counts`) · `planner/planner-room.md` §2.2–2.3 · `planner/review-due.md` · `tutor/room-problems-db.md` §2.3 · `tutor/room-answers-db.md` §2.2 · `planner/topic-progress-db.md` §2 · `config/learning.yaml` → `stages.*`, `park.*`, `done.*` |
 
 ## 1. Context
@@ -38,9 +38,10 @@
 1. planner เลือกหัวข้อเหมือนเดิม (`choose` · `review_due` ก่อน · planner-room §2.2)
 2. `review_due` → เหมือน review-due §2.3 ทุกอย่าง (ไม่เรียก stage machine · ความยาก `session_target` · `purpose = review`)
 3. หัวข้ออื่น: หัวข้อมีโจทย์ค้าง (`open_problem`) → แสดงข้อนั้นเหมือนเดิม · ไม่เรียก stage machine · ไม่เขียน stage
+3a. **หัวข้อที่ผ่านแล้วที่ planner เลือก** (ระดับใน input ของ planner = `passed` · `all_passed`, `final_review` · planner.md §2.3 ข้อ 3, 6) → โจทย์ตามกฎเดิม (`session_target`, ทุก skill, `practice` · room-problems-db §2.3) · ไม่เรียก `Start` (Start ของหัวข้อที่ผ่านแล้วให้ Done ไม่มีโจทย์ · self-review ตอน implement · Jam 2026-12-22 · AC-24)
 4. ไม่มีโจทย์ค้าง → `next_step(state, Start(user_new=false), mode)` (§10 ข้อ 4):
    - ได้ `problem` → สร้างโจทย์ตาม §2.5 · เขียน stage ตาม §2.6
-   - ไม่ได้ (`done` เพราะผ่านแล้วด้วย mode นี้ หรือ `park` · `too_many_today`) → เขียน stage ตาม §2.6 แล้วถาม planner ใหม่โดยตัดหัวข้อนั้นออก (§2.7) · ไม่มีหัวข้อเหลือ → เปิดห้องแบบไม่มีโจทย์เหมือนเดิม (`no_topic`)
+   - ไม่ได้ (`park` · `too_many_today` · หรือ `done` เมื่อระดับที่อ่านตอน Start ต่างจาก input ของ planner) → เขียน stage ตาม §2.6 แล้วถาม planner ใหม่โดยตัดหัวข้อนั้นออก (§2.7) · ไม่มีหัวข้อเหลือ → เปิดห้องแบบไม่มีโจทย์เหมือนเดิม (`no_topic`)
 5. `focus` และคำทักเหมือนเดิม (planner-room §2.4) · ไม่บอก stage
 
 ### 2.4 หลังตอบจบข้อ (room-answers-db §2.2 ข้อ 4–5)
@@ -53,6 +54,7 @@
 2. เขียน stage ตาม §2.6
 3. **โจทย์ถัดไป:** ถาม planner เหมือนเดิมทุกครั้ง (บันทึก `planner_decisions` · planner-room §2.3 · §10 ข้อ 1):
    - planner เลือก**หัวข้อเดิม**และ Step มี `problem` → สร้างโจทย์ตาม Step (§2.5)
+   - planner เลือกหัวข้อเดิมที่ผ่านแล้ว (Step `done` · `all_passed` / `final_review`) → §2.3 ข้อ 3a
    - planner เลือก**หัวข้ออื่น** (Done, `review_due`, prerequisite …) → หัวข้อนั้นตาม §2.3 ข้อ 2–4 (ใช้โจทย์ค้าง หรือ `Start`) · stage ของหัวข้อเดิมคงอยู่ กลับมาเมื่อไหร่ `Start` ให้ทำต่อจาก stage นั้น (stage-machine §2.3 ข้อ 4)
    - Step เป็น `park` → หัวข้อนั้นถูกตัดออกจาก planner ตาม §2.7 ก่อนถาม
 4. คำอธิบายหลังตรวจ (`explain_check`) เหมือนเดิม: ผิด → `reveal` (อธิบายตาม `error_type` แล้วเฉลยเต็ม) · ถูก → `praise_and_show` (§10 ข้อ 3)
@@ -121,6 +123,7 @@ unit ใช้ fake repository + fake AI ของ `test_planner_room.py` / `tes
 - **AC-19 (TM-04)** อ่าน `topic_stage` / skills / `skill_counts` ไม่ได้ → ไม่เขียน stage · โจทย์ตามกฎเดิม (`session_target`, ทุก skill) · stream จบปกติ
 - **AC-20 (TM-04)** `save_topic_stage` หรือ `save_session_stage` ล้ม → log · ยังได้โจทย์ตาม Step
 - **AC-21 (TM-03)** สร้างโจทย์ตาม Step ไม่ได้ → `no_problem` (เปิด) / ไม่มีโจทย์ถัดไป · stage ที่เขียนแล้วคงไว้
+- **AC-24 (TM-01, TM-18)** หัวข้อที่ผ่านแล้วที่ planner เลือก: Given ทุกหัวข้อ `passed` (normal · `all_passed`) When เปิดห้อง Then ได้โจทย์ของหัวข้อที่ `mastery_eff` ต่ำสุด `purpose = practice` ความยาก `session_target` · ไม่เขียน stage · Given ตอบโจทย์นั้นถูก When โจทย์ถัดไป Then stage `done` ถูกเขียน และยังได้โจทย์ (`all_passed`) · Given mode final (★★★ ผ่านแล้ว · `final_review`) When เปิดห้อง Then ได้โจทย์เหมือนกัน (self-review ตอน implement · Jam 2026-12-22)
 
 **DB และ tenant (integration · Supabase ในเครื่อง)**
 
@@ -149,7 +152,7 @@ unit ใช้ fake repository + fake AI ของ `test_planner_room.py` / `tes
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_stage_room.py` (ใหม่ · fake ของ `test_planner_room.py` + stage ของ fake planner repo · `now` ตรึง) | unit | AC-1 ถึง AC-21 |
+| `tests/unit/test_stage_room.py` (ใหม่ · fake ของ `test_planner_room.py` + stage ของ fake planner repo · `now` ตรึง) | unit | AC-1 ถึง AC-21, AC-24 |
 | `tests/unit/test_room_progress.py` หรือไฟล์ของ `topic_level` เดิม | unit | AC-12 (ระดับ + coverage) |
 | `tests/integration/test_stage_room_db.py` (ใหม่) | integration | AC-22, AC-23, AC-tenant |
 
@@ -162,7 +165,9 @@ unit ใช้ fake repository + fake AI ของ `test_planner_room.py` / `tes
 
 ## 10. Open questions
 
-ตัดสินแล้ว (Jam 2026-12-22): ทุกข้อตามข้อเสนอ · ข้อ 1 (ก) · 2 (ก) · 3 (ก) · 4 false เสมอ · 5 (ก) · 6 `no_answer` · 7 Jam เขียนช่วง solo
+ตัดสินแล้ว (Jam 2026-12-22): ทุกข้อตามข้อเสนอ · ข้อ 1 (ก) · 2 (ก) · 3 (ก) · 4 false เสมอ · 5 (ก) · 6 `no_answer` · 7 Jam เขียนช่วง solo · ข้อ 8 (เจอตอน implement · Jam 2026-12-22) (ก)
+
+8. **หัวข้อที่ผ่านแล้วที่ planner ตั้งใจเลือก** (`all_passed`, `final_review`): Start ให้ Done ไม่มีโจทย์ แล้ว §2.3 ข้อ 4 ตัดออกจนไม่มีโจทย์เลย (final ไม่มีโจทย์ทั้ง mode) · (ก) **ข้อเสนอ:** โจทย์ตามกฎเดิม ไม่เรียก Start (§2.3 ข้อ 3a · AC-24) · (ข) ให้ stage machine มีโจทย์ฝึกของหัวข้อที่ผ่านแล้ว (แก้ stage-machine.md)
 
 1. **ลำดับกับ planner หลังตอบ:** Step ของหัวข้อเดิมมีโจทย์ (เช่น Verify) แต่ planner ทุกครั้งอาจเลือกหัวข้ออื่น (`review_due` ข้ามเที่ยงคืน, prerequisite)
    - (ก) **ข้อเสนอ:** ถาม planner ทุกครั้งเหมือนเดิม (บันทึก decision ทุกข้อ · review-due AC-14 ยังจริง) · หัวข้อเดิม → โจทย์ตาม Step · หัวข้ออื่น → Start ของหัวข้อนั้น · stage เดิมรอไว้ (§2.4 ข้อ 3) · Verify ถูกแทรกได้แค่กรณีที่ planner มีเหตุผลก่อน "หัวข้อค้าง" (ทวนตามรอบตั้งแต่เปิดห้องมาก่อนอยู่แล้ว จึงแทรกกลางหัวข้อได้แค่ตอนข้ามเที่ยงคืน)

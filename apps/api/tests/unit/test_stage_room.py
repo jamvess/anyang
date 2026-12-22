@@ -552,7 +552,8 @@ def test_TM17_TM04_a_review_answer_goes_through_the_stage_machine(room: Room, pl
     room.problems.topics = [limit_topic(), factor_topic()]
     room.problems.skills = {LIMIT.id: [a]}
     room.problems.problems[-1] = replace(room.problems.problems[-1], purpose="review")
-    room.problems.rows[LIMIT.id] = passed_row(LIMIT.id, TODAY)
+    # passed: its exam skill is covered (§2.2 · Jam ok 2026-12-22)
+    room.problems.rows[LIMIT.id] = passed_row(LIMIT.id, TODAY) | {"skill_coverage": {a.id: NEED}}
     room.problems.rows[FACTOR.id] = passed_row(FACTOR.id, None, step=0)
     planner.by_session[room.session_id] = Latest("normal", None, LIMIT.id)  # the review_due row
     exam(room.repo, DAYS)
@@ -639,6 +640,49 @@ def test_TM19_a_topic_parked_in_an_earlier_session_starts_again_with_a_probe(
         "park_reason": None,
     }
     assert store.rows[LIMIT.id]["parked_reason"] is None
+
+
+# --- passed topics the planner chooses ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("days", "reason"),
+    [(DAYS, "all_passed"), (CFG.planner.final_mode_days_left, "final_review")],
+    ids=["all passed", "final"],
+)
+def test_TM01_TM18_a_passed_topic_the_planner_chooses_gets_a_problem_by_the_old_rule(
+    signed_in, fake, repo, store, planner, days, reason
+):
+    # AC-24: no skills; LIMIT was practised before (an ended problem), so the old rule says practice
+    store.topics = [limit_topic(), factor_topic()]
+    store.skills = {}
+    store.rows[LIMIT.id] = passed_row(LIMIT.id, None, step=0)
+    store.rows[FACTOR.id] = passed_row(FACTOR.id, None, step=0)
+    ended(store, LIMIT.id, None, 2)
+    exam(repo, days)
+
+    open_room(signed_in, fake)
+
+    assert only(planner)["decision"].reason_code == reason
+    made = store.inserted[0]
+    assert (made["topic_id"], made["purpose"], made["difficulty"]) == (LIMIT.id, "practice", CAP3)
+    assert planner.saved_stages == []
+
+
+def test_TM01_a_passed_topic_answered_right_is_done_and_the_room_goes_on(room: Room, planner):
+    # AC-24
+    room.problems.topics = [limit_topic(), factor_topic()]
+    room.problems.skills = {}
+    room.problems.rows[LIMIT.id] = passed_row(LIMIT.id, None, step=0)
+    room.problems.rows[FACTOR.id] = passed_row(FACTOR.id, None, step=0)
+    planner.by_session[room.session_id] = Latest("normal", LIMIT.id)
+    exam(room.repo, DAYS)
+
+    answer_right(room)
+
+    assert last_stage(planner)["stage"] == "done"
+    assert planner.recorded[-1]["decision"].reason_code == "all_passed"
+    assert room.problems.inserted != []
 
 
 # --- failures -----------------------------------------------------------------------------------

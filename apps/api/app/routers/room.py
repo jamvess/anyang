@@ -179,7 +179,18 @@ def _open_and_save(
     days = days_left(prep.exam_date, today=today)
     return _sse(
         room_problems.opening_events(
-            gateway, repo, problems, planner, auth, prep, session, topics, days, greeting, today
+            gateway,
+            repo,
+            problems,
+            planner,
+            auth,
+            prep,
+            session,
+            topics,
+            days,
+            greeting,
+            today,
+            now,
         )
     )
 

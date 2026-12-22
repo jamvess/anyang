@@ -148,7 +148,7 @@
 
 ## 9. Out of scope
 
-- ต่อเข้าห้องติว: อ่าน/เขียน `topic_progress`, นับ `problems_today`, ส่ง `teach` + `problem` เข้า directive ของ prompt, ตัดสิน `user_new` จากข้อความ (PR ถัดไปหลัง 23 พ.ย.)
+- ต่อเข้าห้องติว: อ่าน/เขียน `topic_progress`, นับ `problems_today`, ส่ง `teach` + `problem` เข้า directive ของ prompt, ตัดสิน `user_new` จากข้อความ (PR ถัดไปหลัง 23 พ.ย.) · **ทำแล้ว 22 ธ.ค. ใน `stage-room.md`** (ยกเว้น `teach` เข้า prompt และ `user_new` จากข้อความ · stage-room §9)
 - Park ฝั่งกลับเข้า queue (`park.return_after_sessions`) และ push หัวข้อพื้นฐานเมื่อ error ล่าสุดเป็น `prerequisite` (TM-19 · S6) · ทวนตามรอบ (TM-17 · S6)
 - source ของโจทย์ (ข้อสอบเก่าที่ความยาก 3 · ห้ามซ้ำ) · interleaving (Could)
 - hint ladder ของเดโม่ (§10 ข้อ 1)

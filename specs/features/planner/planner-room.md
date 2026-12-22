@@ -26,7 +26,7 @@
    - `prereq_ids` = `topics.prereq_ids` (null → ว่าง) · `TopicFacts` เพิ่ม field นี้
    - `skills_total` = จำนวนแถว `topic_skills` ของหัวข้อที่ไม่ `excluded` (เหมือน `list_skills` ที่ให้โจทย์) · อ่านทั้ง prep ครั้งเดียว (หัวข้อของ prep แล้ว skill ของหัวข้อเหล่านั้น) ไม่ใช่ query ต่อหัวข้อ
    - `skills_covered` = จำนวน skill ใน `topic_progress.skill_coverage` ที่ค่า ≥ `done.min_independent_correct_per_skill` (ไม่มีแถว → 0 · ตอนนี้ยังไม่มีใครเขียน `skill_coverage` จึงเป็น 0 ทุกหัวข้อ · §10 ข้อ 4)
-   - `level`, `mastery_eff` = ค่าเดียวกับการ์ด (`_card`: `stored_progress` · `topic_level` · `mastery_eff`) คำนวณด้วย **mode ก่อนหน้า** (`previous_mode`, null → `normal`) เพราะระดับเป้าขึ้นกับ mode (planner.md §11 ข้อ 1)
+   - `level`, `mastery_eff` = ค่าเดียวกับการ์ด (`_card`: `stored_progress` · `topic_level` · `mastery_eff`) คำนวณด้วย **mode ก่อนหน้า** (`previous_mode`, null → `normal`) เพราะระดับเป้าขึ้นกับ mode (planner.md §11 ข้อ 1) · ผ่านได้เมื่อ skill ที่ต้องครอบคลุมครบ (`tutor/stage-room.md` §2.2 ข้อ 2 · 22 ธ.ค.)
    - `self_rating_pending` = `self_rating` ถ้า `is_pending(self_rated_at, last_seen_at)` · ไม่งั้น null · `self_checked` = `self_checked_at` ไม่ null และ `≥ last_seen_at` (self-rating-stars §2.6 ข้อ 1)
 2. **facts:**
    - `days_left` = วันที่เหลือแบบเดียวกับการ์ด (`exam_date − bangkok_today(now)`)
@@ -50,6 +50,7 @@
 1. อ่าน input ตาม §2.1 (`days_left` จาก `exam_date` ของ prep และ `now` ของ request)
 2. **mode คงที่ทั้ง session:** ใช้ mode และหัวข้อของ**แถวล่าสุดของ session นี้** (`latest_decision(prep_id, session_id)` · = mode ที่เปิดห้อง) ไม่ใช่แถวล่าสุดของ prep (session อื่นหรือแท็บอื่นของ prep เดียวกันอาจเขียนแถวที่ใหม่กว่า · self-review) · ไม่คำนวณ mode ใหม่กลาง session · planner เลือกหัวข้อด้วย mode นี้ (`plan_in_mode`) · `mode_changed = false` · `need`, `available`, `ratio` คำนวณตามปกติเพื่อบันทึก (§10 ข้อ 2)
 3. บันทึก 1 แถวเหมือน §2.2 ข้อ 4 · ไม่มีคำทัก จึงไม่ใช้ `focus`
+3a. **โจทย์ของหัวข้อที่เลือก** มาจาก stage machine (`tutor/stage-room.md` §2.3–2.5 · 22 ธ.ค.): หัวข้อที่เพิ่งตอบ → โจทย์ตาม Step ของคำตอบ · หัวข้ออื่น → `Start` · หัวข้อที่ Park ใน session นี้ไม่ส่งให้ planner (stage-room §2.7)
 4. อ่านแถวของ session นี้ไม่ได้ (DB ล่ม) หรือไม่มี (บันทึกตอนเปิดห้องไม่สำเร็จ) → เรียก `plan()` เต็มด้วย `previous_mode = null`, `current_topic_id = null` · ไม่ใช้แถวของ session อื่น · **อ่านไม่ได้ → ไม่บันทึกแถว** (log แทน) เพื่อไม่ให้ DB ล่มชั่วคราวทับ mode ของ session ที่บอกผู้ใช้ไปแล้ว · ไม่มีแถว → บันทึกตามข้อ 3 (self-review รอบ 2)
 
 ### 2.4 `focus` (TM-02, TM-18 · ข้อความสั้นจาก code · ไม่แก้ prompt `open_session/v3` · §10 ข้อ 5)

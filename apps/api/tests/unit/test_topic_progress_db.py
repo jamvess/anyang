@@ -22,7 +22,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db.exam_preps import DbUnavailableError
-from app.db.room_problems import ProgressFacts, get_problem_repository
+from app.db.room_problems import ProgressFacts, SkillFacts, get_problem_repository
 from app.domain.bkt import TopicProgress, level, target_difficulty, update_mastery
 from app.domain.room import TopicFacts
 from app.main import app
@@ -68,6 +68,9 @@ class ProgressProblemRepo(AnswerProblemRepo):
 
     rows: dict[uuid.UUID, dict[str, Any]] = field(default_factory=dict)
     fail_progress: bool = False
+    # No skills by default (stage-room.md §2.2 · Jam ok 2026-12-22): the problems of these tests
+    # have no skill, so a topic with one could never be covered; no assertion changed.
+    skills: dict[uuid.UUID, list[SkillFacts]] = field(default_factory=dict)
     # Readiness is weighted by signal_r, which is 0 in the topics of #131 (Jam ok 14 Nov).
     topics: list[TopicFacts] = field(
         default_factory=lambda: [replace(t, signal_r=1.0) for t in (LIMIT, FACTOR, GRAPH)]

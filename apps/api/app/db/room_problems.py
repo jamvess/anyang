@@ -78,6 +78,7 @@ class AttemptFacts:
 class SkillFacts:
     id: UUID
     name: str
+    exam_freq: int = 0  # past exam questions of the skill (stage-room.md §2.1 item 2)
 
 
 @dataclass(frozen=True)
@@ -235,6 +236,8 @@ def _json(value: Any) -> Any:
         return value.isoformat()
     if isinstance(value, list):
         return [_json(v) for v in value]
+    if isinstance(value, dict):  # skill_coverage {skill_id: n} (stage-room.md §2.2 item 1)
+        return {str(k): _json(v) for k, v in value.items()}
     return value
 
 
@@ -362,7 +365,7 @@ class SupabaseProblemRepository:
             lambda: (
                 self._db()
                 .table("topic_skills")
-                .select("id,name")
+                .select("id,name,exam_freq")
                 .eq("topic_id", str(topic_id))
                 .eq("excluded", False)
                 .order("name")
@@ -370,7 +373,10 @@ class SupabaseProblemRepository:
                 .data
             ),
         )
-        return [SkillFacts(id=UUID(r["id"]), name=r["name"]) for r in rows]
+        return [
+            SkillFacts(id=UUID(r["id"]), name=r["name"], exam_freq=int(r.get("exam_freq") or 0))
+            for r in rows
+        ]
 
     def source_chunks(self, topic_id: UUID, limit: int) -> list[str]:
         def query() -> list[str]:
