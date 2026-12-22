@@ -30,7 +30,7 @@
 ### 2.2 skill coverage และระดับ (TM-16 · SM-12)
 
 1. **เขียน:** คำตอบที่นับใน BKT ที่ `correct` และ `independent` ของโจทย์ที่มี `skill_id` → `skill_coverage[skill_id] + 1` ในการเขียน `topic_progress` ครั้งเดียวกับ BKT (topic-progress-db §2 · ตัวป้องกัน self-rating `0015` เดิม: อ่านใหม่แล้วคำนวณใหม่ 1 ครั้ง) · โจทย์ที่ `skill_id` null ไม่เพิ่ม
-2. **ระดับ:** `topic_level` ใช้ coverage จริงแทน "ครอบคลุมเสมอ": `skills_covered` = ทุก skill ที่ต้องครอบคลุม (stage-machine §2.2 ข้อ 1) มี `independent_correct ≥ done.min_independent_correct_per_skill` · หัวข้อที่ไม่มี skill (ไม่ `excluded`) = ครอบคลุม · ใช้ทั้งระดับที่เขียนลง `topic_progress.level`, card และ `PlanTopic.level` ของ planner
+2. **ระดับ:** `topic_level` ใช้ coverage จริงแทน "ครอบคลุมเสมอ": `skills_covered` = ทุก skill ที่ต้องครอบคลุม (stage-machine §2.2 ข้อ 1) มี `independent_correct ≥ done.min_independent_correct_per_skill` · หัวข้อที่ไม่มี skill (ไม่ `excluded`) = ครอบคลุม · ใช้ทั้งระดับที่เขียนลง `topic_progress.level`, card และ `PlanTopic.level` ของ planner · **อ่าน skills ไม่ได้** → ถือว่ายังไม่ครอบคลุม: ตอนตอบ ไม่เขียนแถว `topic_progress` (เหมือนอ่าน progress ไม่ได้ · §2.4 ข้อ 5) · ตอนให้ planner ระดับไม่เป็น `passed` · ความผิดพลาดของ DB จึงไม่ทำให้หัวข้อผ่าน (self-review · Jam 2026-12-22 · AC-26)
 3. ระดับที่บันทึกไว้แล้วก่อน feature นี้ (coverage ว่าง) คำนวณใหม่ตอนเขียนครั้งถัดไปและตอนแสดง card · ไม่มี backfill (§10 ข้อ 5)
 
 ### 2.3 เปิดห้อง (room-problems-db §2.2 · planner-room §2.2)
@@ -38,7 +38,7 @@
 1. planner เลือกหัวข้อเหมือนเดิม (`choose` · `review_due` ก่อน · planner-room §2.2)
 2. `review_due` → เหมือน review-due §2.3 ทุกอย่าง (ไม่เรียก stage machine · ความยาก `session_target` · `purpose = review`)
 3. หัวข้ออื่น: หัวข้อมีโจทย์ค้าง (`open_problem`) → แสดงข้อนั้นเหมือนเดิม · ไม่เรียก stage machine · ไม่เขียน stage
-3a. **หัวข้อที่ผ่านแล้วที่ planner เลือก** (ระดับใน input ของ planner = `passed` · `all_passed`, `final_review` · planner.md §2.3 ข้อ 3, 6) → โจทย์ตามกฎเดิม (`session_target`, ทุก skill, `practice` · room-problems-db §2.3) · ไม่เรียก `Start` (Start ของหัวข้อที่ผ่านแล้วให้ Done ไม่มีโจทย์ · self-review ตอน implement · Jam 2026-12-22 · AC-24)
+3a. **หัวข้อที่ผ่านแล้วที่ planner เลือก** (ระดับใน mode ที่ planner เพิ่งตัดสิน = `passed` · input ของ planner ใช้ mode ก่อนหน้า mode ใหม่จึงอาจเปลี่ยนระดับ · self-review · AC-27 · `all_passed`, `final_review` · planner.md §2.3 ข้อ 3, 6) → โจทย์ตามกฎเดิม (`session_target`, ทุก skill, `practice` · room-problems-db §2.3) · ไม่เรียก `Start` (Start ของหัวข้อที่ผ่านแล้วให้ Done ไม่มีโจทย์ · self-review ตอน implement · Jam 2026-12-22 · AC-24)
 4. ไม่มีโจทย์ค้าง → `next_step(state, Start(user_new=false), mode)` (§10 ข้อ 4):
    - ได้ `problem` → สร้างโจทย์ตาม §2.5 · เขียน stage ตาม §2.6
    - ไม่ได้ (`park` · `too_many_today` · หรือ `done` เมื่อระดับที่อ่านตอน Start ต่างจาก input ของ planner) → เขียน stage ตาม §2.6 แล้วถาม planner ใหม่โดยตัดหัวข้อนั้นออก (§2.7) · ไม่มีหัวข้อเหลือ → เปิดห้องแบบไม่มีโจทย์เหมือนเดิม (`no_topic`)
@@ -48,7 +48,7 @@
 
 "จบข้อ" = จุดที่ห้องเรียก `record_check` อยู่แล้ว (ถูก, ผิด, ขอเฉลย) · ข้อความที่ไม่จบข้อ (`ask_working`, `continue`) ไม่เรียก stage machine
 
-1. หลังเขียน attempt + BKT (+ coverage §2.2) แล้ว → `next_step(state, Answer(correct, error_type, independent), mode)`:
+1. หลังเขียน attempt + BKT (+ coverage §2.2) แล้ว**ทันที ก่อนคำอธิบาย** (คำอธิบายล้มหรือ client ออกไปก็ยังเขียน stage · self-review · AC-25) → `next_step(state, Answer(correct, error_type, independent), mode)`:
    - `correct` = `verdict == "correct"` (เหมือน BKT) · `error_type` จากผลตรวจ · ขอเฉลย → `correct = false`, `error_type = no_answer` (§10 ข้อ 6)
    - `independent` = ค่าที่ห้องส่งให้ BKT (บน DB ไม่มี ladder จึงเป็น true ทุกข้อ · room-answers-db §2.2)
 2. เขียน stage ตาม §2.6
@@ -124,6 +124,9 @@ unit ใช้ fake repository + fake AI ของ `test_planner_room.py` / `tes
 - **AC-20 (TM-04)** `save_topic_stage` หรือ `save_session_stage` ล้ม → log · ยังได้โจทย์ตาม Step
 - **AC-21 (TM-03)** สร้างโจทย์ตาม Step ไม่ได้ → `no_problem` (เปิด) / ไม่มีโจทย์ถัดไป · stage ที่เขียนแล้วคงไว้
 - **AC-24 (TM-01, TM-18)** หัวข้อที่ผ่านแล้วที่ planner เลือก: Given ทุกหัวข้อ `passed` (normal · `all_passed`) When เปิดห้อง Then ได้โจทย์ของหัวข้อที่ `mastery_eff` ต่ำสุด `purpose = practice` ความยาก `session_target` · ไม่เขียน stage · Given ตอบโจทย์นั้นถูก When โจทย์ถัดไป Then stage `done` ถูกเขียน และยังได้โจทย์ (`all_passed`) · Given mode final (★★★ ผ่านแล้ว · `final_review`) When เปิดห้อง Then ได้โจทย์เหมือนกัน (self-review ตอน implement · Jam 2026-12-22)
+- **AC-25 (TM-19)** Given ตอบผิด (Verify ล้ม) When `explain_check` ล้มทุกครั้ง Then stage ของหัวข้อยังถูกเขียน (`verify`, `fail_streak` + 1) (self-review · Jam 2026-12-22)
+- **AC-26 (TM-16)** อ่าน skills ไม่ได้: Given แถวที่ mastery สูงและ `d_max` ถึงเป้า When ตอบถูก Then แถว `topic_progress` ไม่ถูกเขียน (ระดับเดิมคงอยู่) · Given เปิดห้อง When อ่าน skills ไม่ได้ Then ระดับใน input ของ planner ไม่เป็น `passed` (self-review · Jam 2026-12-22)
+- **AC-27 (TM-18)** Given หัวข้อ ★★ ที่ผ่านใน mode tight แต่ไม่ผ่านใน mode ก่อนหน้า (ไม่มี = normal) When เปิดห้องแล้ว planner ตัดสิน tight เลือกหัวข้อนั้น Then ได้โจทย์ตามกฎเดิม ไม่เรียก `Start` · ไม่เขียน stage (§2.3 ข้อ 3a · self-review · Jam 2026-12-22)
 
 **DB และ tenant (integration · Supabase ในเครื่อง)**
 
@@ -152,7 +155,7 @@ unit ใช้ fake repository + fake AI ของ `test_planner_room.py` / `tes
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_stage_room.py` (ใหม่ · fake ของ `test_planner_room.py` + stage ของ fake planner repo · `now` ตรึง) | unit | AC-1 ถึง AC-21, AC-24 |
+| `tests/unit/test_stage_room.py` (ใหม่ · fake ของ `test_planner_room.py` + stage ของ fake planner repo · `now` ตรึง) | unit | AC-1 ถึง AC-21, AC-24 ถึง AC-27 |
 | `tests/unit/test_room_progress.py` หรือไฟล์ของ `topic_level` เดิม | unit | AC-12 (ระดับ + coverage) |
 | `tests/integration/test_stage_room_db.py` (ใหม่) | integration | AC-22, AC-23, AC-tenant |
 

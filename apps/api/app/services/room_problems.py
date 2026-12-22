@@ -243,10 +243,22 @@ class Chosen:
     save: bool = True
     # whether each topic that could pass has its skills covered (stage-room.md §2.2 item 2)
     covered: Mapping[UUID, bool] = field(default_factory=dict)
+    # the progress rows the planner read, by topic
+    rows: Mapping[UUID, ProgressFacts] = field(default_factory=dict)
 
-    def level_of(self, topic_id: UUID) -> Level:
-        """The topic's level as the planner saw it."""
-        return next((t.level for t in self.inputs.topics if t.id == topic_id), "not_started")
+    def level_of(self, topic: TopicFacts) -> Level:
+        """The topic's level in the mode just decided, as the card and the saved row will show
+        it (stage-room.md §2.3 item 3a): the planner's input uses the previous mode, so a
+        new mode can turn a passed topic back to developing (self-review)."""
+        row = self.rows.get(topic.id)
+        if row is None:
+            return "not_started"
+        cfg = get_settings().learning
+        state = stored_progress(row, cfg)
+        found = topic_level(
+            state, topic.importance or 0, cfg, self.decision.mode, self.covered.get(topic.id, True)
+        )
+        return cast(Level, found)  # topic_level gives a Level
 
 
 async def read_decision(
@@ -357,6 +369,7 @@ async def choose(
         inputs,
         save=read or not in_session,
         covered=covered,
+        rows={p.topic_id: p for p in progress},
     )
 
 
@@ -508,7 +521,7 @@ async def _problem_of(
     by_rule = (gateway, problems, auth, prep_id, session_id, topic, mode, call_context)
     if chosen.decision.reason_code == "review_due":
         return await _problem_for(*by_rule, review=True)
-    if chosen.level_of(topic.id) == "passed":  # all_passed, final_review: no Start (§2.3 3a)
+    if chosen.level_of(topic) == "passed":  # all_passed, final_review: no Start (§2.3 3a)
         return await _problem_for(*by_rule)
     if answered is not None and answered.topic_id == topic.id:
         if answered.step is None:  # §2.4 item 5
@@ -525,7 +538,7 @@ async def _problem_of(
     if reused is not None:  # §2.3 item 3: shown as it is, the stage stays
         return reused, text_latex_of(reused.text)
     clock = now or datetime.now(UTC)
-    level = chosen.level_of(topic.id)
+    level = chosen.level_of(topic)
     state = await room_stages.topic_state(problems, planner, prep_id, topic, level, clock)
     if state is None:
         return await _problem_for(*by_rule)

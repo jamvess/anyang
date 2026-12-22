@@ -17,7 +17,7 @@ from typing import Annotated, Protocol
 
 from fastapi import Depends
 
-from app.domain.checker import CheckResult
+from app.domain.checker import CheckResult, ErrorType
 from app.domain.room import recent_turns
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.services.checker import CheckProblem
@@ -141,9 +141,16 @@ class RoomState(Protocol):
     async def start_session(self, key: str) -> None: ...
 
     async def record_check(
-        self, key: str, pending: PendingProblem, is_correct: bool, independent: bool = True
+        self,
+        key: str,
+        pending: PendingProblem,
+        is_correct: bool,
+        independent: bool = True,
+        error_type: ErrorType | None = None,
     ) -> None:
-        """Count the attempt (BKT) when ``pending`` is still the pending problem."""
+        """Count the attempt (BKT) when ``pending`` is still the pending problem; ``error_type``
+        is the checker's (`no_answer` for a give-up), for the stage machine (stage-room.md
+        §2.4 item 1)."""
         ...
 
     async def record_answer(
@@ -214,7 +221,12 @@ class InMemoryRoomState:
         self._previews.pop(key, None)
 
     async def record_check(
-        self, key: str, pending: PendingProblem, is_correct: bool, independent: bool = True
+        self,
+        key: str,
+        pending: PendingProblem,
+        is_correct: bool,
+        independent: bool = True,
+        error_type: ErrorType | None = None,
     ) -> None:
         return None
 

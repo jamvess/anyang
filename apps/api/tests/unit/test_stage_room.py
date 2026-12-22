@@ -32,7 +32,19 @@ from app.services.dev_uploads import get_local_mode
 from app.services.room_problems import NONE
 from tests.unit import test_planner_room as planner_room
 from tests.unit import test_room_sessions_api as room_api
-from tests.unit.test_planner_room import CFG, DAYS, Latest, exam, only, open_room, progress, topic
+from tests.unit.test_planner_room import (
+    CFG,
+    DAYS,
+    TIGHT_BAND,
+    Latest,
+    daily_for,
+    exam,
+    level_of,
+    only,
+    open_room,
+    progress,
+    topic,
+)
 from tests.unit.test_review_due_room import (
     HIGH,
     TODAY,
@@ -83,7 +95,15 @@ GIVE_UP = '{"is_answer": false, "lines": [], "give_up": true}'
 @dataclass
 class StageProblemRepo(ReviewProblemRepo):
     """review-due's fake whose BKT write changes only the columns it sends (an upsert), so the
-    stage columns written by the planner repository stay on the row."""
+    stage columns written by the planner repository stay on the row; ``fail_skill_list`` makes
+    `list_skills` fail (self-review)."""
+
+    fail_skill_list: bool = False
+
+    def list_skills(self, topic_id: uuid.UUID) -> list[SkillFacts]:
+        if self.fail_skill_list:
+            raise DbUnavailableError("select topic_skills")
+        return super().list_skills(topic_id)
 
     def save_topic_progress(self, **fields: Any) -> None:
         if self.fail_progress:
@@ -729,3 +749,59 @@ def test_TM03_no_next_problem_when_the_steps_problem_cannot_be_made(room: Room, 
     assert room.problems.inserted == []
     assert room.problems.session_problem(room.session_id) is None
     assert last_stage(planner)["stage"] == "verify"
+
+
+# --- self-review (Jam ok 2026-12-22) -------------------------------------------------------------
+
+
+def test_TM19_the_step_is_saved_even_when_the_explanation_fails(room: Room, planner):
+    # AC-25: the step is saved with the BKT step, before the tutor speaks
+    in_topic(room, planner, skill("A", 2))
+    room.script(**{**WRONG_ROUND, "explain_check": [RuntimeError("down")] * 5})
+
+    room.say("x^2-49 = (x-7)(x-7)")
+
+    assert (last_stage(planner)["stage"], last_stage(planner)["fail_streak"]) == ("verify", 1)
+
+
+def test_TM16_skills_that_cannot_be_read_never_pass_a_topic(room: Room, planner):
+    # AC-26: the answer writes nothing (no level from a wrong start)
+    in_topic(room, planner, skill("A", 1), difficulty=CAP3, purpose="practice")
+    room.problems.rows[LIMIT.id] = progress(LIMIT.id, HIGH, d_max=CAP3)
+    room.problems.fail_skill_list = True
+
+    answer_right(room)
+
+    row = room.problems.rows[LIMIT.id]
+    assert (row["level"], row["attempts_n"]) == ("developing", 5)
+
+
+def test_TM16_the_planner_sees_unread_skills_as_not_covered(signed_in, fake, repo, store, planner):
+    # AC-26: the card and the planner
+    store.topics = [limit_topic()]
+    store.rows[LIMIT.id] = progress(LIMIT.id, HIGH, d_max=CAP3)
+    store.fail_skill_list = True
+    exam(repo, DAYS)
+
+    open_room(signed_in, fake)
+
+    assert only(planner)["inputs"].topics[0].level != "passed"
+
+
+def test_TM18_the_start_reads_the_level_in_the_mode_of_the_session(
+    signed_in, fake, repo, store, planner
+):
+    # AC-27: the opening turns tight; G passed at tight's target, not at normal's
+    g, f = topic("กราฟ", 1, 2), topic("ฟังก์ชัน", 2, 2)
+    store.topics = [g, f]
+    store.skills = {}
+    assert level_of(HIGH, 5, 2, 2, "normal") != "passed"
+    assert level_of(HIGH, 5, 2, 2, "tight") == "passed"
+    store.rows[g.id] = progress(g.id, HIGH, d_max=2)
+    exam(repo, DAYS, daily_for(TIGHT_BAND, 2))
+
+    open_room(signed_in, fake)
+
+    decision = only(planner)["decision"]
+    assert (decision.mode, decision.topic_id) == ("tight", g.id)
+    assert planner.saved_stages == []  # passed in the session's mode: the old rule (§2.3 3a)

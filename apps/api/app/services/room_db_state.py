@@ -125,8 +125,8 @@ class DbRoomState:
         # What the stage machine needs of each problem this request counted (stage-room.md
         # §2.4): the check, the error type, and the topic's level after the BKT step.
         self._checks: dict[str, tuple[bool, bool]] = {}  # (correct, independent)
-        self._errors: dict[str, ErrorType | None] = {}
         self._levels: dict[str, tuple[TopicFacts, Level, Mode]] = {}
+        self._steps: dict[str, room_stages.Answered | None] = {}
         if open_problem is not None:
             self._set_pending(open_problem)
 
@@ -208,7 +208,12 @@ class DbRoomState:
         return None
 
     async def record_check(
-        self, key: str, pending: PendingProblem, is_correct: bool, independent: bool = True
+        self,
+        key: str,
+        pending: PendingProblem,
+        is_correct: bool,
+        independent: bool = True,
+        error_type: ErrorType | None = None,
     ) -> None:
         """Called when code decides the problem is over (right, solution, give up): it ends
         now, before the explanation, so a tutor that fails or a client that leaves cannot leave
@@ -218,6 +223,10 @@ class DbRoomState:
         if await self._is_pending(key, pending) and await self._end(pending):
             self._checks[pending.problem_id] = (is_correct, independent)
             await self._record_progress(pending, is_correct, independent)
+            # The stage moves now too, before the tutor speaks: an explanation that fails or a
+            # client that leaves cannot skip it (stage-room.md §2.4 item 1 · self-review).
+            now = self._now or datetime.now(UTC)
+            self._steps[pending.problem_id] = await self._answered(pending, now, error_type)
 
     async def _record_progress(
         self, pending: PendingProblem, is_correct: bool, independent: bool
@@ -248,8 +257,8 @@ class DbRoomState:
         # Reads at once: they run before the tutor speaks (self-review PR #135). The prep is for
         # its exam date (spaced-review.md §2.2): without it the rounds stay as they are (§2.3 3).
         # The level is in the session's mode (planner-room.md §2.5).
-        # The skills give the coverage the level needs (stage-room.md §2.2): unread, the topic
-        # counts as covered, as before skill coverage.
+        # The skills give the coverage the level needs (stage-room.md §2.2 item 2): unread, no
+        # write, so a database error never passes a topic (self-review).
         row, topics, prep, mode, skills = await asyncio.gather(
             self._db("topic progress", lambda: self._problems.get_topic_progress(topic_id), failed),
             self._db("topics", lambda: self._problems.list_topics(prep_id), None),
@@ -257,7 +266,7 @@ class DbRoomState:
             room_problems.session_mode(self._planner, prep_id, self._session.id),
             self._db("skills", lambda: self._problems.list_skills(topic_id), None),
         )
-        if row is failed or topics is None:
+        if row is failed or topics is None or skills is None:  # skills: stage-room.md §2.2 item 2
             return
         facts = row if isinstance(row, ProgressFacts) else None
         before = room_problems.progress_state(facts, cfg)
@@ -278,9 +287,7 @@ class DbRoomState:
         counts_skill = is_correct and independent and skill_id is not None
         if counts_skill:
             coverage[skill_id] = coverage.get(skill_id, 0) + 1  # type: ignore[index]
-        skills_covered = (
-            covered(room_stages.skill_states(skills, coverage), cfg) if skills is not None else True
-        )
+        skills_covered = covered(room_stages.skill_states(skills, coverage), cfg)
         level = room_problems.topic_level(after, stars, cfg, mode, skills_covered)
         current = ReviewSchedule(facts.review_step, facts.next_review_at) if facts else NO_ROUND
         rounds = after_attempt(  # spaced-review.md §2.2 · no exam date: no new round (§2.3 3)
@@ -351,7 +358,6 @@ class DbRoomState:
             "confidence": result.confidence,
             "independent": independent,
         }
-        self._errors[pending.problem_id] = result.error_type
         await self._db("insert attempt", lambda: self._problems.add_attempt(**fields), None)
 
     async def ladder(self, key: str, pending: PendingProblem) -> LadderProgress | None:
@@ -405,7 +411,10 @@ class DbRoomState:
             self.call_context,
             today,
             now,
-            await self._answered(answered, now),
+            # The step record_check took; none taken: the old rule (stage-room.md §2.4 item 5).
+            self._steps.get(
+                answered.problem_id, room_stages.Answered(UUID(str(answered.topic_id)), None)
+            ),
         )
         if found is None:
             self._set_pending(None)
@@ -415,11 +424,11 @@ class DbRoomState:
         return self._pending
 
     async def _answered(
-        self, answered: PendingProblem, now: datetime
+        self, answered: PendingProblem, now: datetime, error_type: ErrorType | None
     ) -> room_stages.Answered | None:
         """The stage machine's step after the answer (stage-room.md §2.4 items 1-2), saved; its
-        step is None when the answer was not counted here or its input cannot be read (§2.4
-        item 5). A give-up has no checker result: its error type is `no_answer` (§10 item 6)."""
+        step is None when the BKT step was not taken or the input cannot be read (§2.4 item 5).
+        A give-up comes with `no_answer` (§10 item 6)."""
         if self._planner is None:
             return None
         topic_id = UUID(str(answered.topic_id))
@@ -437,9 +446,7 @@ class DbRoomState:
         )
         if state is None:
             return room_stages.Answered(topic_id, None)
-        error: ErrorType | None = None
-        if not correct:
-            error = self._errors.get(answered.problem_id, "no_answer")
+        error = None if correct else error_type
         step = next_step(state, Answer(correct, error, independent), mode, get_settings().learning)
         await room_stages.save_step(self._planner, prep_id, self._session.id, topic_id, step, mode)
         return room_stages.Answered(topic_id, step)

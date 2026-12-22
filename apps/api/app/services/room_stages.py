@@ -54,19 +54,19 @@ async def covered_topics(
 ) -> dict[UUID, bool]:
     """Spec §2.2 item 2: whether each topic that could pass has its skills covered. Only a row
     whose mastery reaches the threshold can pass (mastery_eff is never above it), so only those
-    are read; a topic whose skills cannot be read is left out (counts as covered)."""
+    are read; a topic whose skills cannot be read is not covered, so a database error never
+    passes it (self-review)."""
     can_pass = [p for p in progress if p.attempts_n > 0 and p.mastery >= cfg.bkt.mastery_threshold]
 
-    async def one(row: ProgressFacts) -> tuple[UUID, bool | None]:
+    async def one(row: ProgressFacts) -> tuple[UUID, bool]:
         try:
             skills = await run_in_threadpool(problems.list_skills, row.topic_id)
         except DbUnavailableError as error:
             _warn("skills", error)
-            return row.topic_id, None
+            return row.topic_id, False
         return row.topic_id, covered(skill_states(skills, row.skill_coverage), cfg)
 
-    found = await asyncio.gather(*(one(row) for row in can_pass))
-    return {topic_id: value for topic_id, value in found if value is not None}
+    return dict(await asyncio.gather(*(one(row) for row in can_pass)))
 
 
 async def topic_state(
