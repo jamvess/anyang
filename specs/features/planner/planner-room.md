@@ -32,7 +32,7 @@
    - `days_left` = วันที่เหลือแบบเดียวกับการ์ด (`exam_date − bangkok_today(now)`)
    - `daily_minutes` = `exam_preps.daily_minutes` (null ได้ · `PrepRecord` เพิ่ม field นี้)
    - `minutes_per_problem` = null เสมอใน PR นี้ → planner ใช้ `planner.default_minutes_per_problem` (`attempts.seconds_to_answer` ยังไม่มีใครเขียน · §10 ข้อ 3)
-   - `current_topic_id` = `topic_id` ใน `decision` ของแถวล่าสุดของ prep ใน `planner_decisions` (หัวข้อที่ planner เลือกครั้งก่อน · §10 ข้อ 1)
+   - `current_topic_id` = `topic_id` ใน `decision` ของแถวล่าสุดของ prep ใน `planner_decisions` (หัวข้อที่ planner เลือกครั้งก่อน · §10 ข้อ 1) · แถว `review_due` ใช้ `reason_topic_id` แทน (หัวข้อค้างที่การทวนแทรก · โจทย์ทวนไม่ใช่หัวข้อค้าง · `review-due.md` AC-19)
 3. **`previous_mode`** = `mode` ของแถวล่าสุดเดียวกัน (planner-db §2.3) · อ่าน mode และหัวข้อจากแถวเดียวกันใน query เดียว (`latest_decision(prep_id)` ใหม่ · §11) · ข้อ 2–3 นี้ใช้ตอน**เปิดห้อง** · กลาง session อ่านแถวของ session นี้เท่านั้น (§2.3 ข้อ 2)
 
 ### 2.2 เปิดห้อง (room-problems-db §2.2 · แทน `choose_topic`)

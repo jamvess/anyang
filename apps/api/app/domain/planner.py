@@ -232,7 +232,9 @@ def due_review(
 ) -> Choice | None:
     """The passed topic whose review round is the oldest due, while the session has review
     slots left (ai-orchestration §2.5.3 item 1); None otherwise. Triage reviews ★★★ topics only;
-    final has no review: it reviews every ★★★ topic already (review-due.md §10 item 1)."""
+    final has no review: it reviews every ★★★ topic already (review-due.md §10 item 1). The open
+    topic the review comes before is kept as ``reason_topic_id``, so the room finishes it after
+    the reviews (AC-19 · ai-orchestration §2.5.3 item 2)."""
     today = facts.today
     if (
         today is None
@@ -252,7 +254,7 @@ def due_review(
     if not due:
         return None
     first = min(due, key=lambda t: (t.next_review_at or today, t.order_index))
-    return Choice(first.id, "review_due")
+    return Choice(first.id, "review_due", facts.current_topic_id)
 
 
 # --- §2.4 · the decision ------------------------------------------------------------------------

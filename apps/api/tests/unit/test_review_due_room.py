@@ -21,6 +21,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.clock import get_now
+from app.db import planner as planner_db
 from app.db.exam_preps import DbUnavailableError
 from app.db.room_problems import get_problem_repository
 from app.domain.bkt import target_difficulty
@@ -32,6 +33,7 @@ from tests.unit import test_room_sessions_api as room_api
 from tests.unit.test_planner_room import (
     CFG,
     DAYS,
+    FakePlannerRepo,
     Latest,
     PlannerProblemRepo,
     answer_right,
@@ -60,8 +62,7 @@ fake = room_api.fake
 no_retry_sleep = room_api.no_retry_sleep
 repo = room_api.repo
 signed_in = room_api.signed_in
-room = planner_room.room  # uses this file's `store`
-planner = planner_room.planner
+room = planner_room.room  # uses this file's `store` and `planner`
 
 SLOTS = CFG.spacing.review_slots_at_session_start
 HIGH = 0.9995  # a mastery that stays passed after one more answer (checked by level_of)
@@ -83,6 +84,26 @@ class ReviewProblemRepo(PlannerProblemRepo):
         if self.fail_reviews:
             raise DbUnavailableError("select problems")
         return super().review_problems(session_id)
+
+
+@dataclass
+class ReviewPlannerRepo(FakePlannerRepo):
+    """test_planner_room's fake with the topic rule of `latest_decision` (AC-19 · self-review ·
+    Jam ok 2026-12-22): the topic of a `review_due` row is its `reason_topic_id`, the open topic
+    the review came before."""
+
+    def record_decision(self, session_id, exam_prep_id, decision, inputs) -> None:
+        super().record_decision(session_id, exam_prep_id, decision, inputs)
+        if decision.reason_code == "review_due":
+            self.latest = Latest(decision.mode, decision.reason_topic_id)
+            self.by_session[session_id] = self.latest
+
+
+@pytest.fixture
+def planner(signed_in: TestClient) -> ReviewPlannerRepo:
+    decisions = ReviewPlannerRepo()
+    app.dependency_overrides[planner_db.get_room_planner_repository] = lambda: decisions
+    return decisions
 
 
 @pytest.fixture
@@ -114,6 +135,19 @@ def in_session_review(room: Room) -> None:
     room.problems.problems[-1] = replace(room.problems.problems[-1], purpose="review")
     room.problems.rows[LIMIT.id] = passed_row(LIMIT.id, TODAY)
     room.problems.rows[FACTOR.id] = passed_row(FACTOR.id, TODAY)
+
+
+LIMIT_WORKING = [r"\lim_{x \to 2} \frac{(x-2)(x+2)}{x-2}", r"= \lim_{x \to 2} (x+2)", "= 4"]
+LIMIT_SAID = "lim (x-2)(x+2)/(x-2) = lim (x+2) = 4"
+
+
+def limit_right() -> dict[str, list]:
+    """A right answer with its working to `generated()` (the limit problem)."""
+    return {
+        "typed_answer": [typed(LIMIT_WORKING)],
+        "check_answer": [classify("correct")],
+        "explain_check": ["เก่งมาก"],
+    }
 
 
 def new_reviews(store: ReviewProblemRepo) -> list[dict]:
@@ -153,7 +187,8 @@ def test_TM17_an_open_practice_problem_is_not_the_review(signed_in, fake, repo, 
 
     assert [p["purpose"] for p in store.inserted] == ["review"]
     assert event(events, "problem")["problem_id"] != str(left.id)
-    assert left.id not in store.answered
+    # closed once the review is saved (self-review · Jam ok 2026-12-22)
+    assert left.id in store.ended
 
 
 def test_TM17_an_open_review_problem_is_given_again(signed_in, fake, repo, store, planner):
@@ -272,16 +307,54 @@ def test_TM17_the_review_the_room_made_sets_the_next_round(room: Room, planner):
     answer_right(room)  # LIMIT's review; the next problem is FACTOR's review (AC-12)
     assert new_reviews(room.problems)[0]["topic_id"] == FACTOR.id
     # With its working: a bare "4" is asked for working and not counted (Jam ok 2026-12-21).
-    working = [r"\lim_{x \to 2} \frac{(x-2)(x+2)}{x-2}", r"= \lim_{x \to 2} (x+2)", "= 4"]
-    room.script(
-        typed_answer=[typed(working)],
-        check_answer=[classify("correct")],
-        explain_check=["เก่งมาก"],
-        generate_problem=[generated()],
-    )
+    room.script(**limit_right(), generate_problem=[generated()])
 
-    room.say("lim (x-2)(x+2)/(x-2) = lim (x+2) = 4")
+    room.say(LIMIT_SAID)
 
     row = room.problems.rows[FACTOR.id]
     assert row["review_step"] == 2
     assert row["next_review_at"] == TODAY + timedelta(days=gap(2, CFG.spacing))
+
+
+# --- self-review (Jam ok 2026-12-22) -------------------------------------------------------------
+
+
+def test_TM17_TM01_after_the_review_the_open_topic_is_finished(
+    signed_in, fake, repo, store, planner
+):
+    # AC-19: B was open from the last session and is not first in order
+    first, due, open_one = topic("ลิมิต", 1, 3), topic("อนุพันธ์", 2, 3), topic("กราฟ", 3, 3)
+    store.topics = [first, due, open_one]
+    store.rows[due.id] = passed_row(due.id, TODAY)
+    store.rows[open_one.id] = progress(open_one.id, 0.6, d_max=3)
+    assert level_of(0.6, 5, 3, 3, "normal") == "developing"
+    planner.latest = Latest("normal", open_one.id)
+    exam(repo, DAYS)
+    events = open_room(signed_in, fake)
+    assert planner.recorded[-1]["decision"].reason_code == "review_due"
+    session_id = uuid.UUID(events[0][1]["session_id"])
+    script(fake, **limit_right(), generate_problem=[generated()])
+
+    room_api.send(signed_in, session_id, LIMIT_SAID)
+
+    decision = planner.recorded[-1]["decision"]
+    assert (decision.topic_id, decision.reason_code) == (open_one.id, "continue_topic")
+
+
+def test_TM17_no_problem_waits_that_was_not_shown(signed_in, fake, repo, store, planner):
+    # AC-20: P1 is closed when the review is saved; after the review no next problem can be made
+    due = topic("อนุพันธ์", 1, 3)
+    store.topics = [due]
+    store.rows[due.id] = passed_row(due.id, TODAY)
+    left = replace(factor_problem(uuid.uuid4()), topic_id=due.id, purpose="practice")
+    store.problems.append(left)
+    exam(repo, DAYS)
+    events = open_room(signed_in, fake)
+    session_id = uuid.UUID(events[0][1]["session_id"])
+    tries = 1 + CFG.checker.max_generate_retries
+    script(fake, **limit_right(), generate_problem=[RuntimeError("down")] * tries)
+
+    room_api.send(signed_in, session_id, LIMIT_SAID)
+
+    assert left.id in store.ended
+    assert store.session_problem(session_id) is None

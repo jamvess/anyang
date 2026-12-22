@@ -530,8 +530,20 @@ async def _problem_for(
             )
         except DbUnavailableError:
             return None
+        if reused is not None:  # a review left the topic's other open problem (§2.3 item 3)
+            await _close_unshown(problems, reused)
         return saved, result.text_latex
     return None
+
+
+async def _close_unshown(problems: ProblemRepository, left: ProblemRecord) -> None:
+    """End the topic's open problem a new review replaced, without an attempt: the room takes
+    the newest open problem of the prep as the one awaiting an answer, and this one was not
+    shown in the session (review-due.md §2.3 item 3 · self-review)."""
+    try:
+        await run_in_threadpool(problems.end_problem, left.id)
+    except DbUnavailableError as error:
+        log.warning("end replaced problem %s: %s", left.id, error)
 
 
 async def next_problem(

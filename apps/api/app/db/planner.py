@@ -234,12 +234,13 @@ class SupabasePlannerRepository:
         self, exam_prep_id: UUID, session_id: UUID | None = None
     ) -> LatestDecision | None:
         """The newest row of the prep by `created_at`, then `id` (spec AC-3, AC-4); with
-        ``session_id`` the newest row of that session (planner-room.md §2.3 item 2)."""
+        ``session_id`` the newest row of that session (planner-room.md §2.3 item 2). The topic of
+        a `review_due` row is the open topic the review came before (review-due.md AC-19)."""
 
         def query() -> LatestDecision | None:
             select = (
                 self._db.table("planner_decisions")
-                .select("mode,decision")
+                .select("mode,decision,reason_code")
                 .eq("exam_prep_id", str(exam_prep_id))
                 .eq("user_id", str(self._user_id))
             )
@@ -250,7 +251,9 @@ class SupabasePlannerRepository:
             )
             if not rows:
                 return None
-            topic = (rows[0].get("decision") or {}).get("topic_id")
+            decided = rows[0].get("decision") or {}
+            review = rows[0].get("reason_code") == "review_due"
+            topic = decided.get("reason_topic_id" if review else "topic_id")
             return LatestDecision(rows[0]["mode"], UUID(str(topic)) if topic else None)
 
         return self._run("planner_decisions select", query)
