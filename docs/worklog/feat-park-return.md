@@ -1,0 +1,43 @@
+# Park ในห้องติว: กลับเข้าคิวหลัง N session และ push prerequisite (TM-19)
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `feat/park-return` |
+| Checklist item | buddy ตามกฎของ code (TM-05) · ทบทวนตามรอบ (TM-17) · Park (TM-19) · ทำเฉพาะส่วน Park (TM-19) |
+| Status | in progress · 2026-12-24 |
+
+## Plan
+
+- [ ] 1. 🤖 `/spec-feature` → `specs/features/tutor/park-return.md` (TM-19 · ai-orchestration §2.2.4, §2.5.3 ข้อ 3–4 · learning-model §7)
+  - planner รู้จัก Park: หัวข้อที่ Park ยังไม่ครบ `park.return_after_sessions` session ไม่เป็นผู้สมัคร · ครบแล้วกลับมาก่อนหัวข้อใหม่
+  - push prerequisite: Park ที่ error ล่าสุดเป็น `prerequisite` → หัวข้อพื้นฐานที่ยังไม่ผ่านขึ้นก่อน
+  - ห้องติวอ่าน `stage`, `parked_*` ของทุกหัวข้อในครั้งเดียว และนับ session หลัง Park
+  - เหตุผลใน `focus` (ไม่แก้ prompt)
+- [ ] 2. 🙋 Jam review spec และตอบคำถามใน §10
+- [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
+- [ ] 4. 🙋 Jam review test
+- [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
+- [ ] 6. 🤖 แก้ spec ที่เกี่ยวข้อง (stage-room §2.7, planner.md, planner-room) + checklist → `/work-done`
+
+## Definition of done
+
+- หัวข้อที่ Park กลับมาเมื่อผ่านไปอย่างน้อย `park.return_after_sessions` session และไม่กลับมาก่อนนั้น (TM-19 · ai-orchestration §2.5.3 ข้อ 4)
+- Park ที่ error ล่าสุดเป็น `prerequisite` พาไปทวนหัวข้อพื้นฐานก่อน (TM-19 · §2.5.3 ข้อ 3)
+- ทุกค่ามาจาก `config/learning.yaml` · test ตั้งชื่อตาม requirement ID · CI ผ่าน
+
+## Decisions
+
+- 2026-12-24 · Jam เลือก Park TM-19 ต่อจาก stage machine (#204) · ไม่ต้องรอใคร
+
+## Next step
+
+ขั้น 1: `/spec-feature` สำหรับ `specs/features/tutor/park-return.md`
+
+## Waiting on
+
+ไม่มี
+
+## Notes for next time
+
+- ไฟล์ของ Junior ที่น่าจะแตะ: `app/db/room_problems.py` (`ProgressFacts` + `list_progress` อ่าน `stage`, `parked_*`), `app/db/planner.py` (นับ session หลัง Park) · ช่วงปิดเทอม: เก็บข้อความแชทกลุ่มไว้ส่งตอนเปิดเทอม
