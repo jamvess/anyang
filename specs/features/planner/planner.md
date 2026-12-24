@@ -48,6 +48,7 @@
    - `triage`: ★★★ ทุกหัวข้อ และ ★★ ที่ `level` ∈ {`not_started`, `weak`} (§10 ข้อ 3) · ★ ไม่เข้า
    - `final`: ★★★ เท่านั้น (ไม่เปิดหัวข้อใหม่ · ai-orchestration §2.5.2)
    - **ผู้สมัครเป็นศูนย์** แต่มีหัวข้อ `stars ≥ 1` (mode ตัดทุกหัวข้อ เช่น final ที่ไม่มี ★★★ หรือ triage ที่เหลือแค่ ★ กับ ★★ `developing`) → ใช้ข้อ 2–6 ของ `normal` แทนทั้งหมด (`reason_code` ตาม normal) · §10 ข้อ 5
+   - **Park (TM-19 · park-return.md §2.3 · 2026-12-24):** ตัดหัวข้อที่**รอ** (`parked_sessions < park.return_after_sessions`) ออกจากผู้สมัคร · ตัดแล้วเป็นศูนย์ → คิวของ `normal` ที่ตัดหัวข้อที่รอแล้ว · ยังเป็นศูนย์ → `topic_id = null`, `reason_code = all_parked` · หลังข้อ 2: push prerequisite ที่ยังเปิดของหัวข้อที่ Park เพราะ `prerequisite` (`park_prerequisite` · ไม่ใช้ใน final) แล้วหัวข้อที่ Park ครบรอบ (`park_return`) ก่อนข้อ 4 · `prerequisite_first` ไม่ไล่ลงไปที่หัวข้อที่รอ · กฎเต็มใน `tutor/park-return.md` §2.3
 2. **ทำหัวข้อค้างให้จบก่อน:** `current_topic_id` เป็นผู้สมัคร และ `level ≠ passed` → หัวข้อนั้น · `reason_code = continue_topic`
 3. **final:** หัวข้อ ★★★ ที่ `mastery_eff` ต่ำสุด (เท่ากัน → `order_index`) · `reason_code = final_review` · ไม่ข้ามหัวข้อที่ผ่านแล้ว (Final ทวนทุก ★★★)
 4. **mode อื่น:** ผู้สมัครตัวแรกตามลำดับของข้อ 1 ที่ `level ≠ passed` · `reason_code` = `triage_focus` ถ้า mode เป็น `triage` · นอกนั้น `next_in_order`
@@ -67,7 +68,7 @@
 
 ### 2.4 Output
 
-`PlannerDecision`: `mode`, `mode_changed`, `need_minutes`, `available_minutes`, `ratio` (null เมื่อ `available = 0`), `topic_id`, `reason_code` (`continue_topic` · `next_in_order` · `prerequisite_first` · `triage_focus` · `final_review` · `all_passed` · `no_topic` · `self_rating_check` (§2.3a · 2026-12-01) · `review_due` (§2.3 ข้อ 0 · 2026-12-21)), `reason_topic_id` (หัวข้อที่ทำให้ต้องเรียน prerequisite · null ถ้าไม่ใช่ `prerequisite_first`)
+`PlannerDecision`: `mode`, `mode_changed`, `need_minutes`, `available_minutes`, `ratio` (null เมื่อ `available = 0`), `topic_id`, `reason_code` (`continue_topic` · `next_in_order` · `prerequisite_first` · `triage_focus` · `final_review` · `all_passed` · `no_topic` · `self_rating_check` (§2.3a · 2026-12-01) · `review_due` (§2.3 ข้อ 0 · 2026-12-21) · `park_prerequisite`, `park_return`, `all_parked` (park-return.md §2.3 · 2026-12-24)), `reason_topic_id` (หัวข้อที่ทำให้ต้องเรียน prerequisite · หัวข้อที่ Park ของ `park_prerequisite` · null ถ้าไม่ใช่สองค่านี้) · `PlanTopic` เพิ่ม `parked_sessions`, `parked_for_prerequisite` (park-return §2.2 ข้อ 3)
 
 - **เหตุผลที่ผู้ใช้เห็น (TM-02):** planner คืนแค่ `reason_code` + หัวข้อ · ห้องติวแปลงเป็น `focus` ของ `open_session` แล้ว LLM พูดเป็นประโยค (ai-orchestration §2.5.1 · "LLM แปลง reason_code เป็นประโยค") · planner ไม่คืน queue ทั้งหมด จึงไม่มีทางบอกแผนทั้งหมดล่วงหน้า
 - `inputs` ทั้งหมดและ output เก็บใน `planner_decisions` (ai-orchestration §2.5.7) เป็นงานของห้องติว + ตารางของ Junior (§11)
@@ -128,7 +129,7 @@
 
 ## 9. Out of scope
 
-- ทบทวนตามรอบ (TM-17 · S6 · ai-orchestration §2.5.3 ข้อ 1 และ §2.5.5) · Park และ prerequisite ที่ถูก push จาก Park (TM-19 · S6 · §2.5.3 ข้อ 3–4)
+- ทบทวนตามรอบ (TM-17 · S6 · ai-orchestration §2.5.3 ข้อ 1 และ §2.5.5) · Park และ prerequisite ที่ถูก push จาก Park (TM-19 · S6 · §2.5.3 ข้อ 3–4) · **ทำแล้ว 24 ธ.ค. ใน `tutor/park-return.md`**
 - เลือกโจทย์ (skill, difficulty, ข้อสอบเก่า · §2.5.4) · stage machine (TM-03, TM-04 · S5 ข้อถัดไป)
 - แผนวันนี้ (`plan_today` · §2.5.6) · user override ("อยากทำ…", "ข้ามเรื่องนี้" · ต้องมี intent router)
 - การต่อเข้าห้องติว (§10 ข้อ 2) และตาราง `planner_decisions` (Junior) · ต่อแล้วใน `specs/features/planner/planner-room.md` (2026-12-21) · ห้องติวเลือกหัวข้อนอก session ด้วย `plan()` และใน session ด้วย `plan_in_mode()` (mode คงที่ทั้ง session)

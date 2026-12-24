@@ -6,7 +6,7 @@
 | Requirements | TM-19 (Park แล้วพาไปทวน prerequisite หรือกลับมาทีหลัง) · TM-01 (เลือกหัวข้อตามแผน) · SM-02 (ลำดับ prerequisite) · SA-06 |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูย้อนหลัง (`app/db/room_problems.py`, `app/db/planner.py` เป็นของ Junior) |
-| Status | approved 2026-12-24 (Jam · §10 ทุกข้อตามข้อเสนอ (ก)) |
+| Status | approved 2026-12-24 (Jam · §10 ทุกข้อตามข้อเสนอ (ก)) · implemented 2026-12-24 |
 | Related system spec | ai-orchestration.md §2.2.4 (Park, การสอนตาม error type `prerequisite`), §2.5.3 ข้อ 2–5 · learning-model.md §7 · `config/learning.yaml` → `park.return_after_sessions`, `park.max_fail_streak_per_skill`, `park.max_problems_per_skill_per_day` · `planner/planner.md` §2.3–2.4 · `tutor/stage-machine.md` §2.3 ข้อ 8–9 · `tutor/stage-room.md` §2.3–2.4, §2.7 · `planner/planner-room.md` §2.1, §2.4 · `planner/planner-db.md` §2.5 · `tutor/room-sessions-db.md` (1 การเปิดห้อง = 1 แถว `tutor_sessions`) |
 
 ## 1. Context
@@ -172,7 +172,7 @@ repository (ไฟล์ของ Junior · §10 ข้อ 9): `app/db/room_prob
 
 ## 11. Spec changes needed
 
-ไม่มีไฟล์ใน `specs/system/` หรือ `config/` ที่ต้องแก้ (`park.return_after_sessions` มีแล้ว · ai-orchestration §2.5.3 ข้อ 3–4 คือกฎที่ทำ) · feature spec ที่ต้องตามใน PR นี้:
+**ทำแล้วใน PR นี้ (2026-12-24)** · ไม่มีไฟล์ใน `specs/system/` หรือ `config/` ที่ต้องแก้ (`park.return_after_sessions` มีแล้ว · ai-orchestration §2.5.3 ข้อ 3–4 คือกฎที่ทำ) · feature spec ที่ต้องตามใน PR นี้:
 
 | ไฟล์ | แก้ |
 |---|---|

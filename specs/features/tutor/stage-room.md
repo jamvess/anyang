@@ -76,6 +76,8 @@
 
 ### 2.7 Park ก่อน TM-19 (§10 ข้อ 2)
 
+**แทนแล้ว 24 ธ.ค. ด้วย `park-return.md` §2.2–2.4:** ห้องไม่ตัดหัวข้อเอง (ลบ `parked_here`) · planner ได้ `parked_sessions` แล้วตัดหัวข้อที่รอเอง · หัวข้อที่ Park ใน session นี้ได้ 0 session จึงรอเหมือนข้อ 1 · ข้อ 2–3 ด้านล่างเป็นบันทึกของเดิม
+
 1. หัวข้อที่ `stage = park` และ `parked_at ≥ started_at` ของ session นี้ ถูกตัดออกจากหัวข้อที่ส่งให้ planner (`plan_topics`) ตลอด session นี้ · ตัดแล้วไม่เหลือหัวข้อ → `no_topic`
 2. session ถัดไป หัวข้อกลับมาเป็นตัวเลือก · planner เลือกแล้ว `Start` กับ `park` → Probe ใหม่ (`fail_streak = 0` · stage-machine §10 ข้อ 6) · ถ้ายังเกินโจทย์ต่อวัน (`too_many_today` วันเดียวกัน) → Park อีกแล้วตัดออกตามข้อ 1
 3. ไม่ทำ: กลับเข้า queue หลัง `park.return_after_sessions` session, push หัวข้อพื้นฐานเมื่อ error เป็น `prerequisite` (TM-19 · §9)
