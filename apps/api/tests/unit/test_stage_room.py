@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient
 from app.db import planner as planner_db
 from app.db.exam_preps import DbUnavailableError
 from app.db.planner import TopicStageFacts
-from app.db.room_problems import SkillFacts, get_problem_repository
+from app.db.room_problems import ProgressFacts, SkillFacts, get_problem_repository
 from app.domain.bkt import update_mastery
 from app.main import app
 from app.services.dev_uploads import get_local_mode
@@ -37,6 +37,7 @@ from tests.unit.test_planner_room import (
     DAYS,
     TIGHT_BAND,
     Latest,
+    PlannerProblemRepo,
     daily_for,
     exam,
     level_of,
@@ -110,6 +111,17 @@ class StageProblemRepo(ReviewProblemRepo):
             raise DbUnavailableError("upsert topic_progress")
         self.rows[fields["topic_id"]] = {**self.rows.get(fields["topic_id"], {}), **fields}
 
+    # Added for Park in the planner's input (park-return.md §2.2 item 1 · `list_progress` reads
+    # the stage columns); no assertion changed.
+    @staticmethod
+    def _facts(row: dict[str, Any]) -> ProgressFacts:
+        return replace(
+            PlannerProblemRepo._facts(row),
+            stage=row.get("stage"),
+            parked_reason=row.get("parked_reason"),
+            parked_at=row.get("parked_at"),
+        )
+
 
 @dataclass
 class StagePlannerRepo(ReviewPlannerRepo):
@@ -170,6 +182,11 @@ class StagePlannerRepo(ReviewPlannerRepo):
             {"session_id": session_id, "stage": stage, "mode": mode, "topic_id": current_topic_id}
         )
         return True
+
+    # Added for park-return.md §2.2 item 2: the room's one session, started at NOW; no
+    # assertion changed.
+    def session_starts(self, exam_prep_id, since) -> list:
+        return [s for s in (NOW,) if s > since]
 
 
 @pytest.fixture
@@ -630,7 +647,11 @@ def test_TM19_a_topic_parked_in_this_session_is_not_planned_again(room: Room, pl
 
     answer_right(room)
 
-    assert LIMIT.id not in [t.id for t in planner.recorded[-1]["inputs"].topics]
+    # park-return.md §2.2 item 4 (Jam ok 2026-12-24): the planner gets LIMIT as waiting (0
+    # sessions since its Park) and leaves it out itself, in place of the room's exclusion
+    [limit] = [t for t in planner.recorded[-1]["inputs"].topics if t.id == LIMIT.id]
+    assert limit.parked_sessions == 0
+    assert planner.recorded[-1]["decision"].topic_id != LIMIT.id
 
 
 def test_TM19_a_topic_parked_in_an_earlier_session_starts_again_with_a_probe(

@@ -15,7 +15,7 @@
   - ห้องติวอ่าน `stage`, `parked_*` ของทุกหัวข้อในครั้งเดียว และนับ session หลัง Park
   - เหตุผลใน `focus` (ไม่แก้ prompt)
 - [x] 2. 🙋 (24 ธ.ค. · approved) Jam review spec และตอบคำถามใน §10
-- [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
+- [x] 3. 🤖 (24 ธ.ค. · red: 68 unit ล้ม เพราะยังไม่มี field/reason ใหม่ · integration 3 ตัวรอ CI) `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
 - [ ] 6. 🤖 แก้ spec ที่เกี่ยวข้อง (stage-room §2.7, planner.md, planner-room) + checklist → `/work-done`
@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 3: `/spec-to-tests specs/features/tutor/park-return.md`
+ขั้น 4: รอ Jam review test (ตารางใน PR #205 / แชท) รวมถึง assert ที่เปลี่ยนใน `test_stage_room.py` (stage-room AC-18 ข้อแรก) · ได้ ok แล้วไป `/implement-feature`
 
 ## Waiting on
 

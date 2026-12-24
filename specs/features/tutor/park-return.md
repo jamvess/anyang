@@ -106,7 +106,7 @@
 - **AC-16 (TM-19, SM-02)** push ในห้อง: Given อนุพันธ์ prereq = ลิมิต (ยังไม่ผ่าน) When ตอบผิดครั้งที่ `max` ด้วย `error_type = prerequisite` Then `save_topic_stage(…, "park", …, "prerequisite")` · โจทย์ถัดไปเป็นของลิมิต · decision `park_prerequisite` · `reason_topic_id` = อนุพันธ์
 - **AC-17 (TM-02)** `focus` ตอนเปิดห้อง: `park_return` → ลงท้าย "กลับมาทำเรื่องที่พักไว้" · `park_prerequisite` → ลงท้าย "ทวนพื้นฐานก่อนกลับไปทำ อนุพันธ์" (table-driven ของฟังก์ชันสร้างข้อความ)
 - **AC-18 (TM-19)** อ่าน `session_starts` ไม่ได้: Given อนุพันธ์ Park ก่อน session นี้ และลิมิตยังไม่เริ่ม When เปิดห้อง Then ไม่ใช่ `park_return` · ได้โจทย์ของลิมิต · log
-- **AC-19 (TM-19)** ทุกหัวข้อรอ: Given หัวข้อเดียวและ Park ใน session นี้ When โจทย์ถัดไป Then ไม่มีโจทย์ถัดไป · decision `all_parked` ถูกบันทึก · Given เปิดห้อง session ใหม่ที่ `N` ยังไม่ครบ (config ของ test ตั้ง `N` = 2) Then เปิดห้องแบบไม่มีโจทย์ (`problem: none`)
+- **AC-19 (TM-19)** ทุกหัวข้อรอ: Given หัวข้อเดียวและ Park ใน session นี้ When โจทย์ถัดไป Then ไม่มีโจทย์ถัดไป · decision `all_parked` ถูกบันทึก · Given เปิดห้องโดยมี session หลัง Park แค่ `N − 1` แถว (หัวข้อเดียวและรออยู่) Then เปิดห้องแบบไม่มีโจทย์ (ไม่มี event `problem`) · decision `all_parked`
 - **AC-20 (TM-19)** ครบรอบแต่ยังเกินโจทย์ต่อวัน: Given อนุพันธ์ครบรอบ และ skill แรกมี `problems_today = park.max_problems_per_skill_per_day` และลิมิตยังไม่เริ่ม When เปิดห้อง Then stage `park` `too_many_today` ถูกเขียนอีก · ได้โจทย์ของลิมิต
 - **AC-21 (TM-19)** ไม่อ่าน stage ทีละหัวข้อ: When โจทย์ถัดไปหลังตอบ Then ไม่มีการเรียก `topic_stage` เพื่อหา Park (มีแค่ของหัวข้อที่จะ `Start` หรือหัวข้อที่เพิ่งตอบ) · `session_starts` ถูกเรียกไม่เกิน 1 ครั้งต่อการเลือกหัวข้อ และไม่ถูกเรียกเมื่อไม่มีหัวข้อที่ยัง Park
 
@@ -142,9 +142,10 @@ repository (ไฟล์ของ Junior · §10 ข้อ 9): `app/db/room_prob
 |---|---|---|
 | `tests/unit/test_planner_park.py` (ใหม่ · table-driven · `PlanTopic` สร้างด้วย helper) | unit | AC-1 ถึง AC-11 |
 | `tests/unit/test_planner_mode.py`, `test_planner_queue.py`, `test_planner_review.py`, `test_planner_self_rating.py` (เดิม · ไม่แก้) | unit | AC-12 |
-| `tests/unit/test_stage_machine.py` (เพิ่ม test) | unit | AC-13 |
+| `tests/unit/test_stage_machine_park.py` (ใหม่ · helper ของ `test_stage_machine.py`) | unit | AC-13 |
 | `tests/unit/test_park_room.py` (ใหม่ · fake ของ `test_stage_room.py` + `session_starts` ใน fake planner repo) | unit | AC-14 ถึง AC-16, AC-18 ถึง AC-21 |
-| `tests/unit/test_room_focus.py` (เพิ่มแถว) | unit | AC-17 |
+| `tests/unit/test_room_focus.py` (เพิ่ม 2 test ท้ายไฟล์) | unit | AC-17 |
+| `tests/unit/test_stage_room.py` (fake อ่าน stage ใน `list_progress` + `session_starts` · assert ของ stage-room AC-18 ข้อแรกเปลี่ยนตาม §10 ข้อ 8) | unit | AC-14 (เดิม) |
 | `tests/integration/test_park_return_db.py` (ใหม่) | integration | AC-22, AC-23, AC-tenant |
 
 ## 9. Out of scope
