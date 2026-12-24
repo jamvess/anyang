@@ -33,7 +33,7 @@
 4. หัวข้อที่ยัง Park แบ่งเป็น 2 แบบ:
    - **รอ** (`parked_sessions < N`) · หัวข้อที่ Park ใน session นี้ได้ 0 เสมอ (`parked_at ≥ started_at`) จึงรออย่างน้อยจนจบ session นี้ (แทน stage-room §2.7 ข้อ 1 · §10 ข้อ 8)
    - **ครบรอบ** (`parked_sessions ≥ N`)
-5. อ่าน `session_starts` ไม่ได้ → หัวข้อที่ยัง Park ทุกหัวข้อนับเป็น **รอ** (`parked_sessions = 0`) · log · ห้องเลือกหัวข้ออื่นต่อตามปกติ (§10 ข้อ 6)
+5. อ่าน `session_starts` ไม่ได้ → หัวข้อที่ยัง Park ทุกหัวข้อนับเป็น **รอ** (`parked_sessions = 0`) · log · ห้องเลือกหัวข้ออื่นต่อตามปกติ (§10 ข้อ 6) · อ่าน `list_progress` ไม่ได้ (planner ไม่เห็น Park) → ตอน `Start` ถ้า `topic_stage` เป็น `park` แต่แถวที่ planner เห็นไม่ใช่ Park → ข้ามหัวข้อนั้นแบบ Start ที่ไม่ได้โจทย์ (stage-room §2.3 ข้อ 4) · Park ไม่ถูกล้างเพราะ DB ล่ม (self-review · Jam 2026-12-24 · AC-25)
 
 ### 2.3 กฎของ planner (planner.md §2.3 · ai-orchestration §2.5.3)
 
@@ -41,7 +41,7 @@
 
 0. ถึงรอบทบทวน (`review_due`) · เหมือนเดิม (หัวข้อ `passed` ไม่เคยยัง Park เพราะ Park เกิดเฉพาะหัวข้อที่ยังไม่ผ่าน)
 1. ผู้สมัครตาม mode เหมือนเดิม แล้ว **ตัดหัวข้อที่รอ (§2.2 ข้อ 4) ออก** · ตัดแล้วผู้สมัครเป็นศูนย์ → ใช้คิวของ `normal` ที่ตัดหัวข้อที่รอออกแล้ว (เหมือนกฎ "ผู้สมัครเป็นศูนย์" เดิม · §10 ข้อ 5) · ยังเป็นศูนย์ (ทุกหัวข้อ `stars ≥ 1` รออยู่) → `topic_id = null`, **`reason_code = all_parked`**
-2. ทำหัวข้อค้างให้จบก่อน (`continue_topic`) · หัวข้อที่รอไม่ถูกเลือก เพราะไม่อยู่ในผู้สมัครแล้ว (หลัง Park ใน session `current_topic_id` ยังเป็นหัวข้อที่ Park)
+2. ทำหัวข้อค้างให้จบก่อน (`continue_topic`) · หัวข้อที่รอไม่ถูกเลือก เพราะไม่อยู่ในผู้สมัครแล้ว (หลัง Park ใน session `current_topic_id` ยังเป็นหัวข้อที่ Park) · **หัวข้อที่ยัง Park ที่ครบรอบแล้วก็ไม่ถูกเลือกด้วยข้อนี้** · กลับมาด้วยข้อ 3 หรือ 5 เท่านั้น (ไม่งั้น Start ล้าง Park ก่อน push เช่น session จบก่อนมี decision หลัง Park · self-review · Jam 2026-12-24 · AC-24)
 3. **push หัวข้อพื้นฐาน (ai-orchestration §2.5.3 ข้อ 3 · ไม่ใช้ใน `final`):** หัวข้อ P ที่ `parked_for_prerequisite` (รอหรือครบรอบ) และอยู่ในผู้สมัครตาม mode ก่อนตัดหัวข้อที่รอ · เรียงตาม `order_index` · P ตัวแรกที่มี prerequisite เปิดอยู่ → ไล่ลงแบบเดียวกับ `prerequisite_first` (`stars ≥ 1`, ยังไม่ผ่าน · §10 ข้อ 3) โดยข้ามหัวข้อที่รอ → หัวข้อนั้น · **`reason_code = park_prerequisite`** · `reason_topic_id` = P · ไม่มี prerequisite เปิดอยู่ (หรือที่เปิดอยู่รอทั้งหมด) → P ไม่ push (รอตามปกติ)
 4. final (`final_review`) · เลือกจากผู้สมัครที่ตัดหัวข้อที่รอแล้ว · หัวข้อที่ครบรอบเลือกได้ตาม `mastery_eff` เหมือนหัวข้ออื่น
 5. **หัวข้อที่ Park ครบรอบ (ai-orchestration §2.5.3 ข้อ 4 · ไม่ใช้ใน `final`):** ผู้สมัครตัวแรก (ตามลำดับของข้อ 1 หลังเรียง self-rating) ที่ครบรอบ → **`reason_code = park_return`** · ไม่ไล่ prerequisite (ข้อ 3 ทำแล้วสำหรับ Park จาก `prerequisite`)
@@ -110,6 +110,11 @@
 - **AC-20 (TM-19)** ครบรอบแต่ยังเกินโจทย์ต่อวัน: Given อนุพันธ์ครบรอบ และ skill แรกมี `problems_today = park.max_problems_per_skill_per_day` และลิมิตยังไม่เริ่ม When เปิดห้อง Then stage `park` `too_many_today` ถูกเขียนอีก · ได้โจทย์ของลิมิต
 - **AC-21 (TM-19)** ไม่อ่าน stage ทีละหัวข้อ: When โจทย์ถัดไปหลังตอบ Then ไม่มีการเรียก `topic_stage` เพื่อหา Park (มีแค่ของหัวข้อที่จะ `Start` หรือหัวข้อที่เพิ่งตอบ) · `session_starts` ถูกเรียกไม่เกิน 1 ครั้งต่อการเลือกหัวข้อ และไม่ถูกเรียกเมื่อไม่มีหัวข้อที่ยัง Park
 
+**self-review (Jam 2026-12-24)**
+
+- **AC-24 (TM-19)** Given `current_topic_id` = อนุพันธ์ที่ครบรอบ (`parked_sessions = N`) When `plan` Then ไม่ใช่ `continue_topic`: `parked_for_prerequisite` และลิมิตยังเปิด → ลิมิต `park_prerequisite` · Park ด้วยเหตุผลอื่น → อนุพันธ์ `park_return`
+- **AC-25 (TM-19)** Given ลิมิต Park (`prerequisite`) และอ่าน `list_progress` ไม่ได้ตอนเปิดห้อง When planner เลือกลิมิตตามลำดับ Then ห้องข้ามลิมิต · ได้โจทย์ของหัวข้อถัดไป · ไม่เขียน stage ของลิมิต · `parked_reason` เดิมคงอยู่
+
 **DB และ tenant (integration · Supabase ในเครื่อง)**
 
 - **AC-22 (TM-19)** `list_progress` คืน `stage`, `parked_reason`, `parked_at` ของแถว (ค่าที่ `save_topic_stage` เขียน)
@@ -140,10 +145,10 @@ repository (ไฟล์ของ Junior · §10 ข้อ 9): `app/db/room_prob
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_planner_park.py` (ใหม่ · table-driven · `PlanTopic` สร้างด้วย helper) | unit | AC-1 ถึง AC-11 |
+| `tests/unit/test_planner_park.py` (ใหม่ · table-driven · `PlanTopic` สร้างด้วย helper) | unit | AC-1 ถึง AC-11, AC-24 |
 | `tests/unit/test_planner_mode.py`, `test_planner_queue.py`, `test_planner_review.py`, `test_planner_self_rating.py` (เดิม · ไม่แก้) | unit | AC-12 |
 | `tests/unit/test_stage_machine_park.py` (ใหม่ · helper ของ `test_stage_machine.py`) | unit | AC-13 |
-| `tests/unit/test_park_room.py` (ใหม่ · fake ของ `test_stage_room.py` + `session_starts` ใน fake planner repo) | unit | AC-14 ถึง AC-16, AC-18 ถึง AC-21 |
+| `tests/unit/test_park_room.py` (ใหม่ · fake ของ `test_stage_room.py` + `session_starts` ใน fake planner repo) | unit | AC-14 ถึง AC-16, AC-18 ถึง AC-21, AC-25 |
 | `tests/unit/test_room_focus.py` (เพิ่ม 2 test ท้ายไฟล์) | unit | AC-17 |
 | `tests/unit/test_stage_room.py` (fake อ่าน stage ใน `list_progress` + `session_starts` · assert ของ stage-room AC-18 ข้อแรกเปลี่ยนตาม §10 ข้อ 8) | unit | AC-14 (เดิม) |
 | `tests/integration/test_park_return_db.py` (ใหม่) | integration | AC-22, AC-23, AC-tenant |

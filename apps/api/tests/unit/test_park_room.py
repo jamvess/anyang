@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 
 from app.db import planner as planner_db
 from app.db.exam_preps import DbUnavailableError
-from app.db.room_problems import get_problem_repository
+from app.db.room_problems import ProgressFacts, get_problem_repository
 from app.main import app
 from app.services.dev_uploads import get_local_mode
 from tests.unit import test_planner_room as planner_room
@@ -83,10 +83,22 @@ class ParkPlannerRepo(StagePlannerRepo):
         return [s for s in self.starts if s > since]
 
 
+@dataclass
+class ParkProblemRepo(StageProblemRepo):
+    """test_stage_room's fake whose `list_progress` can fail (AC-25 · self-review)."""
+
+    fail_list_progress: bool = False
+
+    def list_progress(self, prep_id: uuid.UUID) -> list[ProgressFacts]:
+        if self.fail_list_progress:
+            raise DbUnavailableError("select topic_progress")
+        return super().list_progress(prep_id)
+
+
 @pytest.fixture
-def store(signed_in: TestClient) -> StageProblemRepo:
+def store(signed_in: TestClient) -> ParkProblemRepo:
     app.dependency_overrides[get_local_mode] = lambda: False
-    problems = StageProblemRepo(topics=[])
+    problems = ParkProblemRepo(topics=[])
     app.dependency_overrides[get_problem_repository] = lambda: problems
     return problems
 
@@ -312,3 +324,18 @@ def test_TM19_the_sessions_are_read_once_per_choice(room: Room, planner):
     answer_right(room)
 
     assert 1 <= planner.starts_calls <= len(planner.recorded)
+
+
+def test_TM19_a_park_the_planner_did_not_see_is_kept(signed_in, fake, repo, store, planner):
+    # AC-25 (self-review): the progress rows cannot be read at the opening, so the planner takes
+    # LIMIT by its order; its stage says park, so the room skips it and keeps the Park
+    store.topics = [topic("ลิมิต", 1, 3, topic_id=LIMIT.id), factor_topic()]
+    parked(store.rows, LIMIT.id, YESTERDAY, reason="prerequisite")
+    store.fail_list_progress = True
+    exam(repo, DAYS)
+
+    open_room(signed_in, fake)
+
+    assert store.inserted[0]["topic_id"] == FACTOR.id
+    assert [s for s in planner.saved_stages if s["topic_id"] == LIMIT.id] == []
+    assert store.rows[LIMIT.id]["parked_reason"] == "prerequisite"

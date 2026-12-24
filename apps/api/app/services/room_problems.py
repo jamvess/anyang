@@ -554,6 +554,11 @@ async def _problem_of(
     state = await room_stages.topic_state(problems, planner, prep_id, topic, level, clock)
     if state is None:
         return await _problem_for(*by_rule)
+    seen = chosen.rows.get(topic.id)
+    if state.stage == "park" and (seen is None or seen.stage != "park"):
+        # The planner chose it without knowing its Park (its rows could not be read): a Start
+        # would clear the Park, so the topic is skipped (park-return.md §2.2 item 5 · self-review).
+        return _NEXT_TOPIC
     step = next_step(state, Start(user_new=False), mode, get_settings().learning)  # §10 item 4
     await room_stages.save_step(planner, prep_id, session_id, topic.id, step, mode)
     if step.problem is None:

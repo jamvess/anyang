@@ -229,3 +229,21 @@ def test_TM17_TM19_a_due_review_comes_before_the_push(cfg):
     decision = plan(topics, facts, None, cfg)
 
     assert (decision.topic_id, decision.reason_code) == (tid(4), "review_due")
+
+
+# --- AC-24 · a parked topic never comes back as the open topic (self-review) ---------------------
+
+
+@pytest.mark.parametrize(
+    ("for_prerequisite", "expected"),
+    [(True, (tid(3), "park_prerequisite", tid(2))), (False, (tid(2), "park_return", None))],
+    ids=["prerequisite", "other reason"],
+)
+def test_TM19_a_returned_topic_is_not_continued(cfg, for_prerequisite, expected):
+    # AC-24: the session ended before a decision after the Park, so 2 is still the current topic
+    deriv = topic(
+        2, level="weak", prereqs=(3,), parked=back(cfg), for_prerequisite=for_prerequisite
+    )
+    topics = [topic(1), deriv, topic(3, stars=2, level="developing")]
+
+    assert picked(cfg, topics, current=2) == expected

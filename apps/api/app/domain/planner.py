@@ -233,7 +233,10 @@ def next_topic(
     candidates.sort(key=lambda t: (mode == "tight" and t.stars < 2, t.self_rating_pending or 1))
 
     for t in candidates:
-        if t.id == current_topic_id and not _done(t):
+        # A parked topic comes back by the Park rules only, or a Start would clear its Park
+        # before its prerequisites are pushed (park-return.md §2.3 item 2 · self-review).
+        parked = cfg is not None and t.parked_sessions is not None
+        if t.id == current_topic_id and not _done(t) and not parked:
             return Choice(t.id, "continue_topic")
 
     if mode == "final":  # no Park rule: final reviews its ★★★ topics (park-return.md §2.3 item 4)
