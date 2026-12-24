@@ -90,9 +90,14 @@ export function PrepList() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-zinc-900">{t.title}</h1>
-        <Link href="/logout" className="text-sm text-zinc-600 underline">
-          {t.logout}
-        </Link>
+        <nav className="flex items-center gap-4">
+          <Link href="/settings" className="text-sm text-zinc-600 underline">
+            {t.settings}
+          </Link>
+          <Link href="/logout" className="text-sm text-zinc-600 underline">
+            {t.logout}
+          </Link>
+        </nav>
       </header>
       {load.kind === "loading" && <p className="text-sm text-zinc-600">{t.loading}</p>}
       {load.kind === "failed" && (

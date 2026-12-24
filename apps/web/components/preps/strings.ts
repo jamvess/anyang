@@ -7,6 +7,7 @@ export const prepStrings = {
   retry: "ลองอีกครั้ง",
   empty: "ยังไม่มีการเตรียมสอบ",
   create: "สร้างการเตรียมสอบ",
+  settings: "ตั้งค่า",
   logout: "ออกจากระบบ",
   // Small link at the bottom, not in the header (delete-account.md · UM-10).
   deleteAccount: "ลบบัญชี",

@@ -8,7 +8,8 @@ from starlette.middleware.cors import CORSMiddleware
 
 from app.settings import EnvSettings
 
-ALLOW_METHODS = ["GET", "POST", "PUT", "DELETE"]
+# PATCH: PATCH /me/profile (display-name.md); without it the browser's preflight is 400 (#182).
+ALLOW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 ALLOW_HEADERS = ["Authorization", "Content-Type"]
 # Retry-After of 429 rate_limited (specs/features/ai/gateway-guards.md): not safelisted by CORS.
 EXPOSE_HEADERS = ["X-Request-Id", "X-Stub", "Retry-After"]

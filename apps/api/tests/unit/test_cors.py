@@ -100,12 +100,15 @@ def test_roomhttp_cors_preflight_allows_authorization_and_content_type() -> None
     assert {"authorization", "content-type"} <= allowed
 
 
-def test_roomhttp_cors_methods_are_get_post_put_delete() -> None:
+# Changed 1 Dec (May · #182): PATCH /me/profile (display-name.md) is called from the browser, so the
+# preflight allows PATCH. Other methods are still refused. Junior to confirm (reviewed test).
+def test_roomhttp_cors_methods_are_get_post_put_patch_delete() -> None:
     client = _client()
     allowed = _header_set(_preflight(client, LOCAL).headers["access-control-allow-methods"])
 
-    assert allowed == {"get", "post", "put", "delete"}
-    assert _preflight(client, LOCAL, method="PATCH").status_code == 400
+    assert allowed == {"get", "post", "put", "patch", "delete"}
+    assert _preflight(client, LOCAL, method="PATCH").status_code == 200
+    assert _preflight(client, LOCAL, method="TRACE").status_code == 400
 
 
 def test_roomhttp_cors_exposes_request_id_and_stub_headers() -> None:
