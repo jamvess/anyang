@@ -107,6 +107,11 @@ class PlannerRepository(Protocol):
 
     def skill_counts(self, topic_id: UUID, now: datetime) -> dict[UUID, int]: ...
 
+    def session_starts(self, exam_prep_id: UUID, since: datetime) -> list[datetime]:
+        """`started_at` of the user's sessions of the prep started after ``since``
+        (park-return.md §2.2 item 2)."""
+        ...
+
 
 # --- pure helpers ---------------------------------------------------------------------------------
 
@@ -374,6 +379,25 @@ class SupabasePlannerRepository:
             return count_by_skill(rows)
 
         return self._run("problems count", query)
+
+    def session_starts(self, exam_prep_id: UUID, since: datetime) -> list[datetime]:
+        """park-return.md §2.2 item 2: the sessions of the prep started strictly after ``since``
+        (`tutor_sessions` has owner RLS; the filter on this user is kept as in `skill_counts`)."""
+
+        def query() -> list[datetime]:
+            rows = (
+                self._db.table("tutor_sessions")
+                .select("started_at")
+                .eq("exam_prep_id", str(exam_prep_id))
+                .eq("user_id", str(self._user_id))
+                .gt("started_at", since.isoformat())
+                .order("started_at")
+                .execute()
+                .data
+            )
+            return [datetime.fromisoformat(r["started_at"]) for r in rows]
+
+        return self._run("tutor_sessions starts", query)
 
 
 def get_planner_repository(

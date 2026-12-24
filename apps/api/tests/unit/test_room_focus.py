@@ -67,3 +67,18 @@ def test_TM02_focus_names_no_other_topic_and_no_plan():
     text = focus_text(LIMIT, "developing", "next_in_order")
 
     assert text == "ลิมิต · ความสำคัญ 3/3 · กำลังดี · หัวข้อถัดไปตามลำดับ"
+
+
+# --- park-return.md §2.5 · AC-17 (rows added; the tests above are unchanged) ---------------------
+
+
+def test_TM19_TM02_a_returned_topic_says_it_was_set_aside():
+    text = focus_text(LIMIT, "weak", "park_return")
+
+    assert text == "ลิมิต · ความสำคัญ 3/3 · อ่อน · กลับมาทำเรื่องที่พักไว้"
+
+
+def test_TM19_TM02_a_pushed_prerequisite_names_the_parked_topic():
+    text = focus_text(LIMIT, "not_started", "park_prerequisite", reason_topic="อนุพันธ์")
+
+    assert text == f"{BASE} · ทวนพื้นฐานก่อนกลับไปทำ อนุพันธ์"

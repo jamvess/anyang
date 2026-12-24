@@ -28,6 +28,7 @@
    - `skills_covered` = จำนวน skill ใน `topic_progress.skill_coverage` ที่ค่า ≥ `done.min_independent_correct_per_skill` (ไม่มีแถว → 0 · ตอนนี้ยังไม่มีใครเขียน `skill_coverage` จึงเป็น 0 ทุกหัวข้อ · §10 ข้อ 4)
    - `level`, `mastery_eff` = ค่าเดียวกับการ์ด (`_card`: `stored_progress` · `topic_level` · `mastery_eff`) คำนวณด้วย **mode ก่อนหน้า** (`previous_mode`, null → `normal`) เพราะระดับเป้าขึ้นกับ mode (planner.md §11 ข้อ 1) · ผ่านได้เมื่อ skill ที่ต้องครอบคลุมครบ (`tutor/stage-room.md` §2.2 ข้อ 2 · 22 ธ.ค.)
    - `self_rating_pending` = `self_rating` ถ้า `is_pending(self_rated_at, last_seen_at)` · ไม่งั้น null · `self_checked` = `self_checked_at` ไม่ null และ `≥ last_seen_at` (self-rating-stars §2.6 ข้อ 1)
+   - `parked_sessions`, `parked_for_prerequisite` = session หลัง Park และเหตุผล `prerequisite` ของหัวข้อที่ยัง Park (`tutor/park-return.md` §2.2 · 2026-12-24)
 2. **facts:**
    - `days_left` = วันที่เหลือแบบเดียวกับการ์ด (`exam_date − bangkok_today(now)`)
    - `daily_minutes` = `exam_preps.daily_minutes` (null ได้ · `PrepRecord` เพิ่ม field นี้)
@@ -66,6 +67,8 @@
 | `final_review` | ทวนก่อนสอบ |
 | `all_passed` | ผ่านครบแล้ว ทวนหัวข้อที่ยังแม่นน้อยที่สุด |
 | `self_rating_check` | เช็คดาวที่ให้ตัวเอง |
+| `park_return` | กลับมาทำเรื่องที่พักไว้ (`park-return.md` §2.5) |
+| `park_prerequisite` | ทวนพื้นฐานก่อนกลับไปทำ {ชื่อของ `reason_topic_id`} (`park-return.md` §2.5) |
 | `review_due` | ถึงรอบทบทวน (`review-due.md` §2.4) |
 
 | mode ใหม่ (เมื่อ `mode_changed`) | ข้อความ mode |
@@ -182,7 +185,7 @@ test เดิมของห้องที่ assert หัวข้อจา�
 
 - TM-17 หัวข้อที่ถึงรอบทวน (`review_due`) และโจทย์ `purpose = review` · ทำแล้วใน `review-due.md` (input `next_review_at`, `today`, `review_problems_used` เพิ่มจาก §2.1)
 - stage machine (probe → teach → verify → practice · TM-03, TM-04) · `save_session_stage` / `tutor_sessions.current_topic_id`
-- Park และ prerequisite จาก Park (TM-19)
+- Park และ prerequisite จาก Park (TM-19) · ทำแล้วใน `tutor/park-return.md` (2026-12-24)
 - ห้องติวเขียน `self_checked_at` หลังตอบโจทย์เช็คถูกครบ และจำนวนข้อของการเช็ค (`planner.self_rating_check_problems`) (§10 ข้อ 7)
 - โจทย์คละแนวข้อสอบเก่าใน Final mode (ai-orchestration §2.5.4) · Final เลือกหัวข้อ ★★★ แล้วสร้างโจทย์แบบเดิม
 - คำนวณนาทีต่อข้อจาก `attempts` และ `user_stats` (§10 ข้อ 3) · แผนวันนี้ (`plan_today`) · user override

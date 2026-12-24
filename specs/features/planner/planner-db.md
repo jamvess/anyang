@@ -60,6 +60,11 @@ Jam ทำ domain ของ planner (`app/domain/planner.py` · #166) และ 
 5. `independent_correct` ของ `SkillState` อ่านจาก `topic_progress.skill_coverage` (§2.5 ข้อ 1) ไม่นับใหม่
 6. index: `problems (topic_id, created_at)` ใหม่ (§5) · ตอนนี้มีแค่ `(session_id)` และ `(session_id, created_at desc) where ended_at is null` ซึ่งไม่ช่วย query ต่อหัวข้อข้ามหลาย session
 
+### 2.7 session หลัง Park (เพิ่ม 2026-12-24 · `tutor/park-return.md` §2.2 ข้อ 2 · Jam ช่วง solo)
+
+1. `session_starts(exam_prep_id, since) -> list[datetime]` = `started_at` ของ `tutor_sessions` ของ prep นี้ของผู้ใช้ที่ `started_at > since` (มากกว่าอย่างเดียว) เรียงตามเวลา · RLS `owner_rows` และกรอง `user_id` ซ้ำแบบ `skill_counts`
+2. `parked_reason` มีค่าใหม่ `prerequisite` (stage machine · park-return §2.1) · คอลัมน์เป็น text ไม่มี check จึงไม่ต้องมี migration
+
 ## 3. Inputs and outputs
 
 | | Type / schema | ตัวอย่าง |
@@ -138,7 +143,7 @@ Migration ใหม่ `supabase/migrations/0010_planner_decisions_owner.sql` �
 - แก้ FK ข้าม tenant ของตารางอื่น (`tutor_sessions.exam_prep_id`, `scope_version_id`, `topic_progress.topic_id`, `attempts` ฯลฯ) · issue #148
 - endpoint ที่แสดง "ทำไมระบบเลือกแบบนี้" ให้ผู้ใช้ (TM-02 ใช้ `reason_code` ในข้อความของห้องติวแทน)
 - `user_stats.avg_minutes_per_problem` (`PlanFacts.minutes_per_problem`) · `exam_preps.daily_minutes` อ่านได้จาก repository เดิม
-- `return_after_sessions` (Park กลับเข้าคิว) · เป็นกฎของ planner queue
+- `return_after_sessions` (Park กลับเข้าคิว) · เป็นกฎของ planner queue · ทำแล้วใน `tutor/park-return.md` (2026-12-24 · ใช้ `session_starts` ของ §2.7)
 
 ## 10. Open questions
 

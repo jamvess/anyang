@@ -457,6 +457,7 @@
 - [ ] buddy ตามกฎของ code (TM-05) · ทบทวนตามรอบ (TM-17) · Park (TM-19)
   - TM-17 ส่วนตั้งรอบเสร็จ (PR #201 · สูตร `domain/spacing.py` + บันทึกรอบใน `topic_progress` · ทวนผิดลด mastery) · เหลือ: planner หยิบหัวข้อที่ถึงรอบ และห้องติวให้โจทย์ review (PR ถัดไป)
   - 22 ธ.ค. TM-17 เสร็จครบ (PR #203 · spec `review-due.md`): planner หยิบหัวข้อที่ถึงรอบก่อนกฎอื่น (`review_due` · ไม่เกิน `spacing.review_slots_at_session_start` ข้อต่อ session · triage ทวนแค่ ★★★ · final ไม่มี) · ห้องติวให้โจทย์ `purpose = review` แล้วรอบถัดไปตั้งตาม #201 · ทวนเสร็จกลับมาทำหัวข้อค้าง · เหลือ: buddy (TM-05), Park (TM-19)
+  - 24 ธ.ค. TM-19 เสร็จ (PR #205 · spec `tutor/park-return.md`): planner รู้จัก Park · หัวข้อที่ Park รอจนครบ `park.return_after_sessions` session แล้วกลับมาก่อนหัวข้อใหม่ (`park_return` · Probe ใหม่) · Park เพราะผิดแบบ `prerequisite` → พาไปหัวข้อพื้นฐานที่ยังไม่ผ่านก่อน (`park_prerequisite`) · ทุกหัวข้อรอ → ไม่มีโจทย์ (`all_parked`) · เหลือ: buddy (TM-05) · คำพูดของติวเตอร์ตอน Park (ไปกับ `explain_check` v4) · Park เมื่อผู้ใช้ขอข้าม (`user_skip`)
 - [ ] grounding: คำถามนอก scope และไม่สอนวิธีที่ไม่มีในชีท (SM-10, SM-11) · STT + TTS (TM-06, TM-09, SM-06)
 - [ ] สัญญาณความเครียดรุนแรง (SA-09) · golden set ของ prompt ในห้องติว (explain_check, typed_answer, open_session)
 - [ ] provider ที่ 2 ใน gateway (Claude) ให้สลับด้วย config (AI-02)

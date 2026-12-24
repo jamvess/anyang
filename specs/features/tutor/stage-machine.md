@@ -67,7 +67,7 @@
 | `calculation`, `sign` | `point_fix` · ชี้จุดเดียว บอกค่าที่ถูก |
 | `wrong_method` | `explain_method` · ทำไมวิธีนี้ใช้ไม่ได้ + สาธิตวิธีตามชีท |
 | `concept` หรือ null | `explain_concept` (angle 2 ขึ้นไป = มุมใหม่ · AM-09) |
-| `prerequisite` | `explain_prerequisite` (ผิดซ้ำจนถึง Park · push หัวข้อพื้นฐานเป็นงาน S6) |
+| `prerequisite` | `explain_prerequisite` (ผิดซ้ำจนถึง Park `park_reason = prerequisite` · planner push หัวข้อพื้นฐาน · park-return.md) |
 | `no_answer` | `show_first_step` · ทำ step แรกให้ดูแล้วให้ทำต่อ |
 
 ### 2.4 Output
@@ -78,7 +78,7 @@
 - `teach: Teach(kind, angle, error_type) | None`
 - `problem: ProblemSpec(skill_id, difficulty, purpose) | None` · ผู้เรียกส่งให้ `generate_problem` (source ของโจทย์ไม่อยู่ในงานนี้)
 - `fail_streak`: ค่าใหม่ให้ผู้เรียกเก็บ
-- `park_reason`: `fail_streak` · `too_many_today` · null
+- `park_reason`: `fail_streak` · `too_many_today` · `prerequisite` (Park จาก `Answer` ที่ `error_type = prerequisite` ไม่ว่า Park เพราะอะไร · park-return.md §2.1 · 2026-12-24) · null
 
 ## 3. Inputs and outputs
 
@@ -149,7 +149,7 @@
 ## 9. Out of scope
 
 - ต่อเข้าห้องติว: อ่าน/เขียน `topic_progress`, นับ `problems_today`, ส่ง `teach` + `problem` เข้า directive ของ prompt, ตัดสิน `user_new` จากข้อความ (PR ถัดไปหลัง 23 พ.ย.) · **ทำแล้ว 22 ธ.ค. ใน `stage-room.md`** (ยกเว้น `teach` เข้า prompt และ `user_new` จากข้อความ · stage-room §9)
-- Park ฝั่งกลับเข้า queue (`park.return_after_sessions`) และ push หัวข้อพื้นฐานเมื่อ error ล่าสุดเป็น `prerequisite` (TM-19 · S6) · ทวนตามรอบ (TM-17 · S6)
+- Park ฝั่งกลับเข้า queue (`park.return_after_sessions`) และ push หัวข้อพื้นฐานเมื่อ error ล่าสุดเป็น `prerequisite` (TM-19 · S6) · **ทำแล้ว 24 ธ.ค. ใน `park-return.md`** · ทวนตามรอบ (TM-17 · S6)
 - source ของโจทย์ (ข้อสอบเก่าที่ความยาก 3 · ห้ามซ้ำ) · interleaving (Could)
 - hint ladder ของเดโม่ (§10 ข้อ 1)
 

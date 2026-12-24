@@ -63,6 +63,10 @@ class ProgressFacts:
     next_review_at: date | None = None
     # independent right answers by skill (0001 · planner-room.md §2.1 item 1)
     skill_coverage: dict[UUID, int] = field(default_factory=dict)
+    # the stage columns, for Park in the planner's input (0001 · park-return.md §2.2 item 1)
+    stage: str | None = None
+    parked_reason: str | None = None
+    parked_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -199,7 +203,8 @@ _PROGRESS_COLUMNS = (
     "topic_id,mastery,attempts_n,correct_n,level,d_max,"
     "self_rating,self_rated_at,self_checked_at,last_seen_at,"  # 0012 · self-rating-stars.md §2.2
     "review_step,next_review_at,"  # 0001 · spaced-review.md §2.3 item 2
-    "skill_coverage"  # 0001 · planner-room.md §2.1 item 1
+    "skill_coverage,"  # 0001 · planner-room.md §2.1 item 1
+    "stage,parked_reason,parked_at"  # 0001 · park-return.md §2.2 item 1
 )
 
 
@@ -226,6 +231,9 @@ def _progress(row: dict[str, Any]) -> ProgressFacts:
         review_step=int(row.get("review_step") or 0),
         next_review_at=_day(row.get("next_review_at")),
         skill_coverage={UUID(str(k)): int(v) for k, v in (row.get("skill_coverage") or {}).items()},
+        stage=row.get("stage"),
+        parked_reason=row.get("parked_reason"),
+        parked_at=_time(row.get("parked_at")),
     )
 
 

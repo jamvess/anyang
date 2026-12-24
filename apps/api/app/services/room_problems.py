@@ -185,12 +185,15 @@ def plan_topics(
     mode: Mode,
     cfg: LearningConfig,
     covered: Mapping[UUID, bool] | None = None,
+    parked: Mapping[UUID, int] | None = None,
 ) -> tuple[PlanTopic, ...]:
     """planner-room.md §2.1 item 1: the planner's view of each topic, with the level and
     `mastery_eff` of the card in ``mode`` (the previous decision's · planner.md §11 item 1).
     ``covered``: whether a topic's skills are covered (stage-room.md §2.2 item 2); a topic not in
-    it counts as covered."""
+    it counts as covered. ``parked``: the sessions since each parked topic's Park
+    (park-return.md §2.2 item 3); a topic not in it is not parked."""
     covered = covered or {}
+    parked = parked or {}
     rows = {p.topic_id: p for p in progress}
     least = cfg.done.min_independent_correct_per_skill
     out = []
@@ -225,6 +228,10 @@ def plan_topics(
                 self_rating_pending=row.self_rating if row is not None and pending else None,
                 self_checked=checked,
                 next_review_at=row.next_review_at if row is not None else None,  # review-due §2.3
+                parked_sessions=parked.get(topic.id),
+                parked_for_prerequisite=(
+                    topic.id in parked and row is not None and row.parked_reason == "prerequisite"
+                ),
             )
         )
     return tuple(out)
@@ -329,7 +336,9 @@ async def choose(
     session (``in_session``) the mode of the session's own latest decision is kept (§2.3 item
     2); at the opening a failed read (``progress_read`` false, or the skills) keeps the previous
     mode, so a database error is never told as a new mode (§2.2 item 5a). Topics in
-    ``excluded`` (parked in this session · stage-room.md §2.7) are not given to the planner."""
+    ``excluded`` (a Start that gave no problem in this request · stage-room.md §2.3 item 4) are
+    not given to the planner; a parked topic is, with its sessions since the Park, and the
+    planner decides (park-return.md §2.2-2.3)."""
     cfg = get_settings().learning
     latest, read = await read_decision(planner, prep.id, session_id if in_session else None)
     previous: Mode | None = latest.mode if latest else None
@@ -341,8 +350,11 @@ async def choose(
         skills, complete = {}, False
     reviews = await review_problems_used(problems, session_id) if in_session else 0
     covered = await room_stages.covered_topics(problems, progress, cfg)
+    parked = await room_stages.parked_sessions(planner, prep.id, progress)
     open_topics = [t for t in topics if t.id not in excluded]
-    planned = plan_topics(open_topics, progress, skills, previous or DEFAULT_MODE, cfg, covered)
+    planned = plan_topics(
+        open_topics, progress, skills, previous or DEFAULT_MODE, cfg, covered, parked
+    )
     inputs = PlannerInputs(
         topics=planned,
         facts=PlanFacts(
@@ -542,6 +554,11 @@ async def _problem_of(
     state = await room_stages.topic_state(problems, planner, prep_id, topic, level, clock)
     if state is None:
         return await _problem_for(*by_rule)
+    seen = chosen.rows.get(topic.id)
+    if state.stage == "park" and (seen is None or seen.stage != "park"):
+        # The planner chose it without knowing its Park (its rows could not be read): a Start
+        # would clear the Park, so the topic is skipped (park-return.md §2.2 item 5 · self-review).
+        return _NEXT_TOPIC
     step = next_step(state, Start(user_new=False), mode, get_settings().learning)  # §10 item 4
     await room_stages.save_step(planner, prep_id, session_id, topic.id, step, mode)
     if step.problem is None:
@@ -725,8 +742,8 @@ async def next_problem(
 ) -> tuple[ProblemRecord, str] | None:
     """The problem after one has ended (room-answers-db.md §2.2 item 5): the planner's topic in
     the session's mode, in the current session (planner-room.md §2.3), and its problem by the
-    step of the answer or the topic's stage (stage-room.md §2.4 item 3). Topics parked in this
-    session are not planned (§2.7)."""
+    step of the answer or the topic's stage (stage-room.md §2.4 item 3). A topic parked in this
+    session waits: the planner leaves it out (park-return.md §2.3 item 1)."""
     try:
         topics = usable_topics(await run_in_threadpool(problems.list_topics, prep.id))
         progress = await run_in_threadpool(problems.list_progress, prep.id)
@@ -735,9 +752,6 @@ async def next_problem(
     if not topics:  # usable_topics gave []: no planner (planner-room.md §2.1 item 1)
         return None
     excluded: frozenset[UUID] = frozenset()
-    if planner is not None:
-        rows = [p.topic_id for p in progress]
-        excluded = frozenset(await room_stages.parked_here(planner, rows, session.started_at))
     while True:
         chosen = await choose(
             problems,
