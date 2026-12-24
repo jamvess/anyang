@@ -1,9 +1,9 @@
 """The stage machine of a topic in the room on the database (specs/features/tutor/stage-room.md).
 
 `app/domain/stage_machine.py` decides; this module reads its input with the user's JWT, writes
-the stage it returns and tells which topics are parked in the session. A read that fails gives
-None (the room then follows its rule from before the stage machine · §2.4 item 5); a write that
-fails is logged and the room goes on (§2.6 item 3).
+the stage it returns and counts the sessions since each Park (park-return.md §2.2). A read that
+fails gives None (the room then follows its rule from before the stage machine · §2.4 item 5); a
+write that fails is logged and the room goes on (§2.6 item 3).
 """
 
 import asyncio
@@ -133,28 +133,21 @@ async def save_step(
         _warn("save session stage", error)
 
 
-async def parked_here(
-    planner: PlannerRepository, topic_ids: Sequence[UUID], started_at: datetime
-) -> set[UUID]:
-    """Spec §2.7 item 1: the topics parked since the session started. A stage that cannot be
-    read counts as not parked."""
-
-    async def one(topic_id: UUID) -> UUID | None:
-        try:
-            facts = await run_in_threadpool(planner.topic_stage, topic_id)
-        except DbUnavailableError as error:
-            _warn("topic stage", error)
-            return None
-        parked = (
-            facts is not None
-            and facts.stage == "park"
-            and facts.parked_at is not None
-            and facts.parked_at >= started_at
-        )
-        return topic_id if parked else None
-
-    found = await asyncio.gather(*(one(topic_id) for topic_id in topic_ids))
-    return {topic_id for topic_id in found if topic_id is not None}
+async def parked_sessions(
+    planner: PlannerRepository | None, prep_id: UUID, progress: Sequence[ProgressFacts]
+) -> dict[UUID, int]:
+    """park-return.md §2.2 item 2: for each topic still parked, the sessions of the prep started
+    after its Park, the current one included; one read from the oldest Park. A read that fails
+    counts none, so no parked topic comes back early (§2.2 item 5)."""
+    parked = {p.topic_id: p.parked_at for p in progress if p.stage == "park" and p.parked_at}
+    if planner is None or not parked:
+        return {}
+    try:
+        starts = await run_in_threadpool(planner.session_starts, prep_id, min(parked.values()))
+    except DbUnavailableError as error:
+        _warn("session starts", error)
+        return dict.fromkeys(parked, 0)
+    return {topic: sum(1 for s in starts if s > at) for topic, at in parked.items()}
 
 
 def _warn(what: str, error: Exception) -> None:

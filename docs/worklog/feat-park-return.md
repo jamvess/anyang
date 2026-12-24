@@ -16,8 +16,8 @@
   - เหตุผลใน `focus` (ไม่แก้ prompt)
 - [x] 2. 🙋 (24 ธ.ค. · approved) Jam review spec และตอบคำถามใน §10
 - [x] 3. 🤖 (24 ธ.ค. · red: 68 unit ล้ม เพราะยังไม่มี field/reason ใหม่ · integration 3 ตัวรอ CI) `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
-- [ ] 4. 🙋 Jam review test
-- [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
+- [x] 4. 🙋 (24 ธ.ค. · ok รวม `test_stage_room.py` fake 2 ตัว + assert stage-room AC-18) Jam review test
+- [x] 5. 🤖 (24 ธ.ค. · green · 4 รอบ red → green: stage machine, planner, focus, repo + ห้องติว · unit 2734 ผ่าน) `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
 - [ ] 6. 🤖 แก้ spec ที่เกี่ยวข้อง (stage-room §2.7, planner.md, planner-room) + checklist → `/work-done`
 
 ## Definition of done
@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 4: รอ Jam review test (ตารางใน PR #205 / แชท) รวมถึง assert ที่เปลี่ยนใน `test_stage_room.py` (stage-room AC-18 ข้อแรก) · ได้ ok แล้วไป `/implement-feature`
+ขั้น 6: แก้ spec ตาม park-return §11 (planner.md, stage-machine.md, stage-room.md §2.7, planner-room.md, planner-db.md) + Status implemented + checklist S6 → `/work-done`
 
 ## Waiting on
 

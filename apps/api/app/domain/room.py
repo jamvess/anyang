@@ -151,6 +151,8 @@ REASON_TEXTS = {
     "all_passed": "ผ่านครบแล้ว ทวนหัวข้อที่ยังแม่นน้อยที่สุด",
     "self_rating_check": "เช็คดาวที่ให้ตัวเอง",
     "review_due": "ถึงรอบทบทวน",  # review-due.md §2.4
+    "park_return": "กลับมาทำเรื่องที่พักไว้",  # park-return.md §2.5
+    "park_prerequisite": "ทวนพื้นฐานก่อนกลับไปทำ {topic}",
 }
 
 # What a new mode means, said once when it changes (planner-room.md §2.4 · TM-18).

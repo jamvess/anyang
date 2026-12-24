@@ -8,7 +8,7 @@ attempt and BKT first, then stores the returned stage and fail streak.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 from uuid import UUID
 
@@ -26,7 +26,9 @@ TeachKind = Literal[
     "explain_prerequisite",
     "show_first_step",
 ]
-ParkReason = Literal["fail_streak", "too_many_today"]
+# prerequisite: a Park after a prerequisite error, which pushes the topic's prerequisites
+# (park-return.md §2.1 · ai-orchestration §2.2.4)
+ParkReason = Literal["fail_streak", "too_many_today", "prerequisite"]
 
 # The bottom of the 1-3 difficulty scale (`problems.difficulty` check in 0001_init.sql), not a
 # threshold of the learning model.
@@ -236,7 +238,9 @@ def _too_many_today(step: Step, state: TopicState, cfg: LearningConfig) -> Step:
 def next_step(state: TopicState, event: Start | Answer, mode: Mode, cfg: LearningConfig) -> Step:
     cap = _cap(state, mode, cfg)
     if isinstance(event, Start):
-        step = _start(state, event, cap, cfg)
-    else:
-        step = _answer(state, event, cap, cfg)
-    return _too_many_today(step, state, cfg)
+        return _too_many_today(_start(state, event, cap, cfg), state, cfg)
+    step = _too_many_today(_answer(state, event, cap, cfg), state, cfg)
+    if step.stage == "park" and event.error_type == "prerequisite":
+        # The last error decides, whatever made it a Park (park-return.md §2.1 item 1).
+        return replace(step, park_reason="prerequisite")
+    return step
