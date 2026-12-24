@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/tutor/park-return.md` (TM-19 · ai-orchestration §2.2.4, §2.5.3 ข้อ 3–4 · learning-model §7)
+- [x] 1. 🤖 (24 ธ.ค. · draft `36c4e92`) `/spec-feature` → `specs/features/tutor/park-return.md` (TM-19 · ai-orchestration §2.2.4, §2.5.3 ข้อ 3–4 · learning-model §7)
   - planner รู้จัก Park: หัวข้อที่ Park ยังไม่ครบ `park.return_after_sessions` session ไม่เป็นผู้สมัคร · ครบแล้วกลับมาก่อนหัวข้อใหม่
   - push prerequisite: Park ที่ error ล่าสุดเป็น `prerequisite` → หัวข้อพื้นฐานที่ยังไม่ผ่านขึ้นก่อน
   - ห้องติวอ่าน `stage`, `parked_*` ของทุกหัวข้อในครั้งเดียว และนับ session หลัง Park
@@ -32,7 +32,7 @@
 
 ## Next step
 
-ขั้น 1: `/spec-feature` สำหรับ `specs/features/tutor/park-return.md`
+ขั้น 2: รอ Jam review `specs/features/tutor/park-return.md` และตอบ §10 ข้อ 1–9 · ได้คำตอบแล้วแก้ spec ตามนั้น ตั้ง Status approved แล้วไป `/spec-to-tests`
 
 ## Waiting on
 
