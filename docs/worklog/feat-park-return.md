@@ -14,7 +14,7 @@
   - push prerequisite: Park ที่ error ล่าสุดเป็น `prerequisite` → หัวข้อพื้นฐานที่ยังไม่ผ่านขึ้นก่อน
   - ห้องติวอ่าน `stage`, `parked_*` ของทุกหัวข้อในครั้งเดียว และนับ session หลัง Park
   - เหตุผลใน `focus` (ไม่แก้ prompt)
-- [ ] 2. 🙋 Jam review spec และตอบคำถามใน §10
+- [x] 2. 🙋 (24 ธ.ค. · approved) Jam review spec และตอบคำถามใน §10
 - [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
@@ -29,10 +29,11 @@
 ## Decisions
 
 - 2026-12-24 · Jam เลือก Park TM-19 ต่อจาก stage machine (#204) · ไม่ต้องรอใคร
+- 2026-12-24 · spec §10 ทุกข้อ (ก): นับ session ที่เริ่มหลัง `parked_at` รวม session ปัจจุบัน · `ParkReason` `prerequisite` ใน stage machine · push เฉพาะพื้นฐานที่ยังไม่ผ่าน ★ ≥ 1 ตราบที่ยัง Park · ทุกหัวข้อรอ → คิว normal แล้ว `all_parked` · อ่าน session ไม่ได้ = รอ · `focus` 2 แถวไม่แก้ prompt · ลบ `parked_here` · Jam แก้ไฟล์ของ Junior ช่วง solo
 
 ## Next step
 
-ขั้น 2: รอ Jam review `specs/features/tutor/park-return.md` และตอบ §10 ข้อ 1–9 · ได้คำตอบแล้วแก้ spec ตามนั้น ตั้ง Status approved แล้วไป `/spec-to-tests`
+ขั้น 3: `/spec-to-tests specs/features/tutor/park-return.md`
 
 ## Waiting on
 

@@ -6,7 +6,7 @@
 | Requirements | TM-19 (Park แล้วพาไปทวน prerequisite หรือกลับมาทีหลัง) · TM-01 (เลือกหัวข้อตามแผน) · SM-02 (ลำดับ prerequisite) · SA-06 |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูย้อนหลัง (`app/db/room_problems.py`, `app/db/planner.py` เป็นของ Junior) |
-| Status | draft 2026-12-24 |
+| Status | approved 2026-12-24 (Jam · §10 ทุกข้อตามข้อเสนอ (ก)) |
 | Related system spec | ai-orchestration.md §2.2.4 (Park, การสอนตาม error type `prerequisite`), §2.5.3 ข้อ 2–5 · learning-model.md §7 · `config/learning.yaml` → `park.return_after_sessions`, `park.max_fail_streak_per_skill`, `park.max_problems_per_skill_per_day` · `planner/planner.md` §2.3–2.4 · `tutor/stage-machine.md` §2.3 ข้อ 8–9 · `tutor/stage-room.md` §2.3–2.4, §2.7 · `planner/planner-room.md` §2.1, §2.4 · `planner/planner-db.md` §2.5 · `tutor/room-sessions-db.md` (1 การเปิดห้อง = 1 แถว `tutor_sessions`) |
 
 ## 1. Context
@@ -156,6 +156,8 @@ repository (ไฟล์ของ Junior · §10 ข้อ 9): `app/db/room_prob
 - เดโม่ในเครื่อง (`demo_room.py`)
 
 ## 10. Open questions
+
+ตัดสินแล้ว 2026-12-24 (Jam): ทุกข้อ (ก) ตามข้อเสนอ
 
 1. **นับ session หลัง Park:** `park.return_after_sessions` = "ผ่านไปอย่างน้อย N session" · ห้องเปิดใหม่ทุกครั้งสร้าง `tutor_sessions` 1 แถว แม้ไม่ได้ตอบอะไร · (ก) **ข้อเสนอ:** นับ session ของ prep ที่ `started_at > parked_at` รวม session ปัจจุบัน (N = 1 → กลับมา session ถัดไป ตรงกับ ai-orchestration §2.2.4 "กลับมาทำใน session ถัดไป") · (ข) นับเฉพาะ session ที่มี attempt อย่างน้อย 1 ข้อ (ต้อง join `attempts` · เปิดห้องแล้วปิดไม่นับ)
 2. **เก็บว่า Park เพราะ `prerequisite` ที่ไหน:** (ก) **ข้อเสนอ:** `ParkReason` ใหม่ `prerequisite` ใน stage machine (§2.1 · แก้ `tutor/stage-machine.md` §2.3 ข้อ 8–9, §3) · code ตัดสินใน domain ที่เดียว · (ข) ห้องติวเปลี่ยน `park_reason` เองตอนบันทึก (stage machine ไม่เปลี่ยน แต่ตรรกะอยู่ใน service)
