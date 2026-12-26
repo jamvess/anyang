@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/tutor/progress-mid-session.md` (TM-11 · ai-orchestration §2.2.2 · progress-card.md AC-9 · api.md `progress_card`)
+- [x] 1. 🤖 `/spec-feature` → `specs/features/tutor/progress-mid-session.md` (TM-11 · ai-orchestration §2.2.2 · progress-card.md AC-9 · api.md `progress_card`)
   - จับว่าข้อความ "ขอดูความคืบหน้า" (ทั้งตอนมีโจทย์ค้างและไม่มี) · วิธีจับเป็นคำถามใน §10 (code จับคำ หรือให้ classifier ตอบเพิ่ม)
   - ส่ง `progress_card` ใบเดียวกับตอนเปิดห้อง (mode ของ session) + เก็บใน `messages` role `card`
   - ติวเตอร์สรุปสั้นๆ จาก facts ของ code (ไม่บอกแผนทั้งหมด · TM-02) · โจทย์ค้างยังค้างอยู่
@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 1: `/spec-feature` สำหรับ `specs/features/tutor/progress-mid-session.md`
+ขั้น 2: Jam review spec `specs/features/tutor/progress-mid-session.md` และตอบ §10 ข้อ 1–7
 
 ## Waiting on
 
