@@ -12,7 +12,7 @@
 - [x] 1. 🤖 `/spec-feature` → `specs/features/tutor/buddy-rules.md` (TM-05 · ai-orchestration §2.1.3–2.1.5, §2.1.7 · `config/learning.yaml` → `buddy:`)
   - pure function `buddy_decide(state, cfg) -> BuddyScene | None` ใน `app/domain/buddy.py` (hard gates 4 ข้อ · 4 roles ตามลำดับ · quota ตาม frequency และหารครึ่งใน triage/final ปัดขึ้น · off_topic 1 ประโยค)
   - ไม่ต่อเข้าห้องติว ไม่แก้ prompt ไม่มี migration (แบบเดียวกับ stage machine #168 → #204)
-- [ ] 2. 🙋 Jam review spec และตอบคำถามใน §10
+- [x] 2. 🙋 Jam review spec และตอบคำถามใน §10
 - [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (table-driven · boundary ของทุกค่าใน `buddy:`)
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
@@ -26,11 +26,12 @@
 
 ## Decisions
 
+- 2026-12-26 · Jam อนุมัติ spec §10 ทุกข้อตามข้อเสนอ (ก): quota ต่อ session · ข้อยกเว้นนอกเรื่องข้ามแค่โจทย์ค้าง · บ่น → encourage · ยังไม่เจอ = ไม่เคยเป็น seed กับ user · Teach จบ = Step มี teach · skill ยากสุดตัดสินใน PR ถัดไป · `halve_quota_in_modes: list[Mode]` · แก้ ai-orchestration §2.1 ได้ (shared · แจ้งกลุ่มตอนเปิดเทอม)
 - 2026-12-26 · Jam เลือก buddy TM-05 (ส่วนสุดท้ายของข้อ S6 · หน้าเว็บ buddy ของ May รอ API)
 
 ## Next step
 
-ขั้น 2: Jam review spec `specs/features/tutor/buddy-rules.md` และตอบ §10 ข้อ 1–7
+ขั้น 3: `/spec-to-tests`
 
 ## Waiting on
 

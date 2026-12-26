@@ -6,7 +6,7 @@
 | Requirements | TM-05 (buddy แทรกตามกฎของ code เท่านั้น: 4 roles · hard gates · ห้ามตอบถูกเมื่อ user เพิ่งผิดติดกัน · นอกบทเรียน 1 ประโยค) · SA-09 (ไม่ใช้ข้อยกเว้นนอกเรื่องกับ distress) |
 | Owner | Jam |
 | Reviewer | Jam · May ดูย้อนหลัง (หน้าเว็บ buddy ใช้ผลนี้ใน PR ถัดไป) |
-| Status | draft 2026-12-26 |
+| Status | approved 2026-12-26 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ ai-orchestration §2.1 ได้) |
 | Related system spec | ai-orchestration.md §1.3 (P1 code ตัดสินใจ), §2.1.3 (gap + hard gates), §2.1.4 (roles), §2.1.5 (pseudocode), §2.1.7 (นอกเรื่อง), §2.1.8 (`buddy_events`), §2.5 (mode) · learning-model.md §8 · `config/learning.yaml` → `buddy.*` · `0001_init.sql` (`buddy_events.role` check: `encourage`, `teach_back`, `ask_trap`, `wrong_demo`, `off_topic`) |
 
 ## 1. Context
