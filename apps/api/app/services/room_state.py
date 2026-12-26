@@ -14,12 +14,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated, Protocol
+from uuid import UUID
 
 from fastapi import Depends
 
 from app.domain.checker import CheckResult, ErrorType
 from app.domain.room import recent_turns
-from app.models.room import ProblemEvent, ProgressCardEvent
+from app.models.room import ProblemEvent, ProgressCardEvent, TokenEvent
 from app.services.checker import CheckProblem
 from app.services.dev_uploads import get_local_mode
 
@@ -96,12 +97,17 @@ STUDENT_NOTES = ("(ยืนยันคำตอบ)", "(ส่งรูปว�
 TUTOR_NOTES = ("(ผลตรวจ)", "(โจทย์)")
 
 
+# How a buddy line reads in the tutor's conversation (buddy-room.md §2.5 item 3).
+BUDDY_PREFIX = "(buddy) "
+
+
 def speaker_of(role: str, text: str) -> str | None:
     """Who said a saved `messages` line (§2.2 item 7); None leaves it out of the
-    conversation (buddy and card lines are not the tutor's conversation yet)."""
+    conversation (card lines). A buddy line is on the tutor's side, marked (buddy-room.md
+    §2.5 item 3)."""
     if role == "user":
         return STUDENT
-    if role == "tutor":
+    if role in ("tutor", "buddy"):
         return TUTOR
     if role == "system":
         return STUDENT if text.startswith(STUDENT_NOTES) else TUTOR
@@ -115,8 +121,18 @@ def saved_conversation(rows: Iterable[tuple[str, str | None]], turns: int) -> li
     for role, text in rows:
         speaker = speaker_of(role, text) if text is not None else None
         if speaker is not None and text is not None:
-            lines.append(("user" if speaker == STUDENT else "tutor", text))
+            said = BUDDY_PREFIX + text if role == "buddy" else text
+            lines.append(("user" if speaker == STUDENT else "tutor", said))
     return [(STUDENT if r == "user" else TUTOR, t) for r, t in recent_turns(lines, turns)]
+
+
+@dataclass(frozen=True)
+class BuddyLines:
+    """The buddy's scene as sent (buddy-room.md §2.4 item 3) and the ids of the messages
+    saved for it, for `done.message_ids` (§2.5 item 1)."""
+
+    tokens: tuple[TokenEvent, ...]
+    message_ids: tuple[UUID, ...]
 
 
 class RoomState(Protocol):
@@ -200,6 +216,13 @@ class RoomState(Protocol):
         the states without a database keep none (§6 item 5)."""
         ...
 
+    async def buddy_scene(
+        self, key: str, answered: PendingProblem, explanation: str
+    ) -> BuddyLines | None:
+        """The buddy's scene after the explanation of an answer that ended ``answered``, saved
+        (buddy-room.md §2); None when the buddy stays quiet. The demo states have no buddy."""
+        ...
+
 
 class InMemoryRoomState:
     def __init__(self) -> None:
@@ -261,6 +284,11 @@ class InMemoryRoomState:
         return []
 
     async def remember_card(self, key: str, card: ProblemEvent) -> None:
+        return None
+
+    async def buddy_scene(
+        self, key: str, answered: PendingProblem, explanation: str
+    ) -> BuddyLines | None:
         return None
 
 

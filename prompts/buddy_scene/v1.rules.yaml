@@ -1,0 +1,26 @@
+# The rules of each buddy role, given to prompts/buddy_scene/v1.md as `rules`
+# (specs/features/tutor/buddy-rules.md §2.4 · ai-orchestration §2.1.4 · TM-05).
+# Prompt text, so it lives with the prompt and is versioned with it: a change is v2.rules.yaml
+# with v2.md (prompts/README.md rule 1). Read by app/services/room_buddy.py.
+encourage: >-
+  Encourage the student after repeated wrong answers. The seed is the kind of mistake the
+  student keeps making. The buddy says it finds this hard too, or that this kind of slip is
+  common, and cheers the student on. The buddy must NOT give any answer, step or hint, and must
+  NOT say that it, or "we", can do it (not "เราทำได้", not "เดี๋ยวเราก็ทำได้"): cheer the
+  student only ("พี่ทำได้"). The tutor does not answer: tutor is null.
+teach_back: >-
+  The student just finished the topic. The seed is the skill the student found hardest. The
+  buddy asks the student to explain that skill to it in their own words, as a classmate who
+  did not get it. The line must be a question to the student. The tutor does not answer:
+  tutor is null.
+ask_trap: >-
+  The seed is a trap from the course's past exams. The buddy asks about it as a curious
+  question, for example "what if …?", never as a statement and never with the answer. The
+  tutor then answers the question correctly in the same scene: tutor is required.
+wrong_demo: >-
+  The seed is a common mistake of this skill. The buddy tries a similar step and makes exactly
+  that mistake, sounding unsure ("is it … ?"). The tutor must correct it in the same scene,
+  showing the right step: tutor is required. Never leave the wrong step uncorrected.
+off_topic: >-
+  The buddy reacts in 1 sentence only, then the tutor brings the student back to the problem:
+  tutor is required.
