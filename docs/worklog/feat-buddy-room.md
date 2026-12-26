@@ -15,7 +15,7 @@
   - SSE `token` speaker `buddy` · บันทึก `messages` role `buddy` + แถว `buddy_events` · id อยู่ใน `done.message_ids`
   - migration ใหม่: policy insert ของ `buddy_events` (ใน `0001` มีแค่ select)
 - [x] 2. 🙋 Jam review spec และตอบคำถามใน §10
-- [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (unit ผ่าน router + fake repo · integration RLS ของ `buddy_events`)
+- [x] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (unit ผ่าน router + fake repo · integration RLS ของ `buddy_events`)
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · migration · prompt เวอร์ชันใหม่ + golden set · ruff + unit ทั้งหมด
 - [ ] 6. 🙋 รัน eval ของ prompt ใหม่บน Vertex ด้วย `.env` ของ Jam (คำสั่งจะเขียนให้ตอนถึงขั้นนี้)
@@ -35,7 +35,7 @@
 
 ## Next step
 
-ขั้น 3: `/spec-to-tests`
+ขั้น 4: Jam review test (`tests/unit/test_buddy_room.py` 34 กรณี · `tests/integration/test_buddy_room_db.py` 5 กรณี) · ตอบเรื่องลำดับ trap (ตาราง `past_exam_questions` ไม่มี `created_at`) และ `<data>` vs `<document>` ใน AC-15
 
 ## Waiting on
 
