@@ -1,0 +1,47 @@
+# buddy เข้าห้องติว: ฉากของ buddy ในแชท + บันทึก `buddy_events` (TM-05)
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `feat/buddy-room` |
+| Checklist item | buddy ตามกฎของ code (TM-05) · ทบทวนตามรอบ (TM-17) · Park (TM-19) · ทำ buddy ส่วนต่อเข้าห้องติว |
+| Status | in progress · 2026-12-26 |
+
+## Plan
+
+- [ ] 1. 🤖 `/spec-feature` → `specs/features/tutor/buddy-room.md` (TM-05 · ai-orchestration §2.1.3–2.1.8 · `tutor/buddy-rules.md` §9 · `tutor/chat-streaming.md` (เว็บรับ `token` speaker buddy และ `buddy` แล้ว))
+  - ห้องที่มี token สร้าง `BuddyState` จาก DB (`buddy_profiles`, `buddy_muted`, `buddy_events`, stage ของหัวข้อ, `trap`, `common_mistakes`, `attempts`) แล้วเรียก `buddy_decide`
+  - จังหวะ: gap หลังคำอธิบาย/feedback ก่อนโจทย์ถัดไป · ฉากเขียนด้วย AI ผ่าน gateway (prompt ไหน → §10)
+  - SSE `token` speaker `buddy` · บันทึก `messages` role `buddy` + แถว `buddy_events` · id อยู่ใน `done.message_ids`
+  - migration ใหม่: policy insert ของ `buddy_events` (ใน `0001` มีแค่ select)
+- [ ] 2. 🙋 Jam review spec และตอบคำถามใน §10
+- [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (unit ผ่าน router + fake repo · integration RLS ของ `buddy_events`)
+- [ ] 4. 🙋 Jam review test
+- [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · migration · prompt เวอร์ชันใหม่ + golden set · ruff + unit ทั้งหมด
+- [ ] 6. 🙋 รัน eval ของ prompt ใหม่บน Vertex ด้วย `.env` ของ Jam (คำสั่งจะเขียนให้ตอนถึงขั้นนี้)
+- [ ] 7. 🤖 แก้ spec ที่เกี่ยวข้อง (api.md, data-model.md, ai-orchestration) + checklist → `/work-done`
+
+## Definition of done
+
+- ในห้องติวที่มี token buddy พูดตาม `buddy_decide` เท่านั้น (TM-05): ไม่แทรกตอนมีโจทย์ค้าง · ไม่เกิน quota · เว้นระยะ · role ให้กำลังใจไม่ตอบถูก
+- ข้อความ buddy แสดงเป็น bubble ของ buddy บนหน้าเว็บที่มีอยู่ (ไม่แก้เว็บ) และอยู่ในประวัติแชทหลังโหลดใหม่
+- `buddy_events` บันทึกได้ด้วย JWT ของผู้ใช้ (RLS) · test isolation ของ tenant
+- prompt ใหม่ bump version + eval ผ่าน · CI ผ่าน
+
+## Decisions
+
+- 2026-12-26 · Jam เลือก buddy เข้าห้องติว (ปิด TM-05 · หน้าเว็บ buddy ของ May รอ)
+
+## Next step
+
+ขั้น 1: `/spec-feature` สำหรับ `specs/features/tutor/buddy-room.md`
+
+## Waiting on
+
+- Junior: `npx supabase db push` migration policy insert ของ `buddy_events` หลัง merge (ก่อน push บน staging buddy จะบันทึก event ไม่ได้ · ต้องกำหนดใน spec ว่าห้องทำอย่างไรเมื่อบันทึกไม่ได้)
+
+## Notes for next time
+
+- คำอธิบายหลังตอบมาจาก `explain_check` (ไม่ใช่ `tutor_reply`) · ฉาก buddy ใน §2.1.6 เขียนด้วย `tutor_reply` call เดียว → ต้องเลือกใน spec ว่าจะใส่ฉากที่ prompt ไหน
+- ยังไม่มี intent router (`emotion`, `off_topic`, `distress`) · `typed_answer` ตอบแค่ is_answer, lines, give_up
+- `trap` มาจาก `map_questions` · `common_mistakes` มาจาก ingestion ของ skill (`app/services/ingestion.py`)
