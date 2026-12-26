@@ -13,7 +13,7 @@
   - pure function `buddy_decide(state, cfg) -> BuddyScene | None` ใน `app/domain/buddy.py` (hard gates 4 ข้อ · 4 roles ตามลำดับ · quota ตาม frequency และหารครึ่งใน triage/final ปัดขึ้น · off_topic 1 ประโยค)
   - ไม่ต่อเข้าห้องติว ไม่แก้ prompt ไม่มี migration (แบบเดียวกับ stage machine #168 → #204)
 - [x] 2. 🙋 Jam review spec และตอบคำถามใน §10
-- [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (table-driven · boundary ของทุกค่าใน `buddy:`)
+- [x] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (table-driven · boundary ของทุกค่าใน `buddy:`)
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
 - [ ] 6. 🤖 แก้ spec ที่เกี่ยวข้อง + checklist → `/work-done`
@@ -31,7 +31,7 @@
 
 ## Next step
 
-ขั้น 3: `/spec-to-tests`
+ขั้น 4: Jam review test `apps/api/tests/unit/test_buddy.py`
 
 ## Waiting on
 
