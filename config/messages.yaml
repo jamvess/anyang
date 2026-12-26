@@ -23,8 +23,9 @@ room:
   session_summary_empty: "วันนี้ยังไม่ได้ทำโจทย์ ไว้มาเริ่มกันครั้งหน้านะ"
   session_summary_unknown: "จบการติววันนี้แล้ว ไว้มาติวต่อกันนะ"   # the answers of the session could not be read
   # Asking for progress in the middle of a session (specs/features/tutor/progress-mid-session.md
-  # §2.1, §2.3). A message whose text, lowercased and without spaces, contains one of these
-  # phrases gets the progress card and the summary below, with no AI call.
+  # §2.1, §2.3). A message that contains one of these phrases (case and spaces ignored;
+  # an English phrase only as a whole word, so "progression" is not one) gets the
+  # progress card and the summary below, with no AI call.
   progress_phrases: ["ความคืบหน้า", "ความก้าวหน้า", "progress"]
   progress_summary: "ผ่านแล้ว {passed} จาก {total} หัวข้อ ความพร้อมตอนนี้ {readiness}% เหลืออีก {days} วันก่อนสอบ"
   progress_summary_exam_day: "ผ่านแล้ว {passed} จาก {total} หัวข้อ ความพร้อมตอนนี้ {readiness}% วันนี้ถึงวันสอบแล้ว สู้ๆ นะ"   # days left 0 or less

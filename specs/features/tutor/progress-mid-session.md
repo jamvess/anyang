@@ -21,7 +21,9 @@
 
 1. pure function `asks_progress(text, phrases) -> bool` ใน `app/domain/progress_request.py` (`phrases` = `room.progress_phrases` ที่ caller ส่งมา)
 2. normalize: casefold · ตัด whitespace ทุกตัว (รวม zero-width `\u200b`) ออก
-3. เป็นคำขอ ⇔ ข้อความที่ normalize แล้วมีวลีใดวลีหนึ่งใน `config/messages.yaml` → `room.progress_phrases` (normalize แบบเดียวกัน) · ค่าเริ่ม: `ความคืบหน้า`, `ความก้าวหน้า`, `progress`
+3. เป็นคำขอ ⇔ ข้อความมีวลีใดวลีหนึ่งใน `config/messages.yaml` → `room.progress_phrases` · ค่าเริ่ม: `ความคืบหน้า`, `ความก้าวหน้า`, `progress`
+   - วลีไทย: หาในข้อความที่ normalize แล้ว (normalize วลีแบบเดียวกัน · ภาษาไทยไม่เว้นวรรคระหว่างคำ)
+   - วลีที่เป็นตัวอักษร ASCII: ต้องเป็นคำเต็ม · หาในข้อความที่ casefold และย่อช่องว่างเหลือ 1 ตัว โดยหน้าและหลังวลีไม่มี `a–z` หรือ `0–9` · `ขอดูprogress` ✓ · `progression`, `progressive` ✗ (self-review 2026-12-26 · Jam ok · คำคณิต "arithmetic/geometric progression")
 4. ตรวจ**ก่อน** `typed_answer` และก่อน `tutor_reply` · เป็นคำขอ → ไม่เรียก AI เลยใน turn นี้
 5. ไม่ตรวจเมื่อ session ไม่มีหัวข้อ (prep ที่เปิดห้องแบบไม่มีหัวข้อ · room-problems-db §2.4) → ทางเดิม (`tutor_reply`) · §10 ข้อ 6
 
@@ -76,6 +78,8 @@
 
 - **AC-1 (TM-11)** `asks_progress` เป็น true: `"ขอดูความคืบหน้า"` · `"ขอดู ความ คืบหน้า หน่อย"` · `"ความก้าวหน้าเป็นไงบ้าง"` · `"PROGRESS"` · `"ขอดู progress"` · `"ความ\u200bคืบหน้า"` · เป็น false: `""` · `"x^2+2x+1"` · `"ไม่เข้าใจข้อนี้"` · `"ขอดูเฉลย"` · `"คืบ"`
 - **AC-2 (TM-11)** วลีอ่านจาก config: Given `room.progress_phrases = ["ดูคะแนน"]` (config ของ test) When `asks_progress("ขอดูคะแนน")` Then true · `asks_progress("ขอดูความคืบหน้า")` Then false
+
+- **AC-21 (TM-11) self-review:** `"ไม่เข้าใจ arithmetic progression"`, `"geometric progression คืออะไร"`, `"progressive"` → false · `"ขอดูprogressหน่อย"` → true
 
 **สรุป (unit · pure function)**
 

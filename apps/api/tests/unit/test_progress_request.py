@@ -101,3 +101,13 @@ def test_TM02_the_summary_names_no_topic():
             assert not any(name in text for name in names)
     for key in ("progress_summary", "progress_summary_exam_day", "progress_back_to_problem"):
         assert "{topic" not in getattr(TEXTS, key)
+
+
+@pytest.mark.parametrize(
+    "text", ["ไม่เข้าใจ arithmetic progression", "geometric progression คืออะไร", "progressive"]
+)
+def test_TM11_a_longer_english_word_is_not_a_request(text: str):
+    # self-review: a Latin phrase is a whole word (spec §2.1 item 3), so the math term
+    # "progression" never takes the message away from the tutor or the check
+    assert asks_progress(text, PHRASES) is False
+    assert asks_progress("ขอดูprogressหน่อย", PHRASES) is True

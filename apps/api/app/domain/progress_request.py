@@ -13,14 +13,24 @@ from app.settings import RoomTextsConfig
 _GAPS = re.compile(r"[\s\u200b\u200c\u200d\u2060\ufeff]+")
 
 
-def _normal(text: str) -> str:
-    return _GAPS.sub("", text).casefold()
+def _normal(text: str, gap: str = "") -> str:
+    return _GAPS.sub(gap, text).casefold().strip()
+
+
+def _contains(message: str, spaced: str, phrase: str) -> bool:
+    """§2.1 item 3: a Thai phrase anywhere in the text without spaces (Thai has no spaces
+    between words); a Latin phrase only as whole words, so "progression" is not "progress"
+    (self-review)."""
+    if phrase.isascii():
+        words = re.escape(_normal(phrase, " "))
+        return re.search(rf"(?<![a-z0-9]){words}(?![a-z0-9])", spaced) is not None
+    return _normal(phrase) in message
 
 
 def asks_progress(text: str, phrases: Sequence[str]) -> bool:
-    """§2.1 item 3: the message contains one of the phrases, both without spaces or case."""
-    message = _normal(text)
-    return any(phrase and phrase in message for phrase in map(_normal, phrases))
+    """§2.1 item 3: the message contains one of the phrases, ignoring case and spaces."""
+    message, spaced = _normal(text), _normal(text, " ")
+    return any(_normal(p) and _contains(message, spaced, p) for p in phrases)
 
 
 def readiness_percent(readiness: float) -> int:
