@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/tutor/buddy-rules.md` (TM-05 · ai-orchestration §2.1.3–2.1.5, §2.1.7 · `config/learning.yaml` → `buddy:`)
+- [x] 1. 🤖 `/spec-feature` → `specs/features/tutor/buddy-rules.md` (TM-05 · ai-orchestration §2.1.3–2.1.5, §2.1.7 · `config/learning.yaml` → `buddy:`)
   - pure function `buddy_decide(state, cfg) -> BuddyScene | None` ใน `app/domain/buddy.py` (hard gates 4 ข้อ · 4 roles ตามลำดับ · quota ตาม frequency และหารครึ่งใน triage/final ปัดขึ้น · off_topic 1 ประโยค)
   - ไม่ต่อเข้าห้องติว ไม่แก้ prompt ไม่มี migration (แบบเดียวกับ stage machine #168 → #204)
 - [ ] 2. 🙋 Jam review spec และตอบคำถามใน §10
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 1: `/spec-feature` สำหรับ `specs/features/tutor/buddy-rules.md`
+ขั้น 2: Jam review spec `specs/features/tutor/buddy-rules.md` และตอบ §10 ข้อ 1–7
 
 ## Waiting on
 
