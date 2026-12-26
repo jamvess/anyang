@@ -16,7 +16,7 @@
   - migration ใหม่: policy insert ของ `buddy_events` (ใน `0001` มีแค่ select)
 - [x] 2. 🙋 Jam review spec และตอบคำถามใน §10
 - [x] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (unit ผ่าน router + fake repo · integration RLS ของ `buddy_events`)
-- [ ] 4. 🙋 Jam review test
+- [x] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · migration · prompt เวอร์ชันใหม่ + golden set · ruff + unit ทั้งหมด
 - [ ] 6. 🙋 รัน eval ของ prompt ใหม่บน Vertex ด้วย `.env` ของ Jam (คำสั่งจะเขียนให้ตอนถึงขั้นนี้)
 - [ ] 7. 🤖 แก้ spec ที่เกี่ยวข้อง (api.md, data-model.md, ai-orchestration) + checklist → `/work-done`
@@ -30,12 +30,13 @@
 
 ## Decisions
 
+- 2026-12-26 · Jam review test ok ตามข้อเสนอทั้งหมด: traps เรียง `page_no`, `q_no`, `id` (ไม่มี `created_at`) · AC-15 ใช้ `<document name="seed">` · เก็บ test `buddy_muted` + guard และเพิ่ม integration ของ `wrong_counts` + `traps` ในขั้น 5 · แก้ spec §2.2 และ AC-15 แล้ว
 - 2026-12-26 · Jam อนุมัติ spec §10 ทุกข้อตามข้อเสนอ (ก): `buddy_scene/v1` แยก call ไม่ stream · skill ยากสุด = ผิดมากสุด แล้ว `exam_freq` · บันทึก event ไม่ได้ buddy ยังพูด · RLS เฉพาะ session ของตัวเอง migration 0019 (stars-no-weight เลื่อนเป็น 0020) · ระยะห่างจาก `messages` · `encourage` ไม่ได้เฉลย · model tier เดียวกับ `explain_check` · แก้ไฟล์ shared ได้ (แจ้งกลุ่มตอนเปิดเทอม)
 - 2026-12-26 · Jam เลือก buddy เข้าห้องติว (ปิด TM-05 · หน้าเว็บ buddy ของ May รอ)
 
 ## Next step
 
-ขั้น 4: Jam review test (`tests/unit/test_buddy_room.py` 34 กรณี · `tests/integration/test_buddy_room_db.py` 5 กรณี) · ตอบเรื่องลำดับ trap (ตาราง `past_exam_questions` ไม่มี `created_at`) และ `<data>` vs `<document>` ใน AC-15
+ขั้น 5: `/implement-feature` · `app/db/buddy.py` → `BuddySceneResult` + prompt `buddy_scene/v1` + `config/ai.yaml` → hook ใน `after_explaining` → migration 0019 → integration `wrong_counts`/`traps` → golden set
 
 ## Waiting on
 

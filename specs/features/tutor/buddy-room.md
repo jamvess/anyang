@@ -42,7 +42,7 @@
 | `topic_just_done` | `Step.stage = done` |
 | `hardest_skill` | §2.3 |
 | `teach_just_ended` | `Step.teach` ไม่ null (อธิบายแล้วต่อด้วย Verify · buddy-rules §10 ข้อ 5) |
-| `traps` | `past_exam_questions.trap` ที่ไม่ว่างของ skill ของโจทย์ (`skill_id`) เรียงตาม `created_at` · โจทย์ไม่มี skill → `()` |
+| `traps` | `past_exam_questions.trap` ที่ไม่ว่างของ skill ของโจทย์ (`skill_id`) เรียงตาม `page_no`, `q_no` (ลำดับในข้อสอบ · null ไว้ท้าย) แล้ว `id` · ตารางไม่มี `created_at` (แก้หลัง review test 2026-12-26) · โจทย์ไม่มี skill → `()` |
 | `practice_right` | `Step.stage = practice` และคำตอบนี้ `is_correct` |
 | `mistakes` | `topic_skills.common_mistakes` ของ skill ของโจทย์ (`[{error_type, text}]` ตาม `CommonMistake`) · ค่าที่ parse ไม่ได้ข้าม |
 | `user_error_types` | `error_type` ที่ไม่ null ของ `attempts` ของผู้ใช้ใน skill นี้ (รวมคำตอบนี้) |
@@ -100,7 +100,7 @@ skill ของหัวข้อที่ผู้ใช้ตอบผิด (
 - **AC-12 (TM-05)** คำอธิบายล้ม (degrade) → ไม่เรียก `buddy_scene`
 - **AC-13 (TM-05)** บันทึก `buddy_events` ไม่ได้ → token buddy ยังมา · ข้อความ buddy ถูกบันทึก · log
 - **AC-14 (TM-05)** อ่าน `buddy_events` ไม่ได้ → ไม่มี buddy · log · อ่าน traps ไม่ได้ → ไม่ใช่ `ask_trap` (role อื่นยังได้)
-- **AC-15 (TM-05)** prompt input: `encourage` ไม่มี `reference_answer` / `solution_steps` · ทุก role มีข้อห้ามของ role ใน input · seed อยู่ใน `<data>` (ข้อมูลจากเอกสาร · CLAUDE.md กฎ 8)
+- **AC-15 (TM-05)** prompt input: `encourage` ไม่มี `reference_answer` / `solution_steps` · ทุก role มีข้อห้ามของ role ใน input · seed อยู่ใน `<document name="seed">` ของ gateway (ข้อมูลจากเอกสาร · CLAUDE.md กฎ 8)
 - **AC-16** ห้องเดโม่ (ไม่มี token · local) ไม่เปลี่ยน: test เดิมผ่านโดยไม่แก้ · ไม่มี token buddy
 - **AC-17 (TM-13)** `GET /sessions/{id}/messages` หลังฉาก มีข้อความ `buddy` role `buddy`
 
