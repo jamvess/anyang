@@ -12,6 +12,7 @@ uploads, transcribe and ocr/confirm (api.md v1.7 · test_room_media_api_contract
 import logging
 from collections.abc import AsyncIterator
 from contextlib import aclosing
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path as PathLib
 from typing import Annotated, Any
@@ -33,6 +34,8 @@ from app.db.planner import PlannerRepository, get_room_planner_repository
 from app.db.room import PrepRecord, RoomRepository, SessionRecord, get_room_repository
 from app.db.room_problems import ProblemRecord, ProblemRepository, get_problem_repository
 from app.domain.exam_prep import bangkok_today, days_left
+from app.domain.progress_request import asks_progress
+from app.domain.room import TopicFacts
 from app.models.error import ErrorResponse, error_response, too_long_message, unavailable_docs
 from app.models.room import (
     BYTES_PER_MB,
@@ -55,7 +58,7 @@ from app.models.room import (
     bare_content_type,
 )
 from app.rate_limit import RATE_LIMITED_DOCS, chat_rate_limit
-from app.services import room_db, room_problems, session_end
+from app.services import room_db, room_problems, room_progress, session_end
 from app.services.dev_uploads import (
     LocalImageStore,
     get_local_mode,
@@ -233,6 +236,41 @@ async def _db_room_state(
     return state
 
 
+@dataclass(frozen=True)
+class _ProgressRequest:
+    """A message that asks for progress (progress-mid-session.md §2.1): the session's topics,
+    None when they could not be read (§2.6), and whether a problem is pending (§2.3)."""
+
+    topics: list[TopicFacts] | None
+    pending: bool
+
+
+def _progress_request(
+    session: SessionRecord, problems: ProblemRepository, open_problem: ProblemRecord | None
+) -> _ProgressRequest | None:
+    """§2.1 item 5: a session without topics has no card, so the message goes on as before."""
+    try:
+        topics = room_problems.usable_topics(problems.list_topics(session.exam_prep_id))
+    except DbUnavailableError as error:
+        log.warning("progress card: topics not read: %s", error)
+        return _ProgressRequest(None, open_problem is not None)
+    if not topics:
+        return None
+    return _ProgressRequest(topics, open_problem is not None)
+
+
+def _save_user_text(
+    repo: RoomRepository, auth: AuthContext, session: SessionRecord, text: str
+) -> None:
+    repo.add_message(
+        tenant_id=auth.tenant_id,
+        session_id=session.id,
+        role="user",
+        content=text,
+        input_mode="text",
+    )
+
+
 async def _send_and_save(
     session_id: UUID,
     text: str,
@@ -247,9 +285,16 @@ async def _send_and_save(
     """POST /sessions/{id}/messages `{text}` with a token (spec §2.7): 404 / 409 / 503 before
     the stream. With an open problem the message may be its answer: it is checked through the
     room state on the database, which saves the message itself (room-answers-db.md §2.1
-    item 1). Otherwise the user message is saved before the model is called."""
+    item 1). Otherwise the user message is saved before the model is called. A request for
+    progress in a session with topics is saved here too and gets the card, with or without an
+    open problem (progress-mid-session.md §2.1, §2.4)."""
+    asking = problems is not None and asks_progress(
+        text, get_settings().messages.room.progress_phrases
+    )
 
-    def check_and_save_user() -> tuple[SessionRecord, str | ProblemRecord] | JSONResponse:
+    def check_and_save_user() -> (
+        tuple[SessionRecord, str | ProblemRecord | _ProgressRequest] | JSONResponse
+    ):
         session = _open_session(session_id, repo)
         if isinstance(session, JSONResponse):
             return session
@@ -258,16 +303,14 @@ async def _send_and_save(
             # a 503 (self-review PR #131). A strict read: a DB failure is 503, not "no open
             # problem" (room-answers-db.md §2.1 item 1 · AC-15).
             open_problem = problems.session_problem(session.id) if problems else None
+            request = _progress_request(session, problems, open_problem) if asking else None
+            if request is not None:
+                _save_user_text(repo, auth, session, text)
+                return session, request
             if open_problem is not None:
                 return session, open_problem
             conversation = room_db.conversation_of(repo.list_messages(session.id))
-            repo.add_message(
-                tenant_id=auth.tenant_id,
-                session_id=session.id,
-                role="user",
-                content=text,
-                input_mode="text",
-            )
+            _save_user_text(repo, auth, session, text)
         except DbUnavailableError:
             return _db_unavailable()
         return session, conversation
@@ -276,6 +319,20 @@ async def _send_and_save(
     if isinstance(checked, JSONResponse):
         return checked
     session, found = checked
+    if isinstance(found, _ProgressRequest) and problems is not None:
+        today = bangkok_today(now or get_now())
+        return _sse(
+            room_progress.progress_events(
+                repo,
+                problems,
+                planner,
+                auth,
+                session,
+                found.topics,
+                pending=found.pending,
+                today=today,
+            )
+        )
     if isinstance(found, ProblemRecord) and problems is not None:
         state = DbRoomState(
             gateway,
