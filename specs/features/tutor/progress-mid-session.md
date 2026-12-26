@@ -6,7 +6,7 @@
 | Requirements | TM-11 (ขอดู progress แล้วได้ progress card ใบเดียวกับ TM-15 + สรุปสั้นๆ) · TM-15 (การ์ดจาก DB) · TM-02 (ไม่แสดงแผนทั้งหมด) · PM-03 (readiness) · SA-06 |
 | Owner | Jam (item ของ May · ส่วน API) |
 | Reviewer | Jam · Junior ดูย้อนหลัง (`app/routers/room.py` เป็นของ Junior) · May ดูย้อนหลัง (หน้าเว็บรับ event นี้อยู่แล้ว · `progress-card.md` AC-9) |
-| Status | approved 2026-12-26 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/messages.yaml` และ `specs/system/api.md` ได้) |
+| Status | approved 2026-12-26 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/messages.yaml` และ `specs/system/api.md` ได้) · implemented 2026-12-26 (api.md v1.30) |
 | Related system spec | ai-orchestration.md §2.2.2 ("ขอดูความคืบหน้าระหว่างติวได้ ใช้ card เดียวกัน" · card เก็บใน `messages` role `card`) · api.md `POST /sessions/{id}/messages` (v1.15 บันทึก DB), `Message` v1.22 (`role = "card"` มีการ์ดความคืบหน้าได้), event `progress_card` (v1.26) · `tutor/progress-card.md` §2, AC-9, §9 ("intent ขอดูความคืบหน้าเป็นงานของ backend") · `tutor/room-problems-db.md` §2.2 (การ์ดตอนเปิดห้อง) · `planner/planner-room.md` §2.5 (mode ของ session) · `tutor/stage-room.md` §2.2 ข้อ 2 (`covered`) · `tutor/room-answers-db.md` §2.1 ข้อ 1 (ข้อความพิมพ์ตอนมีโจทย์ค้าง) |
 
 ## 1. Context

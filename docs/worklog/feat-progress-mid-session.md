@@ -16,9 +16,9 @@
   - `GET /exam-preps/{id}/progress` ยังเป็น stub · ทำจริงด้วยไหมเป็นคำถามใน §10
 - [x] 2. 🙋 Jam review spec และตอบคำถามใน §10
 - [x] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
-- [ ] 4. 🙋 Jam review test
-- [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
-- [ ] 6. 🙋 (ถ้ามี prompt ใหม่/เวอร์ชันใหม่) รัน eval บน Vertex ด้วย `.env` ของ Jam
+- [x] 4. 🙋 Jam review test
+- [x] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
+- [x] 6. ~~🙋 (ถ้ามี prompt ใหม่/เวอร์ชันใหม่) รัน eval บน Vertex ด้วย `.env` ของ Jam~~ ไม่ต้อง: ไม่มี AI call ไม่แก้ prompt
 - [ ] 7. 🤖 แก้ spec ที่เกี่ยวข้อง + checklist → `/work-done`
 
 ## Definition of done
@@ -29,12 +29,13 @@
 
 ## Decisions
 
+- 2026-12-26 · Jam ok test ทั้งหมด · implement 2 รอบ red → green (domain · ห้องติว) · unit 2779 passed
 - 2026-12-26 · Jam อนุมัติ spec §10 ทุกข้อตามข้อเสนอ (ก): วลีใน config + code · สรุปเป็น template · GET /progress ยัง stub · การ์ด → สรุป · อ่านไม่ได้ไม่มีการ์ด · ไม่มีหัวข้อใช้ทางเดิม · การ์ดตอนเปิดห้องเป็นงานต่อ · แก้ `config/messages.yaml`, `api.md` ได้ (shared · แจ้งกลุ่มตอนเปิดเทอม)
 - 2026-12-24 · Jam เลือก TM-11 เพราะ May รออยู่ (หน้าเว็บพร้อมแล้ว · checklist S5 8 ธ.ค.)
 
 ## Next step
 
-ขั้น 4: Jam review test (`test_progress_request.py`, `test_progress_mid_session.py`, `test_progress_mid_session_db.py`)
+ขั้น 7: `/work-done` (api.md v1.30, ai-orchestration §2.2.2, progress-card.md §9 แก้แล้ว · เหลือ checklist + PR)
 
 ## Waiting on
 
