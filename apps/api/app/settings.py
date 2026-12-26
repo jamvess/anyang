@@ -128,6 +128,10 @@ class CheckerConfig(_Strict):
     min_working_lines: int = Field(ge=1)
 
 
+# The planner's modes (ai-orchestration §2.5 · `app.domain.bkt.Mode` is this one).
+Mode = Literal["normal", "tight", "triage", "final"]
+
+
 class BuddyQuota(_Strict):
     low: int = Field(ge=0)
     med: int = Field(ge=0)
@@ -138,7 +142,7 @@ class BuddyConfig(_Strict):
     quota_per_topic: BuddyQuota
     min_user_turns_between: int = Field(ge=0)
     encourage_fail_streak: int = Field(ge=1)
-    halve_quota_in_modes: list[str]
+    halve_quota_in_modes: list[Mode]  # buddy-rules.md §10 item 7: a typo fails at start
 
 
 class SessionConfig(_Strict):
