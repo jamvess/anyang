@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/tutor/buddy-room.md` (TM-05 · ai-orchestration §2.1.3–2.1.8 · `tutor/buddy-rules.md` §9 · `tutor/chat-streaming.md` (เว็บรับ `token` speaker buddy และ `buddy` แล้ว))
+- [x] 1. 🤖 `/spec-feature` → `specs/features/tutor/buddy-room.md` (TM-05 · ai-orchestration §2.1.3–2.1.8 · `tutor/buddy-rules.md` §9 · `tutor/chat-streaming.md` (เว็บรับ `token` speaker buddy และ `buddy` แล้ว))
   - ห้องที่มี token สร้าง `BuddyState` จาก DB (`buddy_profiles`, `buddy_muted`, `buddy_events`, stage ของหัวข้อ, `trap`, `common_mistakes`, `attempts`) แล้วเรียก `buddy_decide`
   - จังหวะ: gap หลังคำอธิบาย/feedback ก่อนโจทย์ถัดไป · ฉากเขียนด้วย AI ผ่าน gateway (prompt ไหน → §10)
   - SSE `token` speaker `buddy` · บันทึก `messages` role `buddy` + แถว `buddy_events` · id อยู่ใน `done.message_ids`
@@ -34,7 +34,7 @@
 
 ## Next step
 
-ขั้น 1: `/spec-feature` สำหรับ `specs/features/tutor/buddy-room.md`
+ขั้น 2: Jam review spec `specs/features/tutor/buddy-room.md` และตอบ §10 ข้อ 1–7
 
 ## Waiting on
 
