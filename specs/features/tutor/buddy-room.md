@@ -149,6 +149,7 @@ migration ใหม่ `supabase/migrations/0019_buddy_events_insert.sql` (§10 
 - คำสั่ง mute ("มีนเงียบก่อน") · อ่าน `buddy_muted` อย่างเดียว
 - ห้องเดโม่ในเครื่อง · หน้าเว็บ (ไม่ต้องแก้)
 - persona ของ tutor ใน prompt อื่น
+- สรรพนาม/เพศของ tutor ในฉาก (golden set 26 ธ.ค.: tutor ลงท้าย "ค่ะ" ทุกฉากเพราะ input ไม่มี · `buddy_scene` v2 · Jam ok เลื่อน)
 
 ## 10. Open questions
 

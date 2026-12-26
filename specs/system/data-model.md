@@ -1,4 +1,4 @@
-# Data model (v1.8)
+# Data model (v1.9)
 
 SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจาก `0001_init.sql` (ทดสอบรันบน PostgreSQL + pgvector แล้ว และทดสอบ RLS ว่า user A มองไม่เห็นข้อมูลของ user B) แล้วแก้ต่อด้วย migration ใหม่ทีละไฟล์ ไม่แก้ไฟล์เดิม ไฟล์นี้อธิบายภาพรวมและเหตุผล
 
@@ -20,6 +20,7 @@ SQL จริงอยู่ที่ `supabase/migrations/` เริ่มจ�
 | `0016_topic_progress_conflict_code.sql` | การปฏิเสธของ `0015` ใช้ `PT409` (HTTP 409 · PostgREST ไม่ retry) แทน `40001` ที่ PostgREST retry วนจน client timeout · ฟังก์ชันเหมือน `0015` ยกเว้น error code (`self-rating-stars.md` §2.2 · ขึ้น anyang-dev แล้ว 2026-12-02) |
 | `0017_scope_edit_conflict.sql` | `apply_scope_edit` signature ใหม่ (+ `p_expected jsonb default null`) · lock `exam_preps` `for update` · สถานะหัวข้อ/skill ไม่ตรงกับที่อ่านมา → `PT409` ไม่เขียนอะไร · insert เฉพาะหัวข้อ `is_new` (add_topic) เสมอ · `scope_messages.seq` (identity) + trigger `scope_messages_db_clock` (`created_at` = `now()` ของ DB เมื่อผู้เรียกเป็น `authenticated`) · `scope-edit-chat.md` §2.4, §2.5a (review ของ #188) |
 | `0018_scope_changes_seq.sql` | `scope_changes.seq` (identity) + index `(exam_prep_id, created_at, seq)` · `apply_scope_edit` (signature ของ `0017`) insert แถวตามลำดับของ `p_changes` · `GET /scope/changes` เรียง `(created_at, seq)`: แถวของข้อความเดียวได้ `now()` เท่ากัน แถวของผู้ใช้จึงอยู่ก่อนแถว `system` ที่เกิดจากมัน (`scope-edit-chat.md` §2.8 · AC-41 · self-review #188 ข้อ 3) |
+| `0019_buddy_events_insert.sql` | `buddy_events` เลิกเป็น `tenant_rows` (select) → `owner_select` + `owner_insert`: แถวของ session ที่ `tutor_sessions.user_id = auth.uid()` เท่านั้น · insert ตรวจว่า `topic_id` อยู่ใน tenant และ `message_id` อยู่ใน session เดียวกัน (FK ไม่ดู RLS · #148) · ไม่มี update/delete (log) · index `(session_id)` · ห้องบันทึกฉากของ buddy ด้วย JWT (`specs/features/tutor/buddy-room.md` §5 · TM-05) · Junior `db push` หลัง merge · ลบ `materials.relevance_weight` เลื่อนเป็น `0020` |
 | `0004_tutor_sessions_scope_nullable.sql` | `tutor_sessions.scope_version_id` เป็น null ได้: session ที่เริ่มก่อนยืนยัน scope (`room-sessions-db.md` · Junior 2026-11-11 · ขึ้น anyang-dev และ anyang-staging แล้ว) · FK เดิมยังอยู่ |
 
 ## กฎทั่วไป
@@ -149,7 +150,7 @@ erDiagram
     text content_type
     timestamptz uploaded_at
     text kind "sheet | slides | past_exam | notes | other"
-    numeric relevance_weight "unused since #199 · dropped in 0019"
+    numeric relevance_weight "unused since #199 · dropped in 0020"
     text status
   }
   material_pages {

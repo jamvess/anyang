@@ -114,7 +114,7 @@
 | Table | Column | ใช้เป็น |
 |---|---|---|
 | `topics` | `importance smallint (0–3)`, `signal_r numeric`, `importance_reason text`, `importance_source ('computed','user')`, `prereq_ids uuid[]`, `order_index`, `status ('draft','confirmed','excluded')` | output และ input |
-| `materials` | `id`, `kind = 'past_exam'` | exams (ไม่มีน้ำหนัก · คอลัมน์ `relevance_weight` ไม่ถูกใช้แล้ว และจะลบใน migration `0019` ใน PR ถัดไปหลัง API ของ #199 deploy · `ingestion.md` §5) |
+| `materials` | `id`, `kind = 'past_exam'` | exams (ไม่มีน้ำหนัก · คอลัมน์ `relevance_weight` ไม่ถูกใช้แล้ว และจะลบใน migration `0020` (`0019` เป็นของ buddy-room · #208) ใน PR ถัดไปหลัง API ของ #199 deploy · `ingestion.md` §5) |
 | `past_exam_questions` | `topic_id` | appearances |
 | `topic_sources` (`page_from`, `page_to` ต่อไฟล์) | ช่วงหน้าที่ A6 คืน | จำนวนหน้าของหัวข้อ (ผู้เรียกนับ) · migration `0003` (PR #67) |
 
@@ -194,6 +194,6 @@ AC-pure ตรวจจากการที่ test ทั้งหมดรั
 | `specs/system/learning-model.md` §2 | บรรทัด "ไม่มีข้อสอบเก่าเลย … open question" เป็นตัดสินแล้ว พร้อมกฎหน้าเท่ากัน | เสร็จแล้ว (PR #89 · 2026-10-31) |
 | `apps/api/app/settings.py` → `StarsConfig.no_past_exam_method` | `str` → `Literal["page_terciles"]` (AC-19) · เพิ่มขอบเขตของค่าอื่นใน `StarsConfig` จาก self-review | เสร็จแล้ว (PR #113 · 2026-11-08) |
 | ~~schema: ที่เก็บช่วงหน้าของหัวข้อ~~ | ตาราง `topic_sources` ใน migration `0003` (PR #67 · 2026-11-01) | เสร็จแล้ว |
-| ตัดน้ำหนักข้อสอบ (§10 ข้อ 12) | `config/learning.yaml` ลบ `stars.weight_*` · `learning-model.md` §2 สูตรและตาราง · `ingestion.md` (classify, AC-13, AC-21) · `ai-orchestration.md` (A1, §2.3.5) · `data-model.md` (`materials.relevance_weight` เลิกใช้ · migration `0019` ลบ column ใน PR ถัดไปหลัง API deploy) · `materials-db.md` · `scope-edit-chat.md` ข้อ 8 · prompt `classify_material/v2` ไม่มี `other_instructor` | Jam · PR #199 (8 ธ.ค. 2569) |
+| ตัดน้ำหนักข้อสอบ (§10 ข้อ 12) | `config/learning.yaml` ลบ `stars.weight_*` · `learning-model.md` §2 สูตรและตาราง · `ingestion.md` (classify, AC-13, AC-21) · `ai-orchestration.md` (A1, §2.3.5) · `data-model.md` (`materials.relevance_weight` เลิกใช้ · migration `0020` (`0019` เป็นของ buddy-room · #208) ลบ column ใน PR ถัดไปหลัง API deploy) · `materials-db.md` · `scope-edit-chat.md` ข้อ 8 · prompt `classify_material/v2` ไม่มี `other_instructor` | Jam · PR #199 (8 ธ.ค. 2569) |
 
 ข้อ 10.4 เพิ่มรายละเอียดที่ ai-orchestration §2.3.5 ไม่ได้พูดถึง (ไม่ขัดกัน)

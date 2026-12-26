@@ -1,6 +1,8 @@
-# AI Orchestration Design (v1.11)
+# AI Orchestration Design (v1.12)
 
-**v1.11 (8 ธ.ค. 2569 · Jam):** ข้อสอบเก่าทุกชุดนับเท่ากันในสูตรดาว (§2.3.5) · A1 ไม่คืน `other_instructor` และ code ไม่ใช้ `materials.relevance_weight` แล้ว (ลบ column ใน migration `0019` หลัง deploy) (`specs/features/scope/compute-importance.md` §10 ข้อ 12)
+**v1.12 (26 ธ.ค. 2569 · Jam ช่วง solo):** ฉากของ buddy ในห้องติวใช้ call แยก `buddy_scene` (JSON ไม่ stream) หลังคำอธิบายของ `explain_check` ไม่ใช่ `tutor_reply` เขียนทั้งฉากด้วย speaker marker (§2.1.6) · `buddy_events` บันทึกด้วย JWT ของผู้ใช้ (§2.1.8 · migration `0019`) (`specs/features/tutor/buddy-room.md` · TM-05)
+
+**v1.11 (8 ธ.ค. 2569 · Jam):** ข้อสอบเก่าทุกชุดนับเท่ากันในสูตรดาว (§2.3.5) · A1 ไม่คืน `other_instructor` และ code ไม่ใช้ `materials.relevance_weight` แล้ว (ลบ column ใน migration `0020` (`0019` เป็นของ buddy-room · #208) หลัง deploy) (`specs/features/scope/compute-importance.md` §10 ข้อ 12)
 
 ฉบับ markdown สำหรับ repo ของเอกสาร AI Orchestration Design v1.0 (30 ก.ย. 2569) พร้อมการแก้ v1.1: เกณฑ์ mastery 0.95, ระดับอ่อน 0.5, ความพร้อม = Σ(r × mastery) ÷ Σr, spaced review ตาม Cepeda/SM-2, เพดาน 10 ข้อ/skill/วัน, จำนวนข้อต่อ skill จำลองจาก BKT, circuit breaker ตาม Resilience4j · v1.2 (26 ต.ค. 2569): ระดับเป้าตามดาวและ mode + เพดาน mastery ตามระดับยากสุดที่ทำถูกเอง (learning-model.md §4) · v1.3 (28 ต.ค. 2569): §2.4.3 กฎเทียบรายบรรทัดของ SymPy service (`specs/features/check/sympy-service.md`) · v1.4 (31 ต.ค. 2569): ผล PoC P1 P2 P3 ใน §2.3.3, §2.3.7 (A2b แทน A2 สำหรับ PDF สแกน), §2.10 (model ของแต่ละ tier) และ §3.6 · v1.5 (31 ต.ค. 2569): ผล P3a บน Vertex ใน §2.3.7, §2.10, §3.6 (tier main, small · prompt A5/A6 v2) · v1.6 (31 ต.ค. 2569): §2.11 call ที่ไม่มี tenant ลงแค่ log (`ai-calls-log.md`) · v1.8 (9 พ.ย. 2569): purpose `open_session` (main) และ `typed_answer` (small · ชั่วคราวแทน `route_intent` + `normalize_math`) · `tutor_reply` v2 รู้โจทย์และบทสนทนา (`demo-room.md`) · v1.7 (8 พ.ย. 2569): purpose `explain_check` (tier main) ใน §2.2 ตาราง call ต่อ turn, §2.10 และตาราง purpose (`photo-check-in-room.md`) · v1.9 (22 พ.ย. 2569): §2.7 persona จากคำบรรยาย (preset ตั้งต้น · `voice_id` จาก preset · preview ไม่เห็นคำบรรยาย) และ §2.10 fallback ของ persona (`persona-extract.md`) · v1.10 (30 พ.ย. 2569 · Junior · บอก Jam): §2.5.7 และ §3.2 `planner_decisions` มี `exam_prep_id`, `user_id` · อ่านได้เฉพาะเจ้าของ · `previous_mode` จากแถวล่าสุดของ prep (`planner-db.md`)
 
@@ -658,7 +660,9 @@ def buddy_decide(s: TurnState, cfg: BuddyConfig) -> BuddyScene | None:
 
 ### 2.1.6 เขียนทั้งฉากใน call เดียว
 
-ถ้า buddy พูดแล้ว tutor ต้องตอบ วิธีตรงไปตรงมาต้องเรียก LLM 3 ครั้ง (tutor → buddy → tutor) ซึ่งช้าและเปลือง ระบบจึงให้ `tutor_reply` **call เดียวเขียนทั้งฉาก** โดยใช้ speaker marker แล้ว backend แยก stream ออกเป็น message ของแต่ละคน
+ถ้า buddy พูดแล้ว tutor ต้องตอบ วิธีตรงไปตรงมาต้องเรียก LLM 3 ครั้ง (tutor → buddy → tutor) ซึ่งช้าและเปลือง ระบบจึงให้ **call เดียวเขียนทั้งฉาก** (buddy + คำตอบของ tutor)
+
+**ที่ทำจริง (v1.12 · `tutor/buddy-room.md` §2.4):** คำอธิบายหลังตอบมาจาก `explain_check` ซึ่ง stream ไปแล้ว ฉากจึงเป็น call ที่สอง `buddy_scene` (prompt `buddy_scene/v1` · ข้อห้ามของแต่ละ role ใน `v1.rules.yaml` · tier เดียวกับ `explain_check`) คืน JSON `BuddySceneResult {buddy, tutor}` ไม่ stream · code ส่ง `token` buddy แล้ว `token` tutor ทั้งก้อน · `ask_trap`, `wrong_demo` ต้องมี `tutor` ไม่งั้นไม่มีฉาก · `encourage` ไม่ได้เห็นเฉลยใน input · golden set `evals/buddy_scene/` (5 กรณีต่อ role) · แบบ speaker marker ข้างล่างเป็นแนวคิดเดิม ยังใช้ได้ถ้าฉากต้องอยู่ใน `tutor_reply` (ข้อยกเว้นนอกเรื่อง §2.1.7 ที่ยังไม่ทำ)
 
 ```
 directive: { "buddy_scene": { "role": "ask_trap",
@@ -679,7 +683,7 @@ directive: { "buddy_scene": { "role": "ask_trap",
 
 ### 2.1.8 Data และการวัดผล
 
-- `buddy_events` (session_id, topic_id, role, trigger, seed jsonb, message_id, created_at) ใช้นับ quota
+- `buddy_events` (session_id, topic_id, role, trigger, seed jsonb, message_id, created_at) ใช้นับ quota ต่อหัวข้อใน session และ seed ที่เคยใช้ (`ask_trap`, `wrong_demo` ไม่ซ้ำข้าม session) · ห้องบันทึกด้วย JWT ของผู้ใช้ RLS เห็นเฉพาะ session ของตัวเอง (migration `0019` · v1.12)
 - `tutor_sessions.buddy_muted`, `buddy_profiles` (2.7)
 - วัดผล: อัตราการ mute buddy ต่อ session (ถ้าสูงแปลว่ากวน), pilot survey "เพื่อนติวช่วยไหม" และ "เพื่อนติวกวนไหม", เทียบ retention ของ user ที่เปิดกับปิด buddy (ไม่ทำเป็น A/B test เต็มรูปแบบ)
 

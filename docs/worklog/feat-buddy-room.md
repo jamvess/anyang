@@ -18,8 +18,8 @@
 - [x] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (unit ผ่าน router + fake repo · integration RLS ของ `buddy_events`)
 - [x] 4. 🙋 Jam review test
 - [x] 5. 🤖 `/implement-feature` จน test ผ่าน · migration · prompt เวอร์ชันใหม่ + golden set · ruff + unit ทั้งหมด
-- [ ] 6. 🙋 รัน eval ของ prompt ใหม่บน Vertex ด้วย `.env` ของ Jam (คำสั่งจะเขียนให้ตอนถึงขั้นนี้)
-- [ ] 7. 🤖 แก้ spec ที่เกี่ยวข้อง (api.md, data-model.md, ai-orchestration) + checklist → `/work-done`
+- [x] 6. 🙋 รัน eval ของ prompt ใหม่บน Vertex ด้วย `.env` ของ Jam (คำสั่งจะเขียนให้ตอนถึงขั้นนี้)
+- [x] 7. 🤖 แก้ spec ที่เกี่ยวข้อง (api.md, data-model.md, ai-orchestration) + checklist → `/work-done`
 
 ## Definition of done
 
@@ -30,6 +30,7 @@
 
 ## Decisions
 
+- 2026-12-26 · Jam ok ผล golden set และเลื่อนสรรพนามของ tutor ในฉากไป `buddy_scene` v2 (บันทึกใน spec §9) · ขั้น 7: api.md v1.31, data-model.md v1.9 (0019), ai-orchestration v1.12 (§2.1.6 ฉากเป็น call `buddy_scene`), checklist ติ๊ก (TM-05, TM-17, TM-19 ครบในห้อง) · แก้ spec ที่ยังอ้าง migration ลบ `relevance_weight` เป็น `0019` → `0020`
 - 2026-12-26 · ขั้น 6: Jam ok ให้ Claude รัน golden set บน Vertex · `buddy_scene/v1` หลังเพิ่มข้อห้าม "เราทำได้" ผ่าน 20/20 (encourage 5/5, teach_back 5/5, ask_trap 5/5, wrong_demo 5/5) · ผลอยู่ใน `evals/buddy_scene/results/v1.jsonl`
 - 2026-12-26 · ขั้น 5 (ทำเอง รอ Jam ดู): ข้อห้ามของแต่ละ role อยู่ใน `prompts/buddy_scene/v1.rules.yaml` คู่กับ prompt (CLAUDE.md กฎ 8: ไม่เขียนข้อความ prompt ใน code) · block เฉลยใช้ชื่อจาก code (`<document name="{{answer_name}}">`) เพื่อให้ `encourage` ไม่มี block `reference_answer` เลย (AC-15) · ชื่อ buddy/tutor อยู่ใน `<document>` ไม่ใช่ `<persona_data>` ตาม test AC-15 (prompts/README กฎ 5 พูดถึง `<persona_data>` · กันแบบเดียวกัน) · `done.message_ids` ของทางคำตอบมีแค่ id ของฉาก buddy (ทางนี้เดิมเป็น `[]` · api.md v1.18) · บรรทัดของ buddy เข้า conversation ของ tutor เป็น `(buddy) …` · test_prompt_data_blocks เพิ่มแถว `buddy_scene/v1` ตามที่ test บอกให้ prompt ใหม่ทำ
 - 2026-12-26 · Claude รัน golden set บน Vertex ไปแล้ว 1 รอบโดยไม่ได้ตั้งใจ (`.env` เป็น `AI_PROVIDER=live` · 20 call) · ผล 17/20 → แก้ตัวตรวจที่เข้มเกิน (คำถามที่ลงท้าย "บ้าง/ครับ", wrong_demo ที่ใช้ตัวอย่างใหม่) และให้จับ "เราก็ทำได้" → 19/20 เหลือ e03 → เพิ่มข้อห้าม "เราทำได้" ใน `encourage` ของ v1.rules.yaml (v1 ยังไม่เคย merge)
@@ -39,7 +40,7 @@
 
 ## Next step
 
-ขั้น 6: รอ Jam อ่านฉากทั้ง 20 ใน `evals/buddy_scene/results/v1.jsonl` (Claude รันบน Vertex แล้ว 20/20) → ขั้น 7 docs (api.md, data-model.md, ai-orchestration §2.1.6, checklist)
+ทุกขั้นเสร็จ → `/work-done`
 
 ## Waiting on
 
