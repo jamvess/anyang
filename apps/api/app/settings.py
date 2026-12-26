@@ -440,14 +440,25 @@ class RoomTextsConfig(_Strict):
     session_summary_answered: str = Field(min_length=1)
     session_summary_empty: str = Field(min_length=1)
     session_summary_unknown: str = Field(min_length=1)
+    # progress-mid-session.md §2.1, §2.3
+    progress_phrases: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+    progress_summary: str = Field(min_length=1)
+    progress_summary_exam_day: str = Field(min_length=1)
+    progress_back_to_problem: str = Field(min_length=1)
+    progress_unavailable: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def _known_placeholders(self) -> "RoomTextsConfig":
+        summary = {"passed", "total", "readiness"}
         allowed = {
             "no_problem": set(),
             "session_summary_answered": {"answers", "right"},
             "session_summary_empty": set(),
             "session_summary_unknown": set(),
+            "progress_summary": summary | {"days"},
+            "progress_summary_exam_day": summary,
+            "progress_back_to_problem": set(),
+            "progress_unavailable": set(),
         }
         for key, names in allowed.items():
             unknown = _placeholders(getattr(self, key)) - names
