@@ -626,7 +626,7 @@ Output ที่เก็บลง `attempts` และส่ง SSE `verdict` �
 
 1. User เปิด buddy และไม่ได้สั่ง mute ใน session นี้
 2. ไม่มีโจทย์ค้างรอคำตอบจาก user
-3. จำนวนครั้งที่แทรกในหัวข้อนี้ยังไม่เกิน quota: ความถี่ต่ำ 1, กลาง 2, สูง 3 (จาก persona · `buddy.quota_per_topic`) และใน Triage/Final mode หารครึ่งแล้วปัดขึ้น (`buddy.halve_quota_in_modes` · ได้ 1/1/2 ความถี่ต่ำยังแทรกได้ 1 ครั้ง)
+3. จำนวนครั้งที่แทรกในหัวข้อนี้ยังไม่เกิน quota: ความถี่ต่ำ 1, กลาง 2, สูง 3 (จาก persona · `buddy.quota_per_topic`) และใน Triage/Final mode หารครึ่งแล้วปัดขึ้น (`buddy.halve_quota_in_modes` · ได้ 1/1/2 ความถี่ต่ำยังแทรกได้ 1 ครั้ง) · นับต่อ session (`buddy_events` ของหัวข้อนี้ใน session นี้ · `tutor/buddy-rules.md` §10 ข้อ 1)
 4. ห่างจากการแทรกครั้งก่อนอย่างน้อย 4 user turns (`buddy.min_user_turns_between`)
 
 ### 2.1.4 Roles
@@ -675,7 +675,7 @@ directive: { "buddy_scene": { "role": "ask_trap",
 
 ### 2.1.7 ข้อยกเว้น: นอกเรื่อง
 
-ถ้า user พิมพ์นอกเรื่องหรือบ่น เช่น "เหนื่อยจัง" buddy ตอบได้ 1 ประโยคก่อนที่ tutor จะดึงกลับ แม้จะอยู่นอก gap ก็ตาม ช่วยให้ห้องมีชีวิต และนับเข้า quota ด้วย ข้อยกเว้นนี้ไม่ใช้กับ `distress` (2.9)
+ถ้า user พิมพ์นอกเรื่องหรือบ่น เช่น "เหนื่อยจัง" buddy ตอบได้ 1 ประโยคก่อนที่ tutor จะดึงกลับ แม้จะอยู่นอก gap ก็ตาม ช่วยให้ห้องมีชีวิต และนับเข้า quota ด้วย ข้อยกเว้นนี้ไม่ใช้กับ `distress` (2.9) · ข้ามแค่ gate ข้อ 2 (โจทย์ค้าง) ยังต้องผ่าน mute, quota และระยะห่าง · บ่น (`emotion`) เป็น role ให้กำลังใจ · นอกเรื่องเป็น role `off_topic` (`tutor/buddy-rules.md` §2.3 ข้อ 5)
 
 ### 2.1.8 Data และการวัดผล
 
