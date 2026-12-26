@@ -34,7 +34,7 @@ from app.request_context import get_request_id
 from app.services import room_problems
 from app.services.checker import CheckProblem, solution_steps_text
 from app.services.room_db import names_of
-from app.services.room_state import BuddyLines
+from app.services.room_state import STUDENT, BuddyLines, speaker_of
 from app.services.tutor_turn import call_scope
 from app.settings import get_settings
 
@@ -79,11 +79,16 @@ def _rules(role: str) -> str:
 
 
 def turns_since_buddy(messages: Sequence[MessageRecord]) -> int | None:
-    """§2.2: the user's messages after the buddy's latest one; None if the buddy never spoke."""
+    """§2.2: the student's lines after the buddy's latest one, the photo and confirm notes
+    (`system` rows of the student's side) included; None if the buddy never spoke."""
     last = max((i for i, m in enumerate(messages) if m.role == "buddy"), default=None)
     if last is None:
         return None
-    return sum(1 for m in messages[last + 1 :] if m.role == "user")
+    return sum(
+        1
+        for m in messages[last + 1 :]
+        if m.content is not None and speaker_of(m.role, m.content) == STUDENT
+    )
 
 
 def hardest_skill(skills: Sequence[SkillFacts], wrong: Mapping[UUID, int]) -> str | None:
@@ -294,7 +299,9 @@ class BuddyRoom:
         """§2.5: the messages (buddy, then tutor), then one `buddy_events` row. A failed write
         is logged; what was said is on screen already."""
         lines = [TokenEvent(speaker="buddy", text=result.buddy)]
-        if result.tutor is not None:
+        # §2.4 item 2: only the roles whose tutor answers in the scene show the tutor's line;
+        # a line the model wrote anyway is dropped (code decides · CLAUDE.md rule 1).
+        if result.tutor is not None and scene.role in NEEDS_TUTOR:
             lines.append(TokenEvent(speaker="tutor", text=result.tutor))
         ids = [await self._save_line(line) for line in lines]
         try:

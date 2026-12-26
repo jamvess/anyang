@@ -21,7 +21,7 @@
 
 1. ใช้เฉพาะคำตอบที่**จบโจทย์** (`record_check` ถูกเรียก: ถูก · เฉลย · ยอมแพ้) ทั้งพิมพ์ รูป และยืนยันลายมือ (ทางเดียวกัน `_verdict_and_explanation` / `give_up_events`)
 2. คำตอบที่โจทย์ยังค้าง (`continue`, `ask_working`, ใบ้ · `SAME_PROBLEM_AGAIN`) → ไม่มี buddy (gate โจทย์ค้าง · ไม่สร้าง state เลย)
-3. ลำดับ SSE: `verdict` → `token` tutor (คำอธิบาย) → **ฉาก buddy** (§2.4) → `token` tutor "ข้อต่อไปนะ" → `problem` → `done`
+3. ลำดับ SSE: `verdict` → `token` tutor (คำอธิบาย) → **ฉาก buddy** (§2.4) → `token` tutor "ข้อต่อไปนะ" → `problem` → `done` · code เลือกโจทย์ข้อถัดไป**ก่อน**เขียนฉาก (ส่งหลังฉาก) เพื่อให้ client ที่ออกระหว่างรอฉากยังมีโจทย์ (self-review 2026-12-26)
 4. คำอธิบายล้ม (degrade · `error`) → ไม่มี buddy (ฉากต่อจากคำอธิบายที่จบแล้วเท่านั้น)
 5. ทางข้อความที่ไม่มีโจทย์ค้าง (`tutor_reply`) และข้อยกเว้นนอกเรื่อง (§2.1.7) ไม่อยู่ใน PR นี้ (ยังไม่มี intent · §9)
 
@@ -35,7 +35,7 @@
 | `problem_pending` | false (§2.1 ข้อ 2 กันไว้แล้ว) |
 | `count_in_topic` | แถว `buddy_events` ของ session นี้ที่ `topic_id` = หัวข้อของโจทย์ที่เพิ่งจบ |
 | `teach_back_asked` | มีแถว role `teach_back` ในชุดเดียวกัน |
-| `turns_since_buddy` | จำนวน `messages` role `user` ของ session นี้ที่หลังข้อความ `buddy` ล่าสุดของ session · ไม่มีข้อความ buddy → None (§10 ข้อ 5) |
+| `turns_since_buddy` | จำนวนแถว `messages` ฝั่งผู้ใช้ของ session นี้ที่หลังข้อความ `buddy` ล่าสุดของ session: role `user` และโน้ต `system` ฝั่งผู้ใช้ (`(ส่งรูปวิธีทำ)…`, `(ยืนยันคำตอบ)…` · คนที่ตอบด้วยรูป · self-review 2026-12-26) · ไม่มีข้อความ buddy → None (§10 ข้อ 5) |
 | `intent` | None (§2.1 ข้อ 5) |
 | `fail_streak` | `Step.fail_streak` ของคำตอบนี้ (stage-room §2.4) |
 | `last_error_type` | `error_type` ของคำตอบนี้ (ยอมแพ้ = `no_answer`) |
@@ -57,7 +57,7 @@ skill ของหัวข้อที่ผู้ใช้ตอบผิด (
 ### 2.4 ฉาก (AI · §10 ข้อ 1)
 
 1. ได้ `BuddyScene` → เรียก `ai.call("buddy_scene", input, BuddySceneResult)` (prompt ใหม่ `prompts/buddy_scene/v1.md` · ไม่ stream) · input: `role`, `seed`, ข้อห้ามของ role (buddy-rules §2.4 · ข้อความคงที่ใน prompt), โจทย์ที่เพิ่งจบ (ไม่มีเฉลยถ้า role = `encourage` · §10 ข้อ 6), คำอธิบายที่ tutor เพิ่งพูด, ชื่อ/สรรพนาม/บุคลิกของ buddy (`params`) และชื่อ tutor
-2. `BuddySceneResult = {buddy: str (1–300 ตัวอักษร), tutor: str | null}` · `wrong_demo` และ `ask_trap` ต้องมี `tutor` (tutor แก้/ตอบในฉากเดียวกัน · §2.1.4) · ไม่มี → ถือว่าล้ม
+2. `BuddySceneResult = {buddy: str (1–300 ตัวอักษร), tutor: str | null}` · `wrong_demo` และ `ask_trap` ต้องมี `tutor` (tutor แก้/ตอบในฉากเดียวกัน · §2.1.4) · ไม่มี → ถือว่าล้ม · `encourage`, `teach_back` ที่ได้ `tutor` มา → code ทิ้งบรรทัดนั้น ไม่ส่งไม่บันทึก (self-review 2026-12-26)
 3. ส่ง `token` `{speaker: "buddy", text: buddy}` แล้ว `token` `{speaker: "tutor", text: tutor}` (ถ้ามี) · ทั้งก้อน ไม่แบ่ง
 4. AI ล้ม หรือผลไม่ผ่าน schema/ข้อ 2 → ไม่มีฉาก · log · ไม่บันทึกอะไร · ไปต่อที่ "ข้อต่อไปนะ"
 
@@ -111,6 +111,9 @@ skill ของหัวข้อที่ผู้ใช้ตอบผิด (
 
 **prompt (eval · Vertex · 🙋)**
 
+- **AC-20 (TM-05 · self-review)** โน้ต `system` ฝั่งผู้ใช้ (ตอบด้วยรูป/ยืนยันลายมือ) นับเป็นข้อความของผู้ใช้ในระยะห่าง · โน้ตฝั่ง tutor ไม่นับ
+- **AC-21 (TM-05 · self-review)** `encourage` ที่ AI คืน `tutor` มา → มีแต่ token buddy · ไม่บันทึกบรรทัด tutor · `done.message_ids` มี 1 id
+- **AC-22 (TM-05 · self-review)** `generate_problem` ของข้อถัดไปถูกเรียกก่อน `buddy_scene` · SSE ยังเป็นฉากก่อน `problem`
 - **AC-19 (TM-05)** golden set `evals/buddy_scene/` ≥ 5 กรณีต่อ role: `encourage` ไม่มีคำตอบถูกหรือ "เราทำได้" · `ask_trap` buddy เป็นคำถามและไม่มีเฉลย · `wrong_demo` buddy มีคำตอบผิดตาม seed และ tutor แก้ · `teach_back` buddy ขอให้อธิบาย · ทุกกรณี buddy ≤ 2 ประโยค · ผ่านทุกข้อ
 
 ## 5. Data changes
@@ -138,7 +141,7 @@ migration ใหม่ `supabase/migrations/0019_buddy_events_insert.sql` (§10 
 
 | ไฟล์ | ระดับ | AC |
 |---|---|---|
-| `tests/unit/test_buddy_room.py` (ใหม่) | unit · router + fake repo + fake AI | AC-1–17 |
+| `tests/unit/test_buddy_room.py` (ใหม่) | unit · router + fake repo + fake AI | AC-1–17, AC-20–22 |
 | `tests/integration/test_buddy_room_db.py` (ใหม่) | integration · Supabase | AC-18, AC-tenant |
 | `evals/buddy_scene/` + script | eval · Vertex (🙋 Jam) | AC-19 |
 
@@ -149,6 +152,7 @@ migration ใหม่ `supabase/migrations/0019_buddy_events_insert.sql` (§10 
 - คำสั่ง mute ("มีนเงียบก่อน") · อ่าน `buddy_muted` อย่างเดียว
 - ห้องเดโม่ในเครื่อง · หน้าเว็บ (ไม่ต้องแก้)
 - persona ของ tutor ใน prompt อื่น
+- คำอธิบายของผู้ใช้หลัง `teach_back`: ตอนนี้โจทย์ข้อถัดไปมาต่อทันที ข้อความถัดไปของผู้ใช้ไปทาง `typed_answer` (ไม่ใช่คำตอบ → `tutor_reply`) · ให้ tutor รอคำอธิบายแล้วให้ feedback เป็นงานถัดไปพร้อม intent router (self-review 2026-12-26 · Jam ok)
 - สรรพนาม/เพศของ tutor ในฉาก (golden set 26 ธ.ค.: tutor ลงท้าย "ค่ะ" ทุกฉากเพราะ input ไม่มี · `buddy_scene` v2 · Jam ok เลื่อน)
 
 ## 10. Open questions

@@ -570,3 +570,55 @@ def test_TM05_the_fixture_answers_wrong_with_a_sign_error():
     # guard: AC-7 reads the error type of WRONG_ROUND
     assert json.loads(WRONG_ROUND["check_answer"][0])["error_type"] == "sign"
     assert RIGHT_ROUND["check_answer"]
+
+
+# --- added in self-review (after Jam's test review · Jam ok 2026-12-26) -------------------------
+
+
+@pytest.mark.parametrize(
+    ("student_notes", "tutor_notes", "speaks"),
+    [(B.min_user_turns_between - 1, 0, True), (B.min_user_turns_between - 2, 5, False)],
+    ids=["photo notes count", "tutor notes do not"],
+)
+def test_TM05_photo_and_confirm_notes_count_as_the_users_turns(
+    room: Room, planner, buddy, repo, student_notes, tutor_notes, speaks
+):
+    # spec §2.2: a photo answer is saved as a `system` note of the student's side
+    with_trap(room, planner, buddy)
+    session = repo.sessions[room.session_id]
+    notes = [("system", "(ยืนยันคำตอบ) x^2-49") for _ in range(student_notes)]
+    notes += [("system", "(ผลตรวจ) verdict incorrect") for _ in range(tutor_notes)]
+    repo.seed(session, [("buddy", "สู้ๆ"), *notes])
+
+    events = wrong_with_scene(room)
+
+    assert ("buddy" in speakers(events)) is speaks
+
+
+def test_TM05_a_tutor_line_the_role_does_not_have_is_dropped(room: Room, planner, buddy):
+    # spec §2.4 item 2: encourage has no tutor line, even if the model writes one
+    a = skill("A", 2)
+    in_topic(room, planner, a, difficulty=3, purpose="verify")
+    stage(room.problems.rows, LIMIT.id, "verify", B.encourage_fail_streak - 1)
+
+    events = wrong_with_scene(room)  # the scripted scene has TUTOR_LINE
+
+    assert ("buddy", BUDDY_LINE) in turns(events)
+    assert TUTOR_LINE not in "".join(text for _, text in turns(events))
+    assert TUTOR_LINE not in [m.content for m in saved(room)]
+    assert len(done_ids(events)) == 1
+
+
+def test_TM05_the_next_problem_is_chosen_before_the_scene(room: Room, planner, buddy):
+    # spec §2.1 item 3: a client that leaves while the scene is written still has its problem
+    with_trap(room, planner, buddy)
+
+    events = wrong_with_scene(room)
+
+    order = [r.purpose for r in room.fake.requests]
+    assert order.index("generate_problem") < order.index("buddy_scene")
+    names = [n for n, _ in events]
+    last_buddy = max(
+        i for i, (n, d) in enumerate(events) if n == "token" and d["speaker"] == "buddy"
+    )
+    assert last_buddy < names.index("problem")

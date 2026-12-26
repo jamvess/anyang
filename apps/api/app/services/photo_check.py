@@ -422,14 +422,17 @@ async def _explanation(
             await state.remember(key, TUTOR, problem_line(pending))
             yield "problem", card
             return
+        # Demo only (demo-room.md §2 B): the default state has no next problem. No progress
+        # card here: it comes when the room opens (§2 J item 1). Chosen before the buddy's
+        # scene, so a client that leaves while the scene is written still finds it
+        # (buddy-room.md §2.1 item 3 · self-review).
+        upcoming = await state.next_problem(key, pending)
         # The buddy's scene, between the explanation and the next problem (buddy-room.md §2.1).
         if scene := await state.buddy_scene(key, pending, explanation):
             scene_ids.extend(scene.message_ids)
             for line in scene.tokens:
                 yield "token", line
-        # Demo only (demo-room.md §2 B): the default state has no next problem. No progress
-        # card here: it comes when the room opens (§2 J item 1).
-        if upcoming := await state.next_problem(key, pending):
+        if upcoming:
             # Remembered before it is sent: a client that leaves now still finds it (§2 E).
             card = problem_event(upcoming)
             await state.remember(key, TUTOR, NEXT_PROBLEM)
