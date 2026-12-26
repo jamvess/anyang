@@ -11,8 +11,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature` → `specs/features/tutor/intent-router.md` (SA-09, TM-05): ข้อความที่พิมพ์ในห้อง (DB) ถูกแยก intent ก่อนเส้นทางเดิม · `distress` → template ดูแลความรู้สึก + สายด่วน 1323 (โจทย์ค้างยังค้าง · buddy ไม่พูด · บันทึก `messages.intent`) · `emotion` / `off_topic` → buddy 1 ประโยค (ข้อยกเว้น §2.1.7) แล้ว tutor ดึงกลับ · intent อื่นไปเส้นทางเดิม · open questions ให้ Jam ตัดสิน
-- [ ] 2. 🙋 Jam อ่าน spec ตัดสิน open questions และเลือกข้อความ template ของ distress (ภาษาไทย)
+- [x] 1. 🤖 `/spec-feature` → `specs/features/tutor/intent-router.md` (SA-09, TM-05): ข้อความที่พิมพ์ในห้อง (DB) ถูกแยก intent ก่อนเส้นทางเดิม · `distress` → template ดูแลความรู้สึก + สายด่วน 1323 (โจทย์ค้างยังค้าง · buddy ไม่พูด · บันทึก `messages.intent`) · `emotion` / `off_topic` → buddy 1 ประโยค (ข้อยกเว้น §2.1.7) แล้ว tutor ดึงกลับ · intent อื่นไปเส้นทางเดิม · open questions ให้ Jam ตัดสิน
+- [x] 2. 🙋 Jam อ่าน spec ตัดสิน open questions และเลือกข้อความ template ของ distress (ภาษาไทย)
 - [ ] 3. 🤖 `/spec-to-tests` → test ที่ fail ด้วยเหตุผลที่ถูก
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน green · แก้ `config/ai.yaml` และ `config/messages.yaml` (shared: ถามก่อน)
@@ -28,10 +28,11 @@
 ## Decisions
 
 - 2026-12-26 · เริ่มงานนี้ต่อจาก #208 · router ที่ buddy รอรับอยู่ และ SA-09 เป็นเรื่องความปลอดภัย
+- 2026-12-26 · spec approved (§10 ทุกข้อตามข้อเสนอ) · distress จับสองชั้น (คำใน config + `route_intent`) · `route_intent` พร้อมกับ `typed_answer` · template 1323 คงที่ · buddy เงียบทั้ง session หลัง distress · ฉาก buddy ของ `emotion`/`off_topic` ไป PR ถัดไป (ต้อง `buddy_scene` v2) · ต่างจากแผนข้อ 1 ที่ให้ buddy ตอบในนี้
 
 ## Next step
 
-รัน `/spec-feature` สำหรับ `specs/features/tutor/intent-router.md` (SA-09, TM-05)
+รัน `/spec-to-tests` สำหรับ `specs/features/tutor/intent-router.md`
 
 ## Waiting on
 
