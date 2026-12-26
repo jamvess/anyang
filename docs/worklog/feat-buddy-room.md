@@ -14,7 +14,7 @@
   - จังหวะ: gap หลังคำอธิบาย/feedback ก่อนโจทย์ถัดไป · ฉากเขียนด้วย AI ผ่าน gateway (prompt ไหน → §10)
   - SSE `token` speaker `buddy` · บันทึก `messages` role `buddy` + แถว `buddy_events` · id อยู่ใน `done.message_ids`
   - migration ใหม่: policy insert ของ `buddy_events` (ใน `0001` มีแค่ select)
-- [ ] 2. 🙋 Jam review spec และตอบคำถามใน §10
+- [x] 2. 🙋 Jam review spec และตอบคำถามใน §10
 - [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation (unit ผ่าน router + fake repo · integration RLS ของ `buddy_events`)
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · migration · prompt เวอร์ชันใหม่ + golden set · ruff + unit ทั้งหมด
@@ -30,11 +30,12 @@
 
 ## Decisions
 
+- 2026-12-26 · Jam อนุมัติ spec §10 ทุกข้อตามข้อเสนอ (ก): `buddy_scene/v1` แยก call ไม่ stream · skill ยากสุด = ผิดมากสุด แล้ว `exam_freq` · บันทึก event ไม่ได้ buddy ยังพูด · RLS เฉพาะ session ของตัวเอง migration 0019 (stars-no-weight เลื่อนเป็น 0020) · ระยะห่างจาก `messages` · `encourage` ไม่ได้เฉลย · model tier เดียวกับ `explain_check` · แก้ไฟล์ shared ได้ (แจ้งกลุ่มตอนเปิดเทอม)
 - 2026-12-26 · Jam เลือก buddy เข้าห้องติว (ปิด TM-05 · หน้าเว็บ buddy ของ May รอ)
 
 ## Next step
 
-ขั้น 2: Jam review spec `specs/features/tutor/buddy-room.md` และตอบ §10 ข้อ 1–7
+ขั้น 3: `/spec-to-tests`
 
 ## Waiting on
 

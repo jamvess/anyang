@@ -6,7 +6,7 @@
 | Requirements | TM-05 (buddy แทรกตามกฎของ code) · TM-20 (ข้อความ buddy แยกจาก tutor) · TM-13 (ประวัติแชท) · AI-01 (ผ่าน gateway) · SA-06 |
 | Owner | Jam |
 | Reviewer | Jam · Junior ดูย้อนหลัง (migration + RLS · `app/db/*` ใหม่ · `db push`) · May ดูย้อนหลัง (หน้าเว็บรับ event อยู่แล้ว ไม่แก้) |
-| Status | draft 2026-12-26 |
+| Status | approved 2026-12-26 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/ai.yaml`, api.md, ai-orchestration §2.1.6, migration 0019 + data-model.md ได้) |
 | Related system spec | ai-orchestration.md §2.1.3–2.1.8 · `tutor/buddy-rules.md` (`buddy_decide` · §9 งานของ PR นี้) · `tutor/stage-room.md` §2.4 (Step หลังตอบ) · `tutor/room-answers-db.md` §2.2 (คำอธิบายแล้วโจทย์ถัดไป) · `tutor/chat-streaming.md` AC-4 (เว็บต่อ bubble ตาม speaker) · api.md "SSE events" (`token {speaker}`, `done.message_ids`) · `0001_init.sql` (`buddy_events`, `buddy_profiles`, `tutor_sessions.buddy_muted`, `past_exam_questions.trap`, `topic_skills.common_mistakes`) |
 
 ## 1. Context
