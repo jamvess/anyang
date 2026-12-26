@@ -1,5 +1,5 @@
-"""The buddy's repository on real Supabase (specs/features/tutor/buddy-room.md §3, §5 · AC-18,
-AC-tenant · TM-05, SA-06).
+"""The buddy's repository on real Supabase (specs/features/tutor/buddy-room.md §2.2, §2.3, §3, §5 ·
+AC-18, AC-tenant · TM-05, SA-06).
 
 Users from the admin API (deleted afterwards), the repository with each user's JWT so RLS
 decides, parent rows seeded with the service role. A and C share a tenant; B has its own.
@@ -16,8 +16,18 @@ from supabase import Client
 
 from app.db.buddy import BuddyEventFacts, SupabaseBuddyRepository
 from app.db.errors import DbUnavailableError
+from app.domain.buddy import Mistake
 from tests.integration import test_room_sessions_db as room_db
-from tests.integration.test_planner_db import _insert, _prep, _same_tenant_user, _session, _topic
+from tests.integration.test_planner_db import (
+    NOW,
+    _insert,
+    _prep,
+    _problem,
+    _same_tenant_user,
+    _session,
+    _skill,
+    _topic,
+)
 from tests.integration.test_room_problems_db import user_client
 from tests.integration.test_room_sessions_db import User
 
@@ -127,3 +137,107 @@ def test_SA06_a_user_cannot_write_a_buddy_event_into_another_tenant(
     # AC-tenant: the row's tenant is the repository's; B's session under A's tenant is refused
     with pytest.raises(DbUnavailableError):
         repo(world["a"]).add_event(**event(world["session_b"], world["topic_b"]))
+
+
+# --- reads of the skill and the topic (§2.2, §2.3 · Jam's test review, 2026-12-26) ----------------
+
+
+def _material(admin: Client, user: User, prep: str) -> str:
+    name = f"exam-{uuid.uuid4()}.pdf"
+    row = {
+        "tenant_id": user.tenant_id,
+        "exam_prep_id": prep,
+        "storage_path": f"{user.tenant_id}/{prep}/{name}",
+        "file_name": name,
+        "kind": "past_exam",
+        "kind_confirmed": True,
+        "status": "confirmed",
+    }
+    return _insert(admin, "materials", row)
+
+
+def _question(
+    admin: Client, user: User, material: str, skill: str, q_no: str, page_no: int | None, trap
+) -> None:
+    row = {
+        "tenant_id": user.tenant_id,
+        "material_id": material,
+        "q_no": q_no,
+        "page_no": page_no,
+        "text": f"ข้อ {q_no}",
+        "skill_id": skill,
+        "trap": trap,
+    }
+    _insert(admin, "past_exam_questions", row)
+
+
+def _attempt(
+    admin: Client, user: User, problem: str, topic: str, skill: str | None, correct: bool, error
+) -> None:
+    row = {
+        "tenant_id": user.tenant_id,
+        "user_id": user.user_id,
+        "problem_id": problem,
+        "topic_id": topic,
+        "skill_id": skill,
+        "verdict": "correct" if correct else "incorrect",
+        "is_correct": correct,
+        "error_type": error,
+        "decided_by": "sympy",
+    }
+    _insert(admin, "attempts", row)
+
+
+def test_TM05_traps_come_in_exam_order_without_empty_ones(
+    admin: Client, world: dict[str, Any]
+) -> None:
+    # §2.2: page_no, q_no (null pages last), then id · empty and null traps left out
+    a = world["a"]
+    skill, other = (
+        _skill(admin, a.tenant_id, world["topic"]),
+        _skill(admin, a.tenant_id, world["topic"]),
+    )
+    material = _material(admin, a, world["prep"])
+    _question(admin, a, material, skill, "1", 2, "ข")
+    _question(admin, a, material, skill, "1", None, "ค")
+    _question(admin, a, material, skill, "2", 1, "ก")
+    _question(admin, a, material, skill, "3", 1, "   ")
+    _question(admin, a, material, skill, "4", 1, None)
+    _question(admin, a, material, other, "1", 1, "ของ skill อื่น")
+
+    assert repo(a).traps(UUID(skill)) == ["ก", "ข", "ค"]
+
+
+def test_TM05_mistakes_skip_values_that_do_not_parse(admin: Client, world: dict[str, Any]) -> None:
+    # §2.2: `common_mistakes` as CommonMistake · a value that does not parse is skipped
+    a = world["a"]
+    skill = _skill(admin, a.tenant_id, world["topic"])
+    mistakes = [
+        {"error_type": "calculation", "text": "คูณผิด"},
+        {"error_type": "not-a-type", "text": "x"},
+        "just text",
+    ]
+    admin.table("topic_skills").update({"common_mistakes": mistakes}).eq("id", skill).execute()
+
+    assert repo(a).mistakes(UUID(skill)) == [Mistake("calculation", "คูณผิด")]
+
+
+def test_TM05_wrong_counts_and_error_types_are_the_users_own(
+    admin: Client, world: dict[str, Any]
+) -> None:
+    # §2.2 `user_error_types` · §2.3 wrong attempts per skill of the topic; another user's
+    # attempts (same tenant), a null skill and right answers do not count
+    a, c, tenant, topic = world["a"], world["c"], world["a"].tenant_id, world["topic"]
+    s1, s2 = _skill(admin, tenant, topic), _skill(admin, tenant, topic)
+    session = _session(admin, a, world["prep"])
+    problem = _problem(admin, tenant, session, topic, s1, NOW)
+    _attempt(admin, a, problem, topic, s1, False, "sign")
+    _attempt(admin, a, problem, topic, s1, False, "calculation")
+    _attempt(admin, a, problem, topic, s1, True, None)
+    _attempt(admin, a, problem, topic, s2, False, None)
+    _attempt(admin, a, problem, topic, None, False, "concept")
+    _attempt(admin, c, problem, topic, s2, False, "wrong_method")
+
+    assert repo(a).wrong_counts(UUID(topic)) == {UUID(s1): 2, UUID(s2): 1}
+    assert repo(a).user_error_types(UUID(s1)) == {"sign", "calculation"}
+    assert repo(a).user_error_types(UUID(s2)) == frozenset()

@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
 from pathlib import Path
 from typing import Annotated, Protocol
+from uuid import UUID
 
 from fastapi import Depends
 from pydantic import BaseModel
@@ -407,6 +408,8 @@ async def _explanation(
     explain_input: dict[str, str],
     call_context: AICallContext | None,
 ) -> AsyncIterator[Event]:
+    scene_ids: list[UUID] = []  # the buddy's messages, for done (buddy-room.md §2.5 item 1)
+
     async def after_explaining(explanation: str) -> AsyncIterator[Event]:
         # Runs only when the explanation finished (tutor_events), so a degrade text is never
         # remembered as the tutor speaking (§2 E item 2).
@@ -419,6 +422,11 @@ async def _explanation(
             await state.remember(key, TUTOR, problem_line(pending))
             yield "problem", card
             return
+        # The buddy's scene, between the explanation and the next problem (buddy-room.md §2.1).
+        if scene := await state.buddy_scene(key, pending, explanation):
+            scene_ids.extend(scene.message_ids)
+            for line in scene.tokens:
+                yield "token", line
         # Demo only (demo-room.md §2 B): the default state has no next problem. No progress
         # card here: it comes when the room opens (§2 J item 1).
         if upcoming := await state.next_problem(key, pending):
@@ -433,8 +441,11 @@ async def _explanation(
     async with aclosing(
         tutor_events(gateway, "explain_check", explain_input, call_context, after_explaining)
     ) as events:
-        async for event in events:
-            yield event
+        async for name, payload in events:
+            if name == "done" and scene_ids:
+                yield "done", DoneEvent(message_ids=scene_ids)
+            else:
+                yield name, payload
 
 
 def _verdict_line(result: CheckResult) -> str:

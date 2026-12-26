@@ -24,6 +24,7 @@ from starlette.concurrency import run_in_threadpool
 from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
 from app.auth import AuthContext
+from app.db.buddy import BuddyRepository
 from app.db.errors import DbUnavailableError
 from app.db.planner import PlannerRepository
 from app.db.room import RoomRepository, SessionRecord
@@ -49,10 +50,12 @@ from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
 from app.services import room_db, room_problems, room_stages
 from app.services.checker import CheckProblem
+from app.services.room_buddy import Answered, BuddyRoom
 from app.services.room_state import (
     STUDENT,
     STUDENT_NOTES,
     TUTOR_NOTES,
+    BuddyLines,
     LadderProgress,
     PendingPreview,
     PendingProblem,
@@ -102,12 +105,14 @@ class DbRoomState:
         student_text: str | None = None,
         now: datetime | None = None,
         planner: PlannerRepository | None = None,
+        buddy: BuddyRepository | None = None,
     ) -> None:
         """``student_text`` is the message the student typed in this request: saved as `user`
         whatever it starts with, so typing `(ยืนยันคำตอบ)` does not hide it (self-review).
         ``now`` is the request's clock (`get_now`): review rounds count days from its date in
         Bangkok (spaced-review.md §2.2). ``planner`` gives the session's mode and records the
-        choice of the next problem (planner-room.md §2.3, §2.5)."""
+        choice of the next problem (planner-room.md §2.3, §2.5). ``buddy`` gives the buddy its
+        rows; without it the buddy stays quiet (buddy-room.md AC-16)."""
         self._gateway = gateway
         self._repo = repo
         self._problems = problems
@@ -117,6 +122,7 @@ class DbRoomState:
         self._student_text = student_text
         self._now = now
         self._planner = planner
+        self._buddy = buddy
         # The pending problem once read; the router may already have it.
         self._pending: PendingProblem | None = None
         self._loaded = False
@@ -127,6 +133,7 @@ class DbRoomState:
         self._checks: dict[str, tuple[bool, bool]] = {}  # (correct, independent)
         self._levels: dict[str, tuple[TopicFacts, Level, Mode]] = {}
         self._steps: dict[str, room_stages.Answered | None] = {}
+        self._errors: dict[str, ErrorType | None] = {}  # the buddy's last error (buddy-room §2.2)
         if open_problem is not None:
             self._set_pending(open_problem)
 
@@ -222,6 +229,7 @@ class DbRoomState:
         ended: one that stays open could be answered again and counted twice."""
         if await self._is_pending(key, pending) and await self._end(pending):
             self._checks[pending.problem_id] = (is_correct, independent)
+            self._errors[pending.problem_id] = error_type
             await self._record_progress(pending, is_correct, independent)
             # The stage moves now too, before the tutor speaks: an explanation that fails or a
             # client that leaves cannot skip it (stage-room.md §2.4 item 1 · self-review).
@@ -450,6 +458,38 @@ class DbRoomState:
         step = next_step(state, Answer(correct, error, independent), mode, get_settings().learning)
         await room_stages.save_step(self._planner, prep_id, self._session.id, topic_id, step, mode)
         return room_stages.Answered(topic_id, step)
+
+    async def buddy_scene(
+        self, key: str, answered: PendingProblem, explanation: str
+    ) -> BuddyLines | None:
+        """buddy-room.md §2: only for a problem this request ended (§2.1 item 1); a stale
+        preview's problem, or a room without the buddy's rows, gets none."""
+        check = self._checks.get(answered.problem_id)
+        if self._buddy is None or check is None:
+            return None
+        record = self._records.get(answered.problem_id)
+        step = self._steps.get(answered.problem_id)
+        room = BuddyRoom(
+            self._gateway,
+            self._buddy,
+            self._repo,
+            self._problems,
+            self._planner,
+            self._auth,
+            self._session,
+            self.call_context,
+        )
+        return await room.scene(
+            Answered(
+                problem=answered.problem,
+                topic_id=UUID(str(answered.topic_id)),
+                skill_id=record.skill_id if record else None,
+                is_correct=check[0],
+                error_type=self._errors.get(answered.problem_id),
+                step=step.step if step else None,
+            ),
+            explanation,
+        )
 
     async def remember(self, key: str, role: str, text: str) -> None:
         own_words = role == STUDENT and text == self._student_text

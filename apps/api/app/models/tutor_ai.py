@@ -20,6 +20,14 @@ class SessionSummaryResult(BaseModel):
     lines: SummaryLines
 
 
+class BuddySceneResult(BaseModel):
+    """The buddy's line and the tutor's answer to it (buddy-room.md §2.4 item 2). Code
+    requires `tutor` for `ask_trap` and `wrong_demo`."""
+
+    buddy: str = Field(min_length=1, max_length=300)
+    tutor: str | None = Field(default=None, min_length=1)
+
+
 class GenerateProblemResult(BaseModel):
     text: str = Field(min_length=1)  # Thai with $…$ math, shown to the student
     text_latex: str = Field(min_length=1)  # one line for the problem card

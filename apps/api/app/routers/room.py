@@ -29,6 +29,7 @@ from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway, get_gateway
 from app.auth import AuthContext, get_auth
 from app.clock import get_now
+from app.db.buddy import BuddyRepository, get_buddy_repository
 from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError
 from app.db.planner import PlannerRepository, get_room_planner_repository
 from app.db.room import PrepRecord, RoomRepository, SessionRecord, get_room_repository
@@ -137,6 +138,7 @@ Repo = Annotated[RoomRepository | None, Depends(get_room_repository)]
 Problems = Annotated[ProblemRepository | None, Depends(get_problem_repository)]
 Planner = Annotated[PlannerRepository | None, Depends(get_room_planner_repository)]
 Now = Annotated[datetime, Depends(get_now)]
+Buddy = Annotated[BuddyRepository | None, Depends(get_buddy_repository)]
 
 _DB_ERRORS: dict[int | str, dict[str, Any]] = {**_ERRORS, **unavailable_docs("db_unavailable")}
 _DB_SSE_RESPONSE: dict[int | str, dict[str, Any]] = {**_SSE_RESPONSE, **_DB_ERRORS}
@@ -221,13 +223,14 @@ async def _db_room_state(
     local: bool,
     now: datetime,
     planner: PlannerRepository | None = None,
+    buddy: BuddyRepository | None = None,
 ) -> DbRoomState | JSONResponse:
     """The room state on the database for a photo or a confirm (room-answers-db.md §2.1)."""
     session = await run_in_threadpool(_open_session, session_id, repo)
     if isinstance(session, JSONResponse):
         return session
     state = DbRoomState(
-        gateway, repo, problems, auth, session, local=local, now=now, planner=planner
+        gateway, repo, problems, auth, session, local=local, now=now, planner=planner, buddy=buddy
     )
     try:
         await state.load_pending()  # storage-image-store.md §2.4 item 4
@@ -281,6 +284,7 @@ async def _send_and_save(
     local: bool = False,
     now: datetime | None = None,
     planner: PlannerRepository | None = None,
+    buddy: BuddyRepository | None = None,
 ) -> Response:
     """POST /sessions/{id}/messages `{text}` with a token (spec §2.7): 404 / 409 / 503 before
     the stream. With an open problem the message may be its answer: it is checked through the
@@ -345,6 +349,7 @@ async def _send_and_save(
             open_problem=found,
             student_text=text,
             planner=planner,
+            buddy=buddy,
         )
         key = room_key(str(auth.tenant_id), str(session.id))
         # typed_answer in every env on this path (§2.1 item 1 · demo-room.md §2 G item 7).
@@ -592,6 +597,7 @@ async def send_message(
     problems: Problems,
     now: Now,
     planner: Planner,
+    buddy: Buddy,
 ) -> Response:
     """Send `{text}`, `{image_path}` or both; the reply streams as SSE and ends with done.
 
@@ -606,7 +612,7 @@ async def send_message(
         return error_response(422, "message_too_long", too_long)
     if auth is not None and repo is not None and body.image_path is None and body.text:
         return await _send_and_save(
-            session_id, body.text, auth, repo, gateway, problems, local, now, planner
+            session_id, body.text, auth, repo, gateway, problems, local, now, planner, buddy
         )
     # No session_id yet: the session is a stub with no tutor_sessions row (api-auth.md §2.5).
     call_context = AICallContext(auth.tenant_id, auth.user_id) if auth else None
@@ -617,7 +623,7 @@ async def send_message(
         # Every env with a user (storage-image-store.md §2.4 · room-answers-db.md §2.1 item 2).
         if auth is not None and repo is not None and problems is not None:
             db_state = await _db_room_state(
-                session_id, auth, repo, problems, gateway, local, now, planner
+                session_id, auth, repo, problems, gateway, local, now, planner, buddy
             )
             if isinstance(db_state, JSONResponse):
                 return db_state
@@ -833,6 +839,7 @@ async def confirm_ocr(
     problems: Problems,
     now: Now,
     planner: Planner,
+    buddy: Buddy,
 ) -> Response:
     """Confirmed or edited lines of the last ocr_preview. SSE: verdict → token → done (AM-02).
 
@@ -853,7 +860,7 @@ async def confirm_ocr(
     # Every env with a user (storage-image-store.md §2.4 · room-answers-db.md §2.1 item 3).
     if auth is not None and repo is not None and problems is not None:
         db_state = await _db_room_state(
-            session_id, auth, repo, problems, gateway, local, now, planner
+            session_id, auth, repo, problems, gateway, local, now, planner, buddy
         )
         if isinstance(db_state, JSONResponse):
             return db_state
