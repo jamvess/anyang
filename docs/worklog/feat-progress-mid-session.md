@@ -15,7 +15,7 @@
   - ติวเตอร์สรุปสั้นๆ จาก facts ของ code (ไม่บอกแผนทั้งหมด · TM-02) · โจทย์ค้างยังค้างอยู่
   - `GET /exam-preps/{id}/progress` ยังเป็น stub · ทำจริงด้วยไหมเป็นคำถามใน §10
 - [x] 2. 🙋 Jam review spec และตอบคำถามใน §10
-- [ ] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
+- [x] 3. 🤖 `/spec-to-tests` → test ที่ล้มเพราะยังไม่มี implementation
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature` จน test ผ่าน · ruff + unit ทั้งหมด
 - [ ] 6. 🙋 (ถ้ามี prompt ใหม่/เวอร์ชันใหม่) รัน eval บน Vertex ด้วย `.env` ของ Jam
@@ -34,7 +34,7 @@
 
 ## Next step
 
-ขั้น 3: `/spec-to-tests`
+ขั้น 4: Jam review test (`test_progress_request.py`, `test_progress_mid_session.py`, `test_progress_mid_session_db.py`)
 
 ## Waiting on
 

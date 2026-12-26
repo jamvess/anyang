@@ -19,7 +19,7 @@
 
 ### 2.1 รู้ว่าเป็นคำขอดูความคืบหน้า (§10 ข้อ 1)
 
-1. pure function `asks_progress(text) -> bool` ใน `app/domain/progress_request.py`
+1. pure function `asks_progress(text, phrases) -> bool` ใน `app/domain/progress_request.py` (`phrases` = `room.progress_phrases` ที่ caller ส่งมา)
 2. normalize: casefold · ตัด whitespace ทุกตัว (รวม zero-width `\u200b`) ออก
 3. เป็นคำขอ ⇔ ข้อความที่ normalize แล้วมีวลีใดวลีหนึ่งใน `config/messages.yaml` → `room.progress_phrases` (normalize แบบเดียวกัน) · ค่าเริ่ม: `ความคืบหน้า`, `ความก้าวหน้า`, `progress`
 4. ตรวจ**ก่อน** `typed_answer` และก่อน `tutor_reply` · เป็นคำขอ → ไม่เรียก AI เลยใน turn นี้
@@ -29,7 +29,7 @@
 
 1. อ่าน prep (`days_left` ตามกฎเดิม `domain.exam_prep.days_left` วันกรุงเทพ), หัวข้อ (`usable_topics(list_topics)` เหมือนตอนเปิดห้อง), `list_progress`
 2. mode = `session_mode(planner, prep_id, session_id)` (mode ของ decision ล่าสุดของ session นี้ · ไม่มี → normal · planner-room §2.5) · ไม่เรียก planner ใหม่และไม่บันทึก decision
-3. `covered` = `room_stages.covered_topics(...)` แบบเดียวกับ `choose` (อ่านไม่ได้ → ถือว่าครบ ตามเดิม)
+3. `covered` = `room_stages.covered_topics(...)` แบบเดียวกับ `choose` (อ่าน skill ไม่ได้ → ไม่ครบ ตามเดิม · self-review #204)
 4. การ์ด = `_card(topics, progress, days, mode, covered)` ตัวเดียวกับตอนเปิดห้อง → event `progress_card` (schema `ProgressCardEvent` เดิม)
 5. บันทึกการ์ดเป็นแถว `messages` 1 แถว: `role = "card"`, `content = null`, `input_mode = null`, `card` = payload ของ event ทุก field (รูปเดียวกับที่ `MessageList` อ่าน `m.card` เป็น `ProgressCardData`) · id **ไม่อยู่**ใน `done.message_ids` (เหมือนการ์ดโจทย์ · api.md v1.22) · บันทึกไม่สำเร็จ → log แล้ว stream ต่อ
 
@@ -64,7 +64,7 @@
 | | Type / schema | ตัวอย่าง |
 |---|---|---|
 | Input | `POST /sessions/{id}/messages` `{text}` | `{"text": "ขอดูความคืบหน้าหน่อย"}` |
-| Detection | `asks_progress(text: str) -> bool` · `room.progress_phrases: list[str]` | `"ขอดู Progress"` → true · `"x^2 + 2x"` → false |
+| Detection | `asks_progress(text: str, phrases: Sequence[str]) -> bool` · `room.progress_phrases: list[str]` · `progress_summary(*, days_left, passed, total, readiness, pending, texts) -> str` · `readiness_percent(r) -> int` | `"ขอดู Progress"` → true · `"x^2 + 2x"` → false |
 | Output (SSE) | `progress_card` (`ProgressCardEvent`) → `token` → `done` | `{days_left: 12, passed: 2, total: 6, readiness: 0.46, …}` → `"ผ่านแล้ว 2 จาก 6 หัวข้อ ความพร้อมตอนนี้ 46% เหลืออีก 12 วันก่อนสอบ"` |
 | Saved | `messages`: `user` → `card` (payload) → `tutor` | |
 
@@ -88,7 +88,7 @@
 
 - **AC-7 (TM-11, TM-15) happy path:** Given session มี 2 หัวข้อ (หัวข้อ A passed) และไม่มีโจทย์ค้าง When ส่ง "ขอดูความคืบหน้า" Then SSE `progress_card` → `token` tutor → `done` · การ์ด = `_card(...)` ของค่าเดียวกัน (passed 1, total 2) · token = สรุปตาม §2.3 · gateway ไม่ถูกเรียก
 - **AC-8 (TM-11)** บันทึก: แถว `user` (text, `input_mode "text"`) → แถว `card` (`content null`, `card` = payload การ์ดทุก field) → แถว `tutor` (สรุป) ตามลำดับ · `done.message_ids` = [id ของแถว tutor] เท่านั้น
-- **AC-9 (TM-11)** mode ของ session: Given decision ล่าสุดของ session นี้ mode `final` When ขอดู Then level ในการ์ดคิดใน mode final (หัวข้อ ★★★ ที่ผ่านใน normal แต่ไม่ถึงเป้า final → ไม่ `passed`) · Given ไม่มี decision ของ session นี้ Then mode normal · ไม่มีการบันทึก decision ใหม่
+- **AC-9 (TM-11)** mode ของ session: Given หัวข้อ ★★ ที่ `d_max` ถึงเป้าของ tight แต่ไม่ถึงเป้าของ normal และ decision ล่าสุดของ session นี้ mode `tight` When ขอดู Then หัวข้อนั้น `passed` ในการ์ด · Given ไม่มี decision ของ session นี้ Then mode normal · ไม่มีการบันทึก decision ใหม่
 - **AC-10 (TM-11)** `covered`: Given หัวข้อที่ skill ที่ Done ต้องการยังไม่ครบ Then level ไม่ `passed` (เหมือนตอนเปิดห้อง)
 - **AC-11 (TM-11)** ข้อความอื่นไม่เปลี่ยน: When ส่ง "ไม่เข้าใจข้อนี้" Then ทางเดิม `tutor_reply` (gateway ถูกเรียก purpose `tutor_reply`) · ไม่มี `progress_card`
 
