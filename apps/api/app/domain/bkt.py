@@ -10,9 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from app.settings import BktConfig, LearningConfig
+from app.settings import BktConfig, LearningConfig, Mode
 
-Mode = Literal["normal", "tight", "triage", "final"]
 Level = Literal["not_started", "weak", "developing", "passed"]
 
 
