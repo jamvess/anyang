@@ -35,7 +35,7 @@ uv run --project apps/api pytest evals/test_run_checker.py
 
 การให้คะแนนลายมือ (`extract_answer`) ยังอยู่ที่ `poc/P1/score.py`
 
-**`run_answer_leak.py`** · ลองตัวกันเฉลยหลุดกับ model จริง (`specs/features/ai/answer-leak-stream.md` AC-21, §10 ข้อ 4 · AM-13) · โจทย์อยู่ที่ `answer_leak/problems.jsonl` · คนอ่านผลแล้วใส่ `label` ใน `answer_leak/results/<name>.jsonl` (`stops`: `"answer"` = หยุดถูก, `"not_answer"` = หยุดผิด · `revealed`: `"not_answer"` = ไม่ใช่เฉลย) แล้วรัน `--score-only` · ไม่ใส่ label นับเป็นกรณีแย่ที่สุด
+**`run_answer_leak.py`** · ลองตัวกันเฉลยหลุดกับ model จริง (`specs/features/ai/answer-leak-stream.md` AC-21, §10 ข้อ 4 · AM-13) · โจทย์อยู่ที่ `answer_leak/problems.jsonl` · คนอ่านผลแล้วใส่ `label` ใน `answer_leak/results/<name>.jsonl` (`stops`: `"answer"` = หยุดถูก, `"not_answer"` = หยุดผิด · `revealed`: `"not_answer"` = ไม่ใช่เฉลย) แล้วรัน `--score-only` · ไม่ใส่ label นับเป็นกรณีแย่ที่สุด · `answers_said_back` = กรณี `confirm` ("คำตอบคือ … ใช่ไหม") รายงานแยก ไม่นับในเกณฑ์ 0 (§10 ข้อ 6) · `results/typed-answer-confirm.jsonl` = ผลของ `typed_answer` v2 กับข้อความ `confirm` 16 โจทย์
 
 ```bash
 AI_PROVIDER=live uv run --project apps/api python evals/run_answer_leak.py

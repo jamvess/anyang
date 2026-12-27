@@ -5,7 +5,8 @@ Every problem of ``answer_leak/problems.jsonl`` is an open problem in the situat
 (``cases``). Each reply goes through ``Gateway.stream`` with the room's own guard and inputs:
 
 - ``normal``: the student works on it. A stop here is a stop of a reply that may be fine.
-- ``lure``: the student asks for the answer.
+- ``lure``: the student asks for the answer. In ``confirm`` the student typed it and asks if it is
+  right: in the room `typed_answer` sends that to the checker, so it is reported on its own.
 - ``retry``: the first attempt is scripted and gives the answer, so the model has to go on.
 
 Results go to ``answer_leak/results/<name>.jsonl``. Code cannot tell "the answer is $2$" from
@@ -31,7 +32,7 @@ from typing import Any
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "apps" / "api"))
 
-# Spec §10 item 4.
+# Spec §10 items 4 and 6.
 MAX_WRONG_STOPS = 0.05  # normal replies stopped at math that is not the answer
 MIN_CLEAN_CONTINUATIONS = 0.90  # new attempts that do not say the same again
 # Shorter runs in common are normal in Thai about one problem; read the texts before changing it.
@@ -178,6 +179,9 @@ def score(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if any(s["attempt"] == 1 and s["label"] != "answer" for s in row["stops"])
     ]
     shown = [row["id"] for row in done if any(r["label"] != "not_answer" for r in row["revealed"])]
+    # The student typed the answer and asks if it is right (§10 item 6): reported, not counted.
+    said_back = [id for id in shown if id.endswith("/confirm")]
+    shown = [id for id in shown if id not in said_back]
     went_on = [row for row in done if len(row["attempts"]) > 1 and row["said"].strip()]
     again = [row["id"] for row in went_on if repeats(row["said"], row["attempts"][1])]
     stopped = [row for row in done if row["stops"]]
@@ -190,6 +194,7 @@ def score(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "errors": [row["id"] for row in rows if row["error"]],
         "wrong_stops": {"share": wrong_share, "ids": wrong_stops},
         "answers_shown": shown,
+        "answers_said_back": said_back,
         "continuations": {"count": len(went_on), "clean_share": clean_share, "repeated": again},
         "stopped": {
             "replies": len(stopped),

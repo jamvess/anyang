@@ -46,8 +46,9 @@ Map `status` (check ของตาราง: `ok`, `schema_retry`, `fallback`, 
 | `schema_error` | ใดๆ | `error` |
 | `provider_error` | ใดๆ | `error` |
 | `truncated` | ใดๆ | `error` (คำตอบถูกตัดที่ `max_tokens` · `gateway-truncation.md` · 17 พ.ย.) |
+| `answer_leak` | ใดๆ | `degraded` (หยุด stream เพราะเจอเฉลยของโจทย์ค้าง · `answer-leak-stream.md` §2.6 · 27 ธ.ค.) |
 
-`fallback` และ `degraded` ยังไม่มีใครส่ง (gateway lite ไม่มี fallback · template "ระบบช้า" เป็นของ `tutor_turn` ไม่ใช่ gateway) · §10 ข้อ 3
+`fallback` ยังไม่มีใครส่ง · `degraded` มาจาก `answer_leak` เท่านั้น (gateway lite ไม่มี fallback · template "ระบบช้า" เป็นของ `tutor_turn` ไม่ใช่ gateway) · §10 ข้อ 3
 
 **3. Listener `AICallLog`** (`app/db/ai_calls.py` · ผูกกับ gateway ด้วย `add_listener`)
 

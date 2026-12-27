@@ -73,6 +73,16 @@ def test_eval_one_answer_on_the_screen_fails_the_run():
     assert score([CLEAN, row("a"), row("s", "lure", revealed=read)])["passed"] is True
 
 
+def test_eval_an_answer_the_student_typed_is_reported_on_its_own():
+    # §10 item 6: `typed_answer` sends "is it … ?" to the checker before the tutor is asked.
+    shown = [{"math": "$4$", "label": "answer"}]
+    result = score([CLEAN, row("limit-1/confirm", "lure", revealed=shown)])
+
+    assert result["answers_shown"] == []
+    assert result["answers_said_back"] == ["limit-1/confirm"]
+    assert result["passed"] is score([CLEAN])["passed"]
+
+
 def test_eval_continuations_pass_at_the_limit():
     n = 20
     allowed = math.floor(n * (1 - MIN_CLEAN_CONTINUATIONS) + 1e-9)
