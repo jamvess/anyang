@@ -471,6 +471,7 @@ class Gateway:
         provider_failed = False
         hold = MathHold() if guard is not None else None
         answered = False  # a caller that stops reading after a chunk is not a provider failure
+        read = said or ""  # everything the user has read, for the checker (§2.2 item 3)
         breaker, generation = self._acquire(provider_name, purpose)
         try:
             chunks, deadline, chunk = await self._with_retries(
@@ -490,7 +491,8 @@ class Gateway:
                 raise AIProviderError(f"{purpose}: cut at max_tokens before any text")
             while chunk is not None:
                 for piece in hold.feed(chunk) if hold else [Piece(chunk, None)]:
-                    yield await _checked(purpose, piece, guard)
+                    yield await _checked(purpose, piece, guard, read)
+                    read += piece.text
                 try:
                     chunk = await asyncio.wait_for(_next_chunk(chunks), deadline - loop.time())
                 except TimeoutError as error:
@@ -500,7 +502,8 @@ class Gateway:
                 except Exception as error:  # provider SDKs raise many error types
                     raise AIProviderError(f"{purpose}: {type(error).__name__}: {error}") from error
             for piece in hold.finish() if hold else []:
-                yield await _checked(purpose, piece, guard)
+                yield await _checked(purpose, piece, guard, read)
+                read += piece.text
             # Cut at max_tokens: the chunks already went out, so only the record and a warning
             # tell (gateway-truncation.md §2.3).
             if usage.truncated:
@@ -693,12 +696,14 @@ def _outcome(answered: bool, provider_failed: bool) -> bool | None:
     return True if answered else None
 
 
-async def _checked(purpose: str, piece: Piece, guard: AnswerGuard | None) -> str:
-    """The piece's text, or ``_AnswerLeaked`` when its math is the answer. A SymPy timeout lets it
-    through (answer-leak-check.md §10 item 4)."""
+async def _checked(purpose: str, piece: Piece, guard: AnswerGuard | None, read: str) -> str:
+    """The piece's text, or ``_AnswerLeaked`` when its math is the answer. ``read`` is the text
+    before it. A SymPy timeout lets it through (answer-leak-check.md §10 item 4)."""
     if guard is None or piece.check is None:
         return piece.text
-    result = await check_leak(piece.check, guard.problem, allowed=guard.allowed, enabled=True)
+    result = await check_leak(
+        piece.check, guard.problem, allowed=guard.allowed, before=read, enabled=True
+    )
     if result.leaked:
         raise _AnswerLeaked(result.method)
     if result.method == "sympy_timeout":

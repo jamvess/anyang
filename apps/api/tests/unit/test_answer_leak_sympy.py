@@ -208,3 +208,11 @@ async def test_AM13_a_root_the_student_found_may_be_said_without_its_variable():
 
     assert await leaks("ที่ได้ $7$ ยังไม่ครบ", ROOTS, **found) is False
     assert await leaks("อีกค่าคือ $-7$", ROOTS, **found) is True
+
+
+async def test_AM13_the_other_root_after_the_one_the_student_found_is_a_leak():
+    # AC-19: `$-7$` comes after "และ", but it is offered together with `$7$`
+    found = {"allowed": ("$x=7$",)}
+
+    assert await leaks("คำตอบคือ $7$ และ $-7$", ROOTS, **found) is True
+    assert await leaks("คำตอบคือ $7$ เพราะ $7$ ยกกำลังสอง", ROOTS, **found) is False

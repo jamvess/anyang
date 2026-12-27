@@ -52,6 +52,13 @@ _EULER = sympy.Symbol("e")
 # antlr reads x(x^{2}-1) as a function x applied to x^2 - 1; a single letter that is not part
 # of a command (\sin, \ln) and is followed by "(" is a product.
 _LETTER_TIMES = re.compile(r"(?<![\\a-zA-Z])([a-zA-Z])\(")
+# §2.1 item 7: a function written without brackets, `\cos 3x`. Without its space antlr reads a
+# symbol `cosx`; with it, `\cos x \cdot 3` as cos(3x). A `/` after it reads two ways: left alone.
+_POWER = r"(?:\^(?:\{[^{}]*\}|\w))?"
+_BARE_FUNCTION = re.compile(
+    r"(\\(?:arcsin|arccos|arctan|sinh|cosh|tanh|sin|cos|tan|cot|sec|csc|ln|log|exp)(?![a-zA-Z])"
+    rf"{_POWER})(?:\s|\\[,;:! ])*(\d*[a-zA-Z]{_POWER})(?![a-zA-Z^_])(?!\s*/)"
+)
 
 
 @dataclass(frozen=True)
@@ -102,7 +109,12 @@ def _split_top_level(text: str, separator: str) -> list[str]:
     return parts
 
 
+def _bracket_functions(latex: str) -> str:
+    return _BARE_FUNCTION.sub(r"\1(\2)", latex)
+
+
 def _parse(latex: str) -> sympy.Expr:
+    latex = _bracket_functions(latex)
     # The lark backend silently misreads lines such as 2x\sin(x)+x^{2}\cos(x) (PoC P1).
     try:
         expr = parse_latex(_LETTER_TIMES.sub(r"\1\\cdot(", latex), backend="antlr")
@@ -112,7 +124,7 @@ def _parse(latex: str) -> sympy.Expr:
 
 
 def _classify(latex: str, answer_format: AnswerFormat) -> _Line:
-    text = _SPACING.sub("", latex).removeprefix("=")
+    text = _SPACING.sub("", _bracket_functions(latex)).removeprefix("=")
     if not text:
         raise _Unsupported
     parts = [_split_top_level(part, "=") for part in _split_top_level(text, ",")]
