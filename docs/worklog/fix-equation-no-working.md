@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 แก้ spec `specs/features/tutor/demo-room.md` §2 I (นับขั้น) และ K ข้อ 2 (ยังไม่จบ) + AC ใหม่ · อัปเดต `specs/features/check/sympy-service.md` §10 ข้อ 8
-- [ ] 2. 🙋 Jam ตัดสินกฎใน spec
+- [x] 1. 🤖 (27 ธ.ค. · draft) แก้ spec `specs/features/tutor/demo-room.md` §2 I (นับขั้น) และ K ข้อ 2 (ยังไม่จบ) + AC ใหม่ · อัปเดต `specs/features/check/sympy-service.md` §10 ข้อ 8
+- [x] 2. 🙋 (27 ธ.ค. · ok ตามข้อเสนอ) Jam ตัดสินกฎใน spec
 - [ ] 3. 🤖 เขียน test แดงใน `apps/api/tests/unit/test_hint_ladder.py`, `test_demo_room.py` และทางที่ใช้ DB (`test_room_answers_db.py`)
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 แก้ `app/domain/checker.py`, `app/domain/hint_ladder.py`, `app/services/photo_check.py` จน test เขียว · เทียบโจทย์สมการ 11 ข้อใน golden set ก่อนและหลัง (ในเครื่อง ไม่เรียก model)
@@ -25,10 +25,11 @@
 ## Decisions
 
 - 2026-12-27 · ใช้ directive ที่มีอยู่ (`ask_working`, `continue`) ไม่เพิ่ม verdict ใหม่ · prompt `explain_check` v3 ไม่ต้องแก้ และไม่ต้องเรียก Vertex
+- 2026-12-27 · `demo-room.md` §10 ข้อ 7 ตามข้อเสนอ: (ก) ลอกโจทย์ 1 บรรทัดแล้วตอบราก = ผ่าน (ข) ยังไม่บอกค่า = `continue` (ค) LLM เป็นผู้ตัดสิน = ใช้แค่กฎขาดวิธีทำ
 
 ## Next step
 
-ขั้น 1: ร่าง spec แล้วให้ Jam ตัดสินกฎ
+ขั้น 3: เขียน test แดงตาม AC-51 ถึง AC-57
 
 ## Waiting on
 
