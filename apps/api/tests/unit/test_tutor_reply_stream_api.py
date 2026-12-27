@@ -246,7 +246,7 @@ def test_TM08_send_message_sse_keeps_latex(client, use_gateway):
 
     events = parse_sse(client.post(URL, json={"text": "x"}).text)
 
-    assert tokens(events) == chunks
+    assert "".join(tokens(events)) == "".join(chunks)
 
 
 # --- AC-18 the client leaves ----------------------------------------------------------

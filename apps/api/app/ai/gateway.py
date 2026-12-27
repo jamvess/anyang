@@ -10,7 +10,9 @@ to listeners (AI-04). Lost LaTeX backslashes are repaired by the output models' 
 
 ``ai.stream(purpose, input)`` (PoC P4-lite, specs/features/tutor/tutor-reply-stream.md) gives
 free text chunk by chunk for purposes with ``stream: true``. It retries only before the first
-chunk, because chunks already sent to the user cannot be taken back.
+chunk, because chunks already sent to the user cannot be taken back. With an ``AnswerGuard`` it
+never sends the answer of the problem the student is still working on
+(specs/features/ai/answer-leak-stream.md).
 
 ``build_default_gateway()`` adds ``app.db.ai_calls.AICallLog``, which logs every record and
 writes the ones with a tenant to ``ai_calls`` (specs/features/ai/ai-calls-log.md).
@@ -18,7 +20,7 @@ writes the ones with a tenant to ``ai_calls`` (specs/features/ai/ai-calls-log.md
 Each provider has a circuit breaker (specs/features/ai/gateway-guards.md §2.2): while it is
 open, calls to that provider fail fast with ``AIProviderError`` and no ``CallRecord``.
 
-Not in the lite version yet: fallback provider, answer-leak check.
+Not in the lite version yet: fallback provider.
 """
 
 import asyncio
@@ -26,7 +28,8 @@ import logging
 import re
 import threading
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
+from contextlib import aclosing
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -35,6 +38,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from app.ai.circuit_breaker import CircuitBreaker
+from app.ai.guards import AnswerGuard, MathHold, Piece
 from app.ai.prompt_data import as_attribute, as_data
 from app.ai.providers.base import (
     EmbedRequest,
@@ -46,6 +50,7 @@ from app.ai.providers.base import (
     StreamProvider,
     StreamUsage,
 )
+from app.math.answer_leak import check_leak
 from app.settings import AIConfig
 
 __all__ = [
@@ -72,6 +77,9 @@ _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 _DATA_BLOCK = re.compile(r"^<(\w+)((?: [^>\n]*)?)>(.*?)</\1>", re.MULTILINE | re.DOTALL)
 _CODE_FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 _PREVIOUS_ANSWER_CHARS = 2000
+_LEAK_RETRY_PROMPT = "answer_leak_retry"
+# Between a sentence that was stopped halfway and what comes after it (answer-leak-stream.md §2.3).
+_LEAK_BREAK = " … "
 
 
 class AIConfigError(Exception):
@@ -102,8 +110,17 @@ class AITruncatedError(AISchemaError):
     that catch that need no change."""
 
 
+class _AnswerLeaked(Exception):
+    """The next math block of a guarded stream is the answer. Never leaves the gateway."""
+
+    def __init__(self, method: str | None) -> None:
+        super().__init__(method)
+        self.method = method
+
+
 # "truncated": the provider cut the answer at max_tokens (gateway-truncation.md §2.4).
-CallStatus = Literal["ok", "schema_error", "provider_error", "truncated"]
+# "answer_leak": the gateway stopped the stream at the answer (answer-leak-stream.md §2.6).
+CallStatus = Literal["ok", "schema_error", "provider_error", "truncated", "answer_leak"]
 
 
 @dataclass(frozen=True)
@@ -339,13 +356,69 @@ class Gateway:
                 )
             )
 
-    async def stream(self, purpose: str, input: dict[str, InputValue]) -> AsyncIterator[str]:
+    async def stream(
+        self,
+        purpose: str,
+        input: dict[str, InputValue],
+        *,
+        guard: AnswerGuard | None = None,
+    ) -> AsyncGenerator[str]:
         """Free-text chunks of ``purpose`` as the model writes them, empty chunks skipped and
         nothing else changed. ``timeout_s`` of the purpose covers the whole stream. Errors
         before the first chunk are retried like ``call``; after it they end the stream with
         ``AIProviderError``. A stream with no text at all counts as a provider error too (for
         example thinking used up ``max_tokens``). One ``CallRecord`` is sent when the stream
-        ends, also when the caller stops reading early (then ``provider_error``)."""
+        ends, also when the caller stops reading early (then ``provider_error``).
+
+        With ``guard`` (answer-leak-stream.md §2.2, §2.3) each math block waits until it is
+        complete and checked. At the answer the model is stopped and asked to go on without it,
+        ``guards.answer_leak_retries`` times; then ``guard.fallback`` ends the reply. After a
+        leak the stream always ends normally. Each attempt has its own ``CallRecord``."""
+        guards = self._config.guards
+        if guard is None or not guards.answer_leak_check:
+            async with aclosing(self._stream_once(purpose, input)) as chunks:
+                async for chunk in chunks:
+                    yield chunk
+            return
+
+        said = ""
+        for attempt in range(guards.answer_leak_retries + 1):
+            gap = _LEAK_BREAK if said.strip() else ""  # only before the first text of an attempt
+            goes_on_from = said if attempt else None
+            try:
+                async with aclosing(
+                    self._stream_once(purpose, input, guard, goes_on_from)
+                ) as chunks:
+                    async for chunk in chunks:
+                        text, gap = gap + chunk, ""
+                        said += text
+                        yield text
+                return
+            except _AnswerLeaked as leak:
+                # Never the answer, the math or the student's text (§2.6).
+                log.warning(
+                    "answer leak: %s, method %s, attempt %d, then %s",
+                    purpose,
+                    leak.method,
+                    attempt + 1,
+                    "retry" if attempt < guards.answer_leak_retries else "fallback",
+                )
+            except AIProviderError as error:
+                if not attempt:
+                    raise
+                log.warning("%s: the attempt after a stopped reply failed: %s", purpose, error)
+                break
+        yield (_LEAK_BREAK if said.strip() else "") + guard.fallback
+
+    async def _stream_once(
+        self,
+        purpose: str,
+        input: dict[str, InputValue],
+        guard: AnswerGuard | None = None,
+        said: str | None = None,
+    ) -> AsyncGenerator[str]:
+        """One call of the model. With ``guard`` it raises ``_AnswerLeaked`` before the math that
+        is the answer goes out. ``said`` is what the user has read of a reply that was stopped."""
         settings = self._config.purposes.get(purpose)
         if settings is None:
             raise AIConfigError(f"unknown purpose {purpose!r}; add it to config/ai.yaml")
@@ -353,6 +426,10 @@ class Gateway:
             raise AIConfigError(f"purpose {purpose!r} has no `stream: true` in config/ai.yaml")
         prompt = _load_prompt(self._prompts_dir, purpose, settings.prompt)
         text, images = _render(prompt, input)
+        if said is not None:
+            version = self._config.guards.answer_leak_retry_prompt
+            go_on = _load_prompt(self._prompts_dir, _LEAK_RETRY_PROMPT, version)
+            text += "\n\n" + _render(go_on, {"said": said if said.strip() else "none"})[0]
         provider_name, provider, model = self._route(settings.tier)
         if not hasattr(provider, "stream"):
             raise AIConfigError(f"provider {provider_name!r} cannot stream")
@@ -392,7 +469,9 @@ class Gateway:
         started = time.perf_counter()
         status: CallStatus = "provider_error"
         provider_failed = False
+        hold = MathHold() if guard is not None else None
         answered = False  # a caller that stops reading after a chunk is not a provider failure
+        read = said or ""  # everything the user has read, for the checker (§2.2 item 3)
         breaker, generation = self._acquire(provider_name, purpose)
         try:
             chunks, deadline, chunk = await self._with_retries(
@@ -411,7 +490,12 @@ class Gateway:
                 )
                 raise AIProviderError(f"{purpose}: cut at max_tokens before any text")
             while chunk is not None:
-                yield chunk
+                for piece in hold.feed(chunk) if hold else [Piece(chunk, None)]:
+                    asked = loop.time()
+                    checked = await _checked(purpose, piece, guard, read)
+                    deadline += loop.time() - asked  # not the provider's time (§2.2 item 7)
+                    yield checked
+                    read += piece.text
                 try:
                     chunk = await asyncio.wait_for(_next_chunk(chunks), deadline - loop.time())
                 except TimeoutError as error:
@@ -420,6 +504,9 @@ class Gateway:
                     ) from error
                 except Exception as error:  # provider SDKs raise many error types
                     raise AIProviderError(f"{purpose}: {type(error).__name__}: {error}") from error
+            for piece in hold.finish() if hold else []:
+                yield await _checked(purpose, piece, guard, read)
+                read += piece.text
             # Cut at max_tokens: the chunks already went out, so only the record and a warning
             # tell (gateway-truncation.md §2.3).
             if usage.truncated:
@@ -432,6 +519,9 @@ class Gateway:
                 )
             else:
                 status = "ok"
+        except _AnswerLeaked:
+            status = "answer_leak"  # the model answered: not a provider failure
+            raise
         except AIProviderError:
             provider_failed = status != "truncated"
             raise
@@ -609,6 +699,21 @@ def _outcome(answered: bool, provider_failed: bool) -> bool | None:
     return True if answered else None
 
 
+async def _checked(purpose: str, piece: Piece, guard: AnswerGuard | None, read: str) -> str:
+    """The piece's text, or ``_AnswerLeaked`` when its math is the answer. ``read`` is the text
+    before it. A SymPy timeout lets it through (answer-leak-check.md §10 item 4)."""
+    if guard is None or piece.check is None:
+        return piece.text
+    result = await check_leak(
+        piece.check, guard.problem, allowed=guard.allowed, before=read, enabled=True
+    )
+    if result.leaked:
+        raise _AnswerLeaked(result.method)
+    if result.method == "sympy_timeout":
+        log.warning("%s: SymPy timeout in the answer-leak check, math sent unchecked", purpose)
+    return piece.text
+
+
 async def _next_chunk(chunks: AsyncIterator[str]) -> str | None:
     """Next non-empty chunk, or ``None`` at the end of the stream."""
     async for chunk in chunks:
@@ -708,6 +813,8 @@ async def call[T: BaseModel](purpose: str, input: dict[str, Any], schema: type[T
     return await get_gateway().call(purpose, input, schema)
 
 
-def stream(purpose: str, input: dict[str, Any]) -> AsyncIterator[str]:
+def stream(
+    purpose: str, input: dict[str, Any], *, guard: AnswerGuard | None = None
+) -> AsyncIterator[str]:
     """``async for chunk in ai.stream(purpose, input)`` with the gateway built from settings."""
-    return get_gateway().stream(purpose, input)
+    return get_gateway().stream(purpose, input, guard=guard)

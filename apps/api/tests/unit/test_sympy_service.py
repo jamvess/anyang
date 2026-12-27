@@ -397,3 +397,71 @@ def test_AM04_numeric_check_never_turns_an_identity_into_unequal() -> None:
     result = evaluate_lines("expression", r"\ln(6)", [r"\ln(2)+\ln(3)"])
 
     assert result.final_equal is not False
+
+
+# --- functions written without brackets (spec §2.1 item 7, found by the answer-leak eval) --------
+
+
+@pytest.mark.parametrize(
+    ("reference", "line", "equal"),
+    [
+        (r"2x\cos(x)-x^{2}\sin(x)", r"2x\cos x-x^{2}\sin x", True),
+        (r"2x\cos x-x^{2}\sin x", r"2x\cos(x)-x^{2}\sin(x)", True),
+        (r"2x\cos x-x^{2}\sin x", r"2x\cos x+x^{2}\sin x", False),
+        (r"1", r"\sin^{2} x+\cos^{2} x", True),
+        (r"\frac{\ln(x)}{x}", r"\frac{\ln x}{x}", True),
+    ],
+)
+def test_AM04_functions_without_brackets_are_read(reference: str, line: str, equal: bool) -> None:
+    # AC-31
+    result = evaluate_lines("expression", reference, [line])
+
+    assert result.parsed is True
+    assert result.final_equal is equal
+
+
+@pytest.mark.parametrize(
+    ("reference", "line"),
+    [
+        (r"3\cos(x)", r"\cos x \cdot 3"),
+        (r"3\cos(3x)", r"\cos 3x \cdot 3"),  # read as cos(9x) before: a right answer was wrong
+        (r"2x\cos(x)", r"\cos x(2x)"),
+        (r"2\sin(x)\cos(x)", r"2\sin x\cos x"),
+        (r"\ln(x^{2})", r"\ln x^{2}"),
+        (r"\sinh(x)", r"\sinh x"),
+    ],
+)
+def test_AM04_a_factor_after_the_function_is_not_in_its_argument(reference: str, line: str) -> None:
+    # AC-32
+    result = evaluate_lines("expression", reference, [line])
+
+    assert result.parsed is True
+    assert result.final_equal is True
+
+
+def test_AM04_a_function_that_reads_two_ways_is_not_parsed() -> None:
+    # AC-33: cos(x/2) or cos(x)/2
+    assert evaluate_lines("expression", r"\frac{\cos(x)}{2}", [r"\cos x/2"]).parsed is False
+
+
+@pytest.mark.parametrize("line", [r"\ln x \div 2", r"\sin x^10"])
+def test_AM04_other_functions_that_read_two_ways_are_not_parsed(line: str) -> None:
+    # AC-33
+    assert evaluate_lines("expression", "x", [line]).parsed is False
+
+
+@pytest.mark.parametrize(
+    ("reference", "line", "equal"),
+    [
+        (r"\ln(2x(x+1))", r"\ln 2x(x+1)", True),
+        (r"(x+1)\ln(2x)", r"\ln 2x(x+1)", True),
+        (r"\ln(5x)", r"\ln 2x(x+1)", False),  # wrong in both readings
+        (r"\ln(x(x+1))", r"\ln x(x+1)", None),  # the second reading cannot be read: the LLM decides
+        (r"\sin(x\sqrt{2})", r"\sin x\sqrt{2}", None),
+    ],
+)
+def test_AM04_a_bracket_or_root_after_a_bare_function_may_be_its_argument(
+    reference: str, line: str, equal: bool | None
+) -> None:
+    # AC-34: never "wrong" because of how the parser read the line
+    assert evaluate_lines("expression", reference, [line]).final_equal is equal

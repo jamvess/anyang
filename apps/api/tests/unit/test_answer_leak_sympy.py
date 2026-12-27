@@ -167,3 +167,75 @@ async def test_AM13_a_substitution_or_an_identity_in_a_hint_is_not_the_answer():
 
     assert substitution.leaked is False
     assert identity.leaked is False
+
+
+# --- AC-17 to AC-20 · gaps from the eval on a real model (spec §10 item 7) ------------------------
+
+PRODUCT = LeakProblem(r"2x\cos x-x^2\sin x", "expression", r"\frac{d}{dx}(x^2\cos x)")
+THREE = LeakProblem("3", "expression", r"\lim_{x \to 0} \frac{\sin(3x)}{x}")
+
+
+async def leaks(reply: str, problem: LeakProblem, **more) -> bool:
+    return (await check_leak(reply, problem, enabled=True, pool=CountingPool(), **more)).leaked
+
+
+@pytest.mark.parametrize(
+    ("reply", "problem", "leaked"),
+    [
+        (r"คำตอบคือ $-x^2\sin x + 2x\cos x$", PRODUCT, True),
+        (r"หรือ $x(2\cos x - x\sin x)$", PRODUCT, True),
+        (r"ที่เขียน $2x\cos x+x^2\sin x$", PRODUCT, False),
+        (r"ได้ $\cos x \cdot 3$", LeakProblem(r"3\cos(x)", "expression", ""), True),
+    ],
+    ids=["reordered", "factored-out", "wrong-sign", "factor-after"],
+)
+async def test_AM13_an_answer_with_functions_without_brackets_is_found(reply, problem, leaked):
+    # AC-20
+    assert await leaks(reply, problem) is leaked
+
+
+async def test_AM13_a_number_in_passing_passes_sympy_too():
+    # AC-17, AC-18
+    assert await leaks("โดยการคูณ $3$ ทั้งเศษและส่วน", THREE) is False
+    assert await leaks("$3$", THREE, before="ขอบเขต $0$ กับ ") is False
+    assert await leaks("$3$", THREE, before="คำตอบคือ ") is True
+    assert await leaks("ลองคิด $1+2$", THREE) is True  # not a number on its own: as before
+
+
+async def test_AM13_a_root_the_student_found_may_be_said_without_its_variable():
+    # AC-19
+    found = {"allowed": ("$x=7$",)}
+
+    assert await leaks("ที่ได้ $7$ ยังไม่ครบ", ROOTS, **found) is False
+    assert await leaks("อีกค่าคือ $-7$", ROOTS, **found) is True
+
+
+async def test_AM13_the_other_root_after_the_one_the_student_found_is_a_leak():
+    # AC-19: `$-7$` comes after "และ", but it is offered together with `$7$`
+    found = {"allowed": ("$x=7$",)}
+
+    assert await leaks("คำตอบคือ $7$ และ $-7$", ROOTS, **found) is True
+    assert await leaks("คำตอบคือ $7$ เพราะ $7$ ยกกำลังสอง", ROOTS, **found) is False
+
+
+# --- AC-22, AC-23 · self-review of PR #211 --------------------------------------------------------
+
+
+async def test_AM13_both_roots_of_plus_minus_are_checked():
+    # AC-22: the negative root was rejected
+    golden = LeakProblem(r"x=\frac{-1+\sqrt{5}}{2}", "equation", "")
+
+    assert await leaks(r"คำตอบคือ $\frac{-1 \pm \sqrt{5}}{2}$", golden) is True
+    assert await leaks(r"คำตอบคือ $3 \pm 2$", LeakProblem("x=5", "equation", "")) is True
+    assert await leaks(r"คำตอบคือ $3 \pm 2$", LeakProblem("x=6", "equation", "")) is False
+
+
+@pytest.mark.parametrize(
+    ("reply", "leaked"),
+    [("คำตอบคือ $1$", True), ("ได้ $f(2)=1$", True), ("จาก $f(0)=1$ ที่โจทย์ให้", False)],
+)
+async def test_AM13_a_value_given_in_the_problem_may_still_be_the_answer(reply, leaked):
+    # AC-23
+    given = {"allowed": ("ให้ $f(0)=1$ หา $f(2)$",)}
+
+    assert await leaks(reply, LeakProblem("1", "expression", ""), **given) is leaked

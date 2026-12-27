@@ -33,6 +33,8 @@ class AICallsWriter(Protocol):
 
 def _status(record: CallRecord) -> str:
     """CallRecord status → the values allowed by the ai_calls check constraint (spec §2.2)."""
+    if record.status == "answer_leak":  # stopped by code, the model did not fail
+        return "degraded"
     if record.status != "ok":
         return "error"
     return "schema_retry" if record.schema_retries else "ok"

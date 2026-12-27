@@ -1,5 +1,7 @@
 # AI Orchestration Design (v1.13)
 
+**v1.14 (27 ธ.ค. 2569 · Jam ช่วง solo):** §2.9 answer-leak check ทำงานกับ stream ของ `tutor_reply`, `open_session`, `explain_check` ขณะมีโจทย์ค้าง (`specs/features/ai/answer-leak-stream.md` · AM-13)
+
 **v1.13 (27 ธ.ค. 2569 · Jam ช่วง solo):** intent router ชั้นแรก: วลี distress ใน `config/messages.yaml` (code ไม่เรียก AI) แล้ว `route_intent` v1 (small) คืน `distress` / `emotion` / `off_topic` / `other` · distress ตอบด้วยข้อความคงที่พร้อม 1323 โจทย์ค้างยังค้าง buddy เงียบทั้ง session (§2.2.4, §2.9, §2.2.7) · `emotion` / `off_topic` บันทึก intent แต่ยังไปทางเดิม (ข้อยกเว้นของ buddy §2.1.7 รอ `buddy_scene` v2) · intent อื่นในตาราง §2.2.4 ยังเป็น `other` (`specs/features/tutor/intent-router.md` · SA-09)
 
 **v1.12 (26 ธ.ค. 2569 · Jam ช่วง solo):** ฉากของ buddy ในห้องติวใช้ call แยก `buddy_scene` (JSON ไม่ stream) หลังคำอธิบายของ `explain_check` ไม่ใช่ `tutor_reply` เขียนทั้งฉากด้วย speaker marker (§2.1.6) · `buddy_events` บันทึกด้วย JWT ของผู้ใช้ (§2.1.8 · migration `0019`) (`specs/features/tutor/buddy-room.md` · TM-05)
@@ -756,7 +758,7 @@ Auto-read: client ขอ TTS ทีละประโยคที่ stream จ�
 - Schema validation (Pydantic) ทุก structured call ไม่ผ่านให้ retry 1 ครั้งพร้อม error message ถ้ายังไม่ผ่านให้ degrade
   - ยกเว้นคำตอบที่ provider ตัดเพราะ `max_tokens` (`truncated`): ไม่ retry เพราะงบเท่าเดิมไม่มีทางผ่าน · ล้มด้วย `AITruncatedError` และ log แยก (`specs/features/ai/gateway-truncation.md` · 17 พ.ย.)
 - **ซ่อม backslash ของ LaTeX เฉพาะ field ที่เป็นสูตร:** model มักลืม escape `\` ใน JSON ทำให้ `\frac` `\beta` `\theta` `\right` `\neq` ถูก parse เป็นตัวอักษรควบคุม (form feed + `rac`) และยังผ่าน schema แบบเงียบๆ (เจอใน PoC P1) · ซ่อมด้วย type ของ field ใน output model (`app/ai/latex.py`) ไม่ซ่อมทุก string เพราะข้อความธรรมดามี newline และ tab จริง (review ของ PR #15: newline ก่อน `mid-term` ถูกแก้ผิด): `LatexStr` = ทั้ง string เป็น LaTeX (`AnswerLine.latex`, `latex_blocks`) · `MathTextStr` = ข้อความปนสูตร ซ่อมเฉพาะใน `$...$` และ `$$...$$` (`text` ของ A2, A2b, A4) · กฎการซ่อม: form feed/backspace ทุกครั้ง · tab/CR ที่มีตัวอักษรตามหลัง · newline เฉพาะเมื่อตามด้วยชื่อคำสั่งเต็มคำ (`neq` `nabla` `notin` ...) · ไม่ซ่อม `\ne` `\ni` `\nu` `\not` เพราะชนกับบรรทัดที่ขึ้นต้นด้วย `e^{x}` `i)` `u =` หรือคำว่า not (ข้อความ PyMuPDF ของชีท MTH10101 ชน 296 จุด) · newline และ tab ทั่วไปไม่แตะ · คำสั่งที่ไม่ใช่ escape ของ JSON (เช่น `\lim`) ทำให้ parse ไม่ผ่าน จึงเข้า retry ตามข้อบน
-- **Answer-leak check:** ถ้า tutor reply มี `reference_answer` ของโจทย์ที่ยังค้างอยู่ (ตรวจด้วย string match และ SymPy) ให้ generate ใหม่ เป็นการบังคับกฎ "ไม่เฉลยก่อนตอบ" แบบ deterministic
+- **Answer-leak check:** ถ้า tutor reply มี `reference_answer` ของโจทย์ที่ยังค้างอยู่ (ตรวจด้วย string match และ SymPy) ให้ generate ใหม่ เป็นการบังคับกฎ "ไม่เฉลยก่อนตอบ" แบบ deterministic · กับ stream: gateway กักสูตร `$…$` ไว้จนปิดและตรวจผ่านจึงส่ง · เจอเฉลย → หยุด stream แล้วให้เขียนต่อโดยไม่เฉลย (`guards.answer_leak_retries` ครั้ง · prompt `answer_leak_retry`) · ยังเจอ → ข้อความสำรองจาก `config/messages.yaml` · SymPy timeout → ปล่อยผ่านและ log · ตรวจเฉพาะสูตรใน `$…$` ไม่เห็นเฉลยที่เป็นคำพูด (`answer-leak-check.md`, `answer-leak-stream.md`)
 - กฎของ buddy บังคับด้วย code (2.1)
 
 **Data**

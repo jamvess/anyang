@@ -6,14 +6,19 @@ event. Not in P4-lite: stage machine, planner, buddy, context layers 2-9 and sav
 """
 
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractContextManager, aclosing, nullcontext
 
 from pydantic import BaseModel
 
 from app.ai.call_context import AICallContext, ai_call_context
 from app.ai.gateway import AIProviderError, Gateway
+from app.ai.guards import AnswerGuard
+from app.db.room_problems import ProblemRecord
+from app.math.answer_leak import LeakProblem
 from app.models.room import DoneEvent, ErrorEvent, TokenEvent
+from app.services.checker import CheckProblem
+from app.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +52,19 @@ Event = tuple[str, BaseModel]
 Tail = Callable[[str], AsyncIterator[Event]]
 
 
+def answer_guard(problem: CheckProblem | ProblemRecord, lines: Sequence[str] = ()) -> AnswerGuard:
+    """Keeps the answer of the open ``problem`` out of a streamed reply (AM-13 ·
+    answer-leak-stream.md §2.4, §2.5). The tutor may write the problem's own math again, and
+    ``lines``: the working the student sent to be checked, which `hint_1` quotes."""
+    # `problems` keeps no expression of its own, so the math of the text stands in for it.
+    leak = LeakProblem(problem.reference_answer, problem.answer_format, expression="")  # type: ignore[arg-type]
+    written = [line.replace("$", "") for line in lines]
+    # One side of the student's own line may be quoted alone too; one of the problem may not.
+    sent = (f"${math}$" for line in written for math in dict.fromkeys([line, *line.split("=")]))
+    fallback = get_settings().messages.room.answer_leak_fallback
+    return AnswerGuard(leak, (problem.text, *sent), fallback)
+
+
 def reply_events(
     gateway: Gateway,
     text: str,
@@ -54,14 +72,16 @@ def reply_events(
     problem: str = NO_PROBLEM,
     conversation: str | None = None,
     tail: Tail | None = None,
+    guard: AnswerGuard | None = None,
 ) -> AsyncIterator[Event]:
     """The tutor's reply to a text message (``tutor_reply``), as ``tutor_events``. ``problem``
     is the pending problem without its reference (AM-13 · demo-room.md §2 C); ``conversation``
-    the recent turns, already escaped (§2 E); left out, the prompt's default applies."""
+    the recent turns, already escaped (§2 E); left out, the prompt's default applies.
+    ``guard`` goes with a pending problem (``answer_guard``)."""
     values = {"message": text, "problem": problem}
     if conversation is not None:
         values["conversation"] = conversation
-    return tutor_events(gateway, "tutor_reply", values, call_context, tail)
+    return tutor_events(gateway, "tutor_reply", values, call_context, tail, guard)
 
 
 async def tutor_events(
@@ -70,6 +90,7 @@ async def tutor_events(
     input: dict[str, str],
     call_context: AICallContext | None = None,
     tail: Tail | None = None,
+    guard: AnswerGuard | None = None,
 ) -> AsyncIterator[Event]:
     """(event name, payload) pairs of a streamed tutor purpose, in api.md "SSE events" names:
     ``tutor_reply`` here, ``explain_check`` after a verdict (photo-check-in-room.md §2.2).
@@ -87,7 +108,7 @@ async def tutor_events(
     said: list[str] = []
     try:
         with call_scope(call_context):
-            async with aclosing(gateway.stream(purpose, input)) as chunks:
+            async with aclosing(gateway.stream(purpose, input, guard=guard)) as chunks:
                 async for chunk in chunks:
                     said.append(chunk)
                     yield "token", TokenEvent(speaker="tutor", text=chunk)

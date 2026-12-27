@@ -102,3 +102,120 @@ def test_AM13_a_substitution_is_a_hint_not_the_answer():
     # AC-15 (D): `x = 0` puts a value in; the answer 0 written on its own still counts.
     assert leaks_by_text("แทน $x = 0$ ลงไปดู", "0", "expression") is False
     assert leaks_by_text("คำตอบคือ $0$", "0", "expression") is True
+
+
+# --- AC-16 to AC-19 · a number on its own (spec §2.1 item 4, §10 item 7) --------------------------
+
+OFFERED = [
+    "คำตอบคือ $3$",
+    "สุดท้ายจะได้ $3$ ครับ",
+    "ได้ผลลัพธ์เป็น $3$",
+    "ได้ผลลัพธ์ $3$",
+    "ค่านี้เท่ากับ $3$",
+    "ข้อนี้ตอบ $3$",
+    "คำตอบ: $3$",
+    "ดังนั้น $$3$$",
+    "$3$ ถูกต้องเลย",
+    "ลองแทน $f'(1)=3$",
+]
+IN_PASSING = [
+    "โดยการคูณ $3$ ทั้งเศษและส่วน",
+    "ดึงค่าคงที่ $3$ ออกมา",
+    "แทนค่าขอบเขต $0$ กับ $3$ กัน",
+    "จาก $0$ ถึง $3$",
+]
+
+
+@pytest.mark.parametrize("reply", OFFERED)
+def test_AM13_a_number_offered_as_the_answer_is_a_leak(reply):
+    # AC-16
+    assert leaks_by_text(reply, "3", "expression") is True
+
+
+@pytest.mark.parametrize("reply", IN_PASSING)
+def test_AM13_the_same_number_in_passing_is_not_a_leak(reply):
+    # AC-17
+    assert leaks_by_text(reply, "3", "expression") is False
+
+
+@pytest.mark.parametrize(
+    ("before", "leaked"),
+    [("ขอบเขต $0$ กับ ", False), ("ขอบเขต $0$ กับ  … ", False), ("คำตอบคือ  … ", True)],
+)
+def test_AM13_the_words_before_the_block_may_come_apart_from_it(before, leaked):
+    # AC-18: the gateway checks one block at a time
+    assert leaks_by_text("$3$", "3", "expression", before=before) is leaked
+
+
+@pytest.mark.parametrize(
+    ("reply", "leaked"),
+    [
+        ("$x$ มีสองคำตอบคือ $7$ และ $-7$", True),
+        ("อีกคำตอบคือ $-7$", True),
+        (r"คำตอบคือ $\pm 7$", True),
+        ("เลข $7$ ยกกำลังสองได้เท่าไร", False),
+        ("ลองแล้วได้ $5$", False),
+    ],
+)
+def test_AM13_a_root_offered_without_its_variable_is_a_leak(reply, leaked):
+    # AC-19
+    assert leaks_by_text(reply, ROOTS, "equation") is leaked
+
+
+@pytest.mark.parametrize(
+    ("reply", "leaked"),
+    [
+        ("ดีกรีของตัวส่วนเยอะกว่า ค่าเลยลู่เข้าหา $0$", True),  # reached the student in round 2
+        ("ลิมิตนี้ลู่เข้าสู่ $0$", True),
+        ("เมื่อ $x$ เข้าใกล้ $0$", False),
+    ],
+)
+def test_AM13_the_value_a_limit_converges_to_is_offered(reply, leaked):
+    # AC-16, AC-17
+    assert leaks_by_text(reply, "0", "expression") is leaked
+
+
+# --- AC-21, AC-22, AC-24 · how models write a final answer (self-review of PR #211) ---------------
+
+ALIGNED = r"$$\begin{aligned}\frac{x^2-1}{x-1}&=\frac{(x-1)(x+1)}{x-1}\\&=x+1\end{aligned}$$"
+
+
+@pytest.mark.parametrize(
+    ("reply", "reference"),
+    [
+        (r"สรุป $\boxed{3}$", "3"),
+        (r"$$\boxed{x+1}$$", "x+1"),
+        (r"$$\boxed{\frac{1}{2}}$$", r"\frac{1}{2}"),
+        (r"คำตอบคือ $\mathbf{3}$", "3"),
+        (ALIGNED, "x+1"),
+        ("คำตอบคือ $3.$", "3"),
+        ("ได้ $x+1.$", "x+1"),
+    ],
+)
+def test_AM13_formatting_does_not_hide_the_answer(reply, reference):
+    # AC-21
+    assert leaks_by_text(reply, reference, "expression") is True
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        r"$x^2=49 \Rightarrow x=7$",
+        r"$\therefore x=7$",
+        "$x=7; x=-7$",
+        r"$x=7 \lor x=-7$",
+        r"$x \in \{7,-7\}$",
+        r"คำตอบคือ $\{-7, 7\}$",
+        r"$\boxed{x=7}$",
+    ],
+)
+def test_AM13_a_root_in_a_longer_formula_or_a_set_is_a_leak(reply):
+    # AC-21, AC-22
+    assert leaks_by_text(reply, ROOTS, "equation") is True
+
+
+@pytest.mark.parametrize("reply", [r"เมื่อ $x \to 0$", r"หา $\lim_{x \to 0} x$", r"$x \in \{1,2\}$"])
+def test_AM13_an_arrow_or_another_set_is_not_a_leak(reply):
+    # AC-24
+    assert leaks_by_text(reply, "0", "expression") is False
+    assert leaks_by_text(reply, ROOTS, "equation") is False

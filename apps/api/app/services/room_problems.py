@@ -66,7 +66,7 @@ from app.models.tutor_ai import GenerateProblemResult
 from app.services import room_stages
 from app.services.room_db import save_problem_card, save_tutor
 from app.services.room_opening import greeting_events, topic_lines
-from app.services.tutor_turn import Event, call_scope
+from app.services.tutor_turn import Event, answer_guard, call_scope
 from app.settings import LearningConfig, get_settings
 
 log = logging.getLogger(__name__)
@@ -477,10 +477,11 @@ async def opening_events(
     }
     if chosen.decision.mode_changed:  # the template also tells a new mode (§2.2 item 5)
         fallback_greeting = f"{fallback_greeting} {MODE_TEXTS[mode]}"
+    guard = answer_guard(problem) if problem else None
     said: list[str] = []
     # Closed with the stream: a client that leaves also closes the model's stream.
     async with aclosing(
-        greeting_events(gateway, facts, fallback_greeting, said, call_context)
+        greeting_events(gateway, facts, fallback_greeting, said, call_context, guard)
     ) as greeting:
         async for event in greeting:
             yield event

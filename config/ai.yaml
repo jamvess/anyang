@@ -3,7 +3,7 @@
 # "vertex:" runs on Vertex AI when GOOGLE_CLOUD_PROJECT is set (specs/features/ai/gemini-vertex.md;
 # AI-07: no free tier for real users). AI_MODEL_OVERRIDE=gemini:<model> still uses the Gemini API key.
 
-version: "1.31"                        # a string: unquoted, YAML reads 1.10 as the float 1.1
+version: "1.32"                        # a string: unquoted, YAML reads 1.10 as the float 1.1
 
 tiers:
   small:  {primary: "vertex:gemini-3.5-flash",   fallback: "anthropic:TODO-claude-haiku"}  # P3a on Vertex (31 Oct): A4 43/43, A7 34/43 and 30/43 · flash-lite broke JSON with LaTeX (unescaped \\sqrt) on 1 of 2 exams (P3.md §7)
@@ -96,6 +96,8 @@ guards:
   max_topic_name_chars: 100            # [C] topic name from scope chat (rename, add_topic · scope-edit-chat.md §2.2) · grapheme clusters · same as max_exam_prep_title_chars, no data yet · revisit after the first real users
   max_scope_reason_chars: 200          # [C] reason of a scope chat action (scope_changes.reason, "คุณบอกว่า…") · grapheme clusters · one short sentence, no data yet
   answer_leak_check: true
+  answer_leak_retries: 1               # [C] v1.32 · new attempts after a streamed reply was stopped at the answer (specs/features/ai/answer-leak-stream.md §2.3 · AM-13), then room.answer_leak_fallback of config/messages.yaml · each one is a second wait for the user · after Alpha: from ai_calls.status = degraded (how often the new attempt leaks too)
+  answer_leak_retry_prompt: v1         # prompts/answer_leak_retry, added after the prompt of the purpose
 
 targets:                               # checked in PoC P4-lite and monitored in production
   ttft_p95_seconds: 2                  # Nielsen 1 s flow limit + LLM latency; streaming shows progress

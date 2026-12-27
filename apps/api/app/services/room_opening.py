@@ -13,11 +13,12 @@ from pydantic import BaseModel
 
 from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
+from app.ai.guards import AnswerGuard
 from app.domain.room import LEVEL_NAMES, importance_text
 from app.models.room import EVENT_MODELS, ProgressCardEvent, TokenEvent
 from app.services.photo_check import problem_event, problem_line
 from app.services.room_state import TUTOR, PendingProblem, RoomState
-from app.services.tutor_turn import call_scope
+from app.services.tutor_turn import answer_guard, call_scope
 
 log = logging.getLogger(__name__)
 
@@ -46,12 +47,14 @@ async def greeting_events(
     fallback: str,
     said: list[str],
     call_context: AICallContext | None = None,
+    guard: AnswerGuard | None = None,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
     """Tutor tokens of `open_session`; ``said`` collects what was sent. A failure before the
-    first token sends ``fallback``; after one, the greeting just stops (spec §2 F item 5)."""
+    first token sends ``fallback``; after one, the greeting just stops (spec §2 F item 5).
+    ``guard`` keeps the answer of the first problem out of it (``answer_guard`` · AM-13)."""
     try:
         with call_scope(call_context):
-            async with aclosing(gateway.stream("open_session", facts)) as chunks:
+            async with aclosing(gateway.stream("open_session", facts, guard=guard)) as chunks:
                 async for chunk in chunks:
                     said.append(chunk)
                     yield "token", TokenEvent(speaker="tutor", text=chunk)
@@ -80,8 +83,9 @@ async def opening_events(
             yield event, card
         elif event == "token":
             facts = opening_facts(card, pending)
+            guard = answer_guard(pending.problem) if pending else None
             async with aclosing(
-                greeting_events(gateway, facts, data["text"], said, call_context)
+                greeting_events(gateway, facts, data["text"], said, call_context, guard)
             ) as greeting:
                 async for pair in greeting:
                     yield pair

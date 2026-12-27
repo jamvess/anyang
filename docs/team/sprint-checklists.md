@@ -451,8 +451,10 @@
   - 22 ธ.ค. ต่อเข้าห้องติวแล้ว (PR #204 · spec `tutor/stage-room.md`): หัวข้อใหม่เริ่มด้วย Probe · ผิด → อธิบาย (`reveal` เดิม) แล้ว Verify ด้วยโจทย์ skill เดิม · ถูก → Practice skill ถัดไป · ผ่านเมื่อ skill ที่ออกสอบครบ (`skill_coverage` ถูกเขียนแล้ว · TM-16) · Park เมื่อผิดครบหรือโจทย์ต่อวันเกิน (ตัดออกจาก session นี้) · เหลือ: อธิบายมุมใหม่ (AM-09) และ `introduce` ใน `explain_check` v4 + golden set · `user_new` จากข้อความ
 - [ ] prompt ของ persona (`persona_extract`, `persona_preview`) และ scope edit ผ่านแชท (UM-05, SM-06)
   - persona เสร็จ: `POST /personas/extract` ที่มี token เรียก `persona_extract` → code รวมค่ากับ preset ที่เลือก (`base_preset_id`) → `persona_preview` · AI ล้ม → `503 persona_unavailable` · golden set 24 ข้อบน Vertex ผ่านทุกเกณฑ์ · `config/ai.yaml` 1.27 `thinking: minimal` · api.md v1.24 · spec `ai/persona-extract.md` · PR #178 · **May:** หน้า S05 ส่ง `base_preset_id` ของ preset ที่เลือกไว้ · เหลือ: scope edit ผ่านแชท (SM-06)
-- [ ] answer-leak check แบบ deterministic ใน gateway (AM-13)
+- [x] answer-leak check แบบ deterministic ใน gateway (AM-13)
   - ตัวตรวจเสร็จ: `app/domain/answer_leak.py` (string) + `app/math/answer_leak.py` (SymPy ใน worker pool · `check_leak`) · spec `ai/answer-leak-check.md` · PR #176 · เหลือ: ต่อเข้า gateway หลัง 23 พ.ย. (stream: กัก math block จนตรวจผ่าน · generate ใหม่ + ข้อความสำรอง · spec §10 ข้อ 5)
+  - 27 ธ.ค. (PR #211 · spec `ai/answer-leak-stream.md`): gateway กักสูตรของ `tutor_reply`, `open_session`, `explain_check` จนตรวจผ่านขณะมีโจทย์ค้าง · เจอเฉลย → เขียนต่อใหม่ 1 ครั้งแล้วใช้ข้อความสำรอง · `sympy_service` อ่าน `\cos x` ที่ไม่มีวงเล็บได้ · eval 3 รอบบน Vertex: รอบ 3 หยุดผิด 2.7% เฉลยหลุด 0 (ไม่รวมกรณีผู้เรียนพิมพ์คำตอบมาถามว่าใช่ไหม · spec §10 ข้อ 6)
+- [ ] ตัวตรวจคำตอบ: รากสมการที่เขียนคนละบรรทัด (`x=1` / `x=-1`) ถูกตัดสินว่าผิดทั้งที่ถูก (AM-04 · เจอตอนทำ PR #211)
 - [ ] ข้อเสนอ hint ladder (AM-07) ตามที่ทีมตัดสิน
 
 ### S6 · 14–25 ธ.ค.
