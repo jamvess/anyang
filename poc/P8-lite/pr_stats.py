@@ -121,9 +121,10 @@ def branch_numbers(sha: str) -> tuple[Counter, Counter, bool]:
 def summary(prs: list[Pr], split: dict[str, Counter]) -> dict:
     agent = sum(p.agent_lines for p in prs)
     total = agent + sum(p.human_lines for p in prs)
-    estimates = [p.agent_pct_estimate for p in prs if p.agent_pct_estimate is not None]
-    with_cycles = [p.cycles for p in prs if p.cycles]
+    # estimates and cycles of document-only PRs are about text, so only PRs with app lines count
     code_prs = [p for p in prs if p.agent_lines + p.human_lines > 0]
+    estimates = [p.agent_pct_estimate for p in code_prs if p.agent_pct_estimate is not None]
+    with_cycles = [p.cycles for p in code_prs if p.cycles]
     return {
         "prs": len(prs),
         "prs_touching_apps": len(code_prs),

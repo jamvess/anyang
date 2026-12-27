@@ -15,12 +15,12 @@
    "human": {}
   },
   "prs_all_lines_by_agent": 65,
-  "estimate_count": 80,
-  "estimate_mean": 98.6,
+  "estimate_count": 64,
+  "estimate_mean": 98.8,
   "estimate_median": 100.0,
-  "prs_with_cycles": 62,
-  "cycles_total": 162,
-  "cycles_median": 2.0,
+  "prs_with_cycles": 61,
+  "cycles_total": 161,
+  "cycles_median": 2,
   "prs_with_self_review_code_fix": 58,
   "by_author": {
    "jamvess": 41,

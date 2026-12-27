@@ -99,3 +99,10 @@ def test_p8lite_summary_counts() -> None:
     assert (s["prs_with_cycles"], s["cycles_total"]) == (1, 3)
     assert s["prs_with_self_review_code_fix"] == 1
     assert s["lines_by_part"] == {"agent": {"code": 500, "tests": 400}, "human": {"code": 100}}
+
+
+def test_p8lite_summary_ignores_estimates_and_cycles_of_docs_only_prs() -> None:
+    prs = [_pr(113, 600, 0, 100, 3, True), _pr(118, 0, 0, 50, 7, False)]
+    s = summary(prs, {"agent": Counter(code=600), "human": Counter()})
+    assert (s["estimate_count"], s["estimate_mean"]) == (1, 100)
+    assert (s["prs_with_cycles"], s["cycles_total"]) == (1, 3)

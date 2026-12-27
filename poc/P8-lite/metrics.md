@@ -61,7 +61,7 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 
 | ขั้น | ใคร | เริ่ม | จบ | นาที |
 |---|---|---|---|---|
-| review spec (ทำแล้ว 31 ต.ค. · Jam) | Jam | | | |
+| review spec (ทำแล้ว 31 ต.ค. · Jam) | Jam | | | ไม่ได้บันทึก |
 | `/spec-to-tests` (รอ Claude) | Claude | 13:47 | 13:50 | 3 |
 | review test ด้วยกัน | Jam (8 พ.ย. · Junior, May ดูย้อนหลัง) | 13:52 | 13:56 | 4 |
 | `/implement-feature` (รอ Claude + ตอบคำถาม) | Claude | 13:56 | 13:59 | 3 |
@@ -70,7 +70,7 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | review test ย้อนหลัง (11 พ.ย.) · อ่านตารางสรุปของ Claude ไม่ได้อ่านโค้ด test เอง · ตอบ 3 คำถาม = 4 เรื่อง: 2 ช่องโหว่ + 1 comment จดใน §3 · test ของ AC-9 ไม่เช็คดาวของ B ไม่เป็นปัญหา (AC-5 เช็คแล้ว) จึงไม่จด | May | 11:35 | 11:36 | 1 |
 | Claude ทำตาราง AC → test ภาษาไทยให้ Junior (1 ธ.ค.) | Claude | 10:01 | 10:03 | 2 |
 | review test ย้อนหลัง (1 ธ.ค.) · อ่านโค้ด test เองเฉพาะ 4 test (บรรทัด 99, 137, 246, 287 · AC-5/6, AC-9, AC-boundary, AC-weight-zero-one) ที่เหลืออ่านจากตาราง · ตอบ 3 คำถาม: จด 2 ช่องโหว่ใน §3 #4 · `relevance_weight` ไม่มี check จดใน §5 #6 · AC-9 ไม่เช็คดาวของ B ไม่เป็นปัญหา (เห็นด้วยกับ May) | Junior | 10:05 | 10:14 | 9 |
-| รวม | | | | คน ≤ 21 (Jam ≤ 11 · May 1 · Junior 9) · Claude ~11 ไม่รวมเวลารัน review ซึ่งอยู่ในแถวอ่านผล `/code-review` |
+| รวม | | | | คน ≤ 21 ไม่รวม review spec ซึ่งไม่ได้บันทึกเวลา (Jam ≤ 11 · May 1 · Junior 9) · Claude ~11 ไม่รวมเวลารัน review ซึ่งอยู่ในแถวอ่านผล `/code-review` |
 
 ## 5. สิ่งที่ spec ไม่ชัด
 
@@ -94,7 +94,7 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | จำนวนรอบ red → green | 3 (ไม่มีรอบที่ต้องแก้ซ้ำ) · + test 2 ตัวที่เพิ่มหลัง review ถูกเขียนหลังโค้ด (ไม่ใช่ TDD) |
 | บั๊กที่จับได้ก่อน merge (แยกตามวิธีที่จับได้) | 3: Claude อ่านทวนตอน refactor 1 · `/code-review` 2 · unit test และ CI 0 (ทุกข้อเป็นกรณีที่ AC ไม่ได้เขียนไว้) |
 | test ที่ผิด | 0 ผิด · 1 เปราะ (ดาวที่คาดไว้ผูกกับค่า config · `/code-review` 8 พ.ย.) · จาก May review ย้อนหลัง 11 พ.ย.: 2 ช่องโหว่ (§10 ข้อ 9, 10 ไม่มี test) + 1 comment ทำให้เข้าใจผิด (AC-13) · จาก Junior review ย้อนหลัง 1 ธ.ค.: อีก 2 ช่องโหว่ (ลำดับกฎ 1–2 ก่อนกฎ 5 · กฎ 5 ก่อนกฎ 6) |
-| เวลาที่คนใช้รวม (นาที) | ≤ 21 · Jam: review test 4 + อ่านผล review ≤ 7 (ขอบบนจากเวลา commit) · May: review ย้อนหลัง 1 (อ่านสรุปของ Claude ไม่ใช่โค้ด test) · Junior: review ย้อนหลัง 9 (อ่านโค้ด test เอง 4 test ที่เหลืออ่านจากตาราง) |
+| เวลาที่คนใช้รวม (นาที) | ≤ 21 ไม่รวม review spec (ไม่ได้บันทึก) · Jam: review test 4 + อ่านผล review ≤ 7 (ขอบบนจากเวลา commit) · May: review ย้อนหลัง 1 (อ่านสรุปของ Claude ไม่ใช่โค้ด test) · Junior: review ย้อนหลัง 9 (อ่านโค้ด test เอง 4 test ที่เหลืออ่านจากตาราง) |
 | จุดที่ spec ไม่ชัด | 6 (§5) · ไม่มีข้อไหนเปลี่ยน behavior ใน §2 |
 
 ## 7. หลัง P8-lite: ทุก PR ตั้งแต่ #113 (นับ 27 ธ.ค.)
@@ -109,15 +109,15 @@ uv run pytest ../../poc/P8-lite -q            # test ของตัวนับ
 
 | Metric | ค่า | นับอย่างไร |
 |---|---|---|
-| PR ที่ merge | 90 (Jam 41 · May 25 · Junior 24) · แก้ไฟล์ใน `apps/` 65 · อีก 25 แก้แค่เอกสาร, spec, config, prompt หรือ eval | commit `Merge pull request #N` บน first-parent ของ `main` ที่ N ≥ 113 |
+| PR ที่ merge | 90 (Jam 41 · May 25 · Junior 24) · แก้ไฟล์ใน `apps/` 65 · อีก 25 ไม่แตะ `apps/`: ส่วนใหญ่เป็นเอกสารและ spec มีสคริปต์ PoC และ infra ด้วย | commit `Merge pull request #N` บน first-parent ของ `main` ที่ N ≥ 113 |
 | บรรทัดใน `apps/` จาก commit ที่มีบรรทัด `Co-Authored-By: Claude` | 58,996 / 58,996 = 100% (โค้ด 21,944 · test 37,052) · ครบทั้ง 65 PR | วิธีเดียวกับ `agent_lines.sh` · ไม่นับ merge commit, lockfile และ `apps/web/lib/api-schema.ts` (generate) |
-| % ที่ agent เขียนตามที่สมาชิกประมาณใน PR | เฉลี่ย 98.6 · median 100 · 80 PR ที่ระบุ (ค่าที่ใช้มีแค่ 90, 95, 100) | ตัวเลขแรกหลัง "Implemented with Claude Code" ใน PR template |
-| รอบ red → green | 162 รอบใน 62 PR · median 2 ต่อ PR | ตัวเลขแรกหลัง "red → green cycles:" |
+| % ที่ agent เขียนตามที่สมาชิกประมาณใน PR | เฉลี่ย 98.8 · median 100 · 64 จาก 65 PR ที่แก้ `apps/` ระบุตัวเลข | ตัวเลขแรกหลัง "Implemented with Claude Code" ใน PR template |
+| รอบ red → green | 161 รอบใน 61 PR ที่แก้ `apps/` · median 2 ต่อ PR | ตัวเลขแรกหลัง "red → green cycles:" |
 | PR ที่แก้โค้ดหรือ test ตามผล self-review | 58 / 65 = 89% (นับเฉพาะ PR ที่แก้ `apps/`) | subject ของ commit มีคำว่า `self-review` และ commit นั้นแก้ไฟล์ที่นับใน `apps/` · ไม่นับ commit ของ worklog |
 
 ข้อควรระวังในการใช้ตัวเลข:
 
-- บรรทัด `Co-Authored-By` บอกว่า commit ทำผ่าน Claude Code ไม่ได้บอกว่าใครพิมพ์ · ถ้าสมาชิกแก้ไฟล์เองแล้วให้ Claude commit รวมไป บรรทัดนั้นนับเป็น agent (กติกาด้านบนให้แยก commit แต่ไม่ได้ตรวจย้อนหลัง) · 100% จึงเป็นขอบบน · ค่าที่สมาชิกประมาณเอง (98.6) ใกล้กัน
+- บรรทัด `Co-Authored-By` บอกว่า commit ทำผ่าน Claude Code ไม่ได้บอกว่าใครพิมพ์ · ถ้าสมาชิกแก้ไฟล์เองแล้วให้ Claude commit รวมไป บรรทัดนั้นนับเป็น agent (กติกาด้านบนให้แยก commit แต่ไม่ได้ตรวจย้อนหลัง) · 100% จึงเป็นขอบบน · ค่าที่สมาชิกประมาณเอง (98.8) ใกล้กัน
 - รอบ red → green แต่ละคนนับต่างกัน (บางคนนับรอบที่เกิดจาก self-review ด้วย) · เป็นเลขที่แต่ละคนรายงานเอง ไม่ใช้เทียบระหว่าง PR
 - 58 / 65 นับ PR ไม่ใช่นับบั๊ก · สิ่งที่แก้มีทั้งบั๊ก, test และ comment ไม่ได้แยกประเภท · อีก 7 PR อาจไม่มี finding หรือไม่ได้รัน `/code-review` · ไม่ได้ตรวจแยก
 - ร่างเล่ม 4.1 ใช้ 94% (นับ 30 พ.ย. จาก 131 PR ที่ระบุตัวเลข รวม PR ก่อน #113) · คนละช่วงกับตัวเลขชุดนี้
