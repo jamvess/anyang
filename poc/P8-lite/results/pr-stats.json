@@ -1,0 +1,933 @@
+{
+ "first_pr": 113,
+ "main": "97ddfb6",
+ "summary": {
+  "prs": 90,
+  "prs_touching_apps": 65,
+  "lines_agent": 58996,
+  "lines_total": 58996,
+  "lines_agent_share": 1.0,
+  "lines_by_part": {
+   "agent": {
+    "code": 21944,
+    "tests": 37052
+   },
+   "human": {}
+  },
+  "prs_all_lines_by_agent": 65,
+  "estimate_count": 80,
+  "estimate_mean": 98.6,
+  "estimate_median": 100.0,
+  "prs_with_cycles": 62,
+  "cycles_total": 162,
+  "cycles_median": 2.0,
+  "prs_with_self_review_fix": 77,
+  "by_author": {
+   "jamvess": 41,
+   "jantarat32443": 25,
+   "jnmonsicha2000": 24
+  }
+ },
+ "prs": [
+  {
+   "number": 113,
+   "author": "jamvess",
+   "merged_at": "2026-11-08T09:34:27Z",
+   "agent_lines": 662,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 3,
+   "self_review_fix": true
+  },
+  {
+   "number": 114,
+   "author": "jamvess",
+   "merged_at": "2026-11-09T02:05:53Z",
+   "agent_lines": 1232,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 115,
+   "author": "jamvess",
+   "merged_at": "2026-11-09T08:40:44Z",
+   "agent_lines": 2570,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 9,
+   "self_review_fix": true
+  },
+  {
+   "number": 116,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-11T06:42:48Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": false
+  },
+  {
+   "number": 117,
+   "author": "jamvess",
+   "merged_at": "2026-11-09T10:46:58Z",
+   "agent_lines": 1170,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 5,
+   "self_review_fix": true
+  },
+  {
+   "number": 118,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-11T04:44:29Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 119,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-11T08:03:39Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 90,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 120,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-08T05:04:39Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 90,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 121,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-11T08:50:32Z",
+   "agent_lines": 1450,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 3,
+   "self_review_fix": true
+  },
+  {
+   "number": 122,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-12T03:18:56Z",
+   "agent_lines": 3,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 123,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-12T07:00:37Z",
+   "agent_lines": 2274,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 124,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-12T03:36:34Z",
+   "agent_lines": 467,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 125,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-01T06:35:49Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 127,
+   "author": "jamvess",
+   "merged_at": "2026-11-12T10:27:10Z",
+   "agent_lines": 905,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 128,
+   "author": "jamvess",
+   "merged_at": "2026-11-12T10:38:59Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 129,
+   "author": "jamvess",
+   "merged_at": "2026-11-13T06:15:37Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 130,
+   "author": "jamvess",
+   "merged_at": "2026-11-13T08:56:06Z",
+   "agent_lines": 3405,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 131,
+   "author": "jamvess",
+   "merged_at": "2026-11-13T11:37:55Z",
+   "agent_lines": 1584,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 132,
+   "author": "jamvess",
+   "merged_at": "2026-11-14T04:16:28Z",
+   "agent_lines": 1284,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 4,
+   "self_review_fix": true
+  },
+  {
+   "number": 133,
+   "author": "jamvess",
+   "merged_at": "2026-11-14T07:44:31Z",
+   "agent_lines": 406,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 134,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-15T17:53:22Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 135,
+   "author": "jamvess",
+   "merged_at": "2026-11-14T13:05:59Z",
+   "agent_lines": 513,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 136,
+   "author": "jamvess",
+   "merged_at": "2026-11-14T14:06:45Z",
+   "agent_lines": 731,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 137,
+   "author": "jamvess",
+   "merged_at": "2026-11-14T14:52:07Z",
+   "agent_lines": 1327,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 138,
+   "author": "jamvess",
+   "merged_at": "2026-11-15T03:16:22Z",
+   "agent_lines": 718,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 139,
+   "author": "jamvess",
+   "merged_at": "2026-11-16T12:32:33Z",
+   "agent_lines": 740,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 140,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-17T06:09:23Z",
+   "agent_lines": 2570,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 3,
+   "self_review_fix": true
+  },
+  {
+   "number": 141,
+   "author": "jamvess",
+   "merged_at": "2026-11-16T13:32:08Z",
+   "agent_lines": 515,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 142,
+   "author": "jamvess",
+   "merged_at": "2026-11-17T01:35:15Z",
+   "agent_lines": 1519,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 143,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-17T03:30:09Z",
+   "agent_lines": 543,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 4,
+   "self_review_fix": true
+  },
+  {
+   "number": 144,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-17T03:54:01Z",
+   "agent_lines": 504,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 145,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-17T05:40:51Z",
+   "agent_lines": 276,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 146,
+   "author": "jamvess",
+   "merged_at": "2026-11-17T06:29:40Z",
+   "agent_lines": 527,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 147,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-17T05:53:45Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 149,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-17T06:41:12Z",
+   "agent_lines": 7,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 150,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-17T07:06:40Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 151,
+   "author": "jamvess",
+   "merged_at": "2026-11-17T07:40:07Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 152,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-17T08:35:12Z",
+   "agent_lines": 774,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 153,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-17T08:00:13Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 154,
+   "author": "jamvess",
+   "merged_at": "2026-11-17T08:15:29Z",
+   "agent_lines": 234,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 155,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-17T09:20:32Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 156,
+   "author": "jamvess",
+   "merged_at": "2026-11-17T09:28:37Z",
+   "agent_lines": 235,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 157,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-18T05:53:36Z",
+   "agent_lines": 130,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 158,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-18T03:47:11Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 159,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-19T08:21:33Z",
+   "agent_lines": 517,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 160,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-19T07:15:36Z",
+   "agent_lines": 304,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 161,
+   "author": "jamvess",
+   "merged_at": "2026-11-19T07:27:21Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 162,
+   "author": "jamvess",
+   "merged_at": "2026-11-19T07:49:05Z",
+   "agent_lines": 321,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 163,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-19T07:39:31Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 164,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-19T08:00:41Z",
+   "agent_lines": 2,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 165,
+   "author": "jamvess",
+   "merged_at": "2026-11-19T07:57:17Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 166,
+   "author": "jamvess",
+   "merged_at": "2026-11-19T10:15:28Z",
+   "agent_lines": 653,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 3,
+   "self_review_fix": true
+  },
+  {
+   "number": 167,
+   "author": "jamvess",
+   "merged_at": "2026-11-22T05:37:28Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 168,
+   "author": "jamvess",
+   "merged_at": "2026-11-22T05:32:22Z",
+   "agent_lines": 669,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 169,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-02T03:38:24Z",
+   "agent_lines": 1030,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 5,
+   "self_review_fix": true
+  },
+  {
+   "number": 170,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-19T11:36:00Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 171,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-19T12:34:01Z",
+   "agent_lines": 570,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 173,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-20T08:12:45Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 174,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-20T09:27:03Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": null,
+   "cycles": null,
+   "self_review_fix": false
+  },
+  {
+   "number": 175,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-01T03:31:34Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 176,
+   "author": "jamvess",
+   "merged_at": "2026-11-22T08:29:39Z",
+   "agent_lines": 606,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 177,
+   "author": "jantarat32443",
+   "merged_at": "2026-11-22T07:51:40Z",
+   "agent_lines": 115,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 178,
+   "author": "jamvess",
+   "merged_at": "2026-11-22T16:09:26Z",
+   "agent_lines": 705,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 180,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-30T11:21:35Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 181,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-30T09:56:44Z",
+   "agent_lines": 1358,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 4,
+   "self_review_fix": true
+  },
+  {
+   "number": 183,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-11-30T15:09:38Z",
+   "agent_lines": 1495,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 3,
+   "self_review_fix": true
+  },
+  {
+   "number": 185,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-02T09:58:15Z",
+   "agent_lines": 2466,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 7,
+   "self_review_fix": true
+  },
+  {
+   "number": 186,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-01T06:07:23Z",
+   "agent_lines": 1325,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 188,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-02T10:15:55Z",
+   "agent_lines": 3229,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 6,
+   "self_review_fix": true
+  },
+  {
+   "number": 189,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-02T04:27:37Z",
+   "agent_lines": 364,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 190,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-02T09:59:10Z",
+   "agent_lines": 10,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": false
+  },
+  {
+   "number": 191,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-08T03:19:30Z",
+   "agent_lines": 1985,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 5,
+   "self_review_fix": true
+  },
+  {
+   "number": 192,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-07T04:06:20Z",
+   "agent_lines": 430,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 193,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-08T03:16:14Z",
+   "agent_lines": 139,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 194,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-08T03:35:53Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 195,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-08T03:50:40Z",
+   "agent_lines": 38,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 196,
+   "author": "jantarat32443",
+   "merged_at": "2026-12-08T05:01:42Z",
+   "agent_lines": 617,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 197,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-08T05:47:25Z",
+   "agent_lines": 0,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": true
+  },
+  {
+   "number": 198,
+   "author": "jnmonsicha2000",
+   "merged_at": "2026-12-08T07:25:16Z",
+   "agent_lines": 1065,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 4,
+   "self_review_fix": true
+  },
+  {
+   "number": 199,
+   "author": "jamvess",
+   "merged_at": "2026-12-21T13:33:04Z",
+   "agent_lines": 96,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 1,
+   "self_review_fix": true
+  },
+  {
+   "number": 200,
+   "author": "jamvess",
+   "merged_at": "2026-12-21T13:50:08Z",
+   "agent_lines": 28,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 0,
+   "self_review_fix": false
+  },
+  {
+   "number": 201,
+   "author": "jamvess",
+   "merged_at": "2026-12-21T14:33:02Z",
+   "agent_lines": 838,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 3,
+   "self_review_fix": true
+  },
+  {
+   "number": 202,
+   "author": "jamvess",
+   "merged_at": "2026-12-21T15:33:16Z",
+   "agent_lines": 1593,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 4,
+   "self_review_fix": true
+  },
+  {
+   "number": 203,
+   "author": "jamvess",
+   "merged_at": "2026-12-22T13:55:09Z",
+   "agent_lines": 994,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 5,
+   "self_review_fix": true
+  },
+  {
+   "number": 204,
+   "author": "jamvess",
+   "merged_at": "2026-12-22T14:56:38Z",
+   "agent_lines": 1471,
+   "human_lines": 0,
+   "agent_pct_estimate": 100,
+   "cycles": 2,
+   "self_review_fix": true
+  },
+  {
+   "number": 205,
+   "author": "jamvess",
+   "merged_at": "2026-12-24T16:17:33Z",
+   "agent_lines": 931,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 4,
+   "self_review_fix": true
+  },
+  {
+   "number": 206,
+   "author": "jamvess",
+   "merged_at": "2026-12-26T03:32:46Z",
+   "agent_lines": 721,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 3,
+   "self_review_fix": true
+  },
+  {
+   "number": 207,
+   "author": "jamvess",
+   "merged_at": "2026-12-26T04:00:04Z",
+   "agent_lines": 465,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 1,
+   "self_review_fix": false
+  },
+  {
+   "number": 208,
+   "author": "jamvess",
+   "merged_at": "2026-12-26T11:28:05Z",
+   "agent_lines": 1558,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 4,
+   "self_review_fix": true
+  },
+  {
+   "number": 209,
+   "author": "jamvess",
+   "merged_at": "2026-12-27T10:13:37Z",
+   "agent_lines": 1013,
+   "human_lines": 0,
+   "agent_pct_estimate": 95,
+   "cycles": 4,
+   "self_review_fix": true
+  }
+ ]
+}

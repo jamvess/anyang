@@ -96,3 +96,28 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | test ที่ผิด | 0 ผิด · 1 เปราะ (ดาวที่คาดไว้ผูกกับค่า config · `/code-review` 8 พ.ย.) · จาก May review ย้อนหลัง 11 พ.ย.: 2 ช่องโหว่ (§10 ข้อ 9, 10 ไม่มี test) + 1 comment ทำให้เข้าใจผิด (AC-13) · จาก Junior review ย้อนหลัง 1 ธ.ค.: อีก 2 ช่องโหว่ (ลำดับกฎ 1–2 ก่อนกฎ 5 · กฎ 5 ก่อนกฎ 6) |
 | เวลาที่คนใช้รวม (นาที) | ≤ 21 · Jam: review test 4 + อ่านผล review ≤ 7 (ขอบบนจากเวลา commit) · May: review ย้อนหลัง 1 (อ่านสรุปของ Claude ไม่ใช่โค้ด test) · Junior: review ย้อนหลัง 9 (อ่านโค้ด test เอง 4 test ที่เหลืออ่านจากตาราง) |
 | จุดที่ spec ไม่ชัด | 6 (§5) · ไม่มีข้อไหนเปลี่ยน behavior ใน §2 |
+
+## 7. หลัง P8-lite: ทุก PR ตั้งแต่ #113 (นับ 27 ธ.ค.)
+
+P8-lite วัดงานเดียว (#113) · หลังจากนั้นทีมใช้ flow เดียวกันกับทุกงาน จึงนับตัวเลขชุดเดียวกันจาก PR ที่ merge แล้วตั้งแต่ #113 ถึง #209 (main `97ddfb6`)
+
+```bash
+cd apps/api
+uv run python ../../poc/P8-lite/pr_stats.py   # เขียน poc/P8-lite/results/pr-stats.json (รายตัว PR + summary)
+uv run pytest ../../poc/P8-lite -q            # test ของตัวนับ
+```
+
+| Metric | ค่า | นับอย่างไร |
+|---|---|---|
+| PR ที่ merge | 90 (Jam 41 · May 25 · Junior 24) · แก้ไฟล์ใน `apps/` 65 · อีก 25 แก้แค่เอกสาร, spec, config, prompt หรือ eval | commit `Merge pull request #N` บน first-parent ของ `main` ที่ N ≥ 113 |
+| บรรทัดใน `apps/` จาก commit ที่มีบรรทัด `Co-Authored-By: Claude` | 58,996 / 58,996 = 100% (โค้ด 21,944 · test 37,052) · ครบทั้ง 65 PR | วิธีเดียวกับ `agent_lines.sh` · ไม่นับ merge commit, lockfile และ `apps/web/lib/api-schema.ts` (generate) |
+| % ที่ agent เขียนตามที่สมาชิกประมาณใน PR | เฉลี่ย 98.6 · median 100 · 80 PR ที่ระบุ (ค่าที่ใช้มีแค่ 90, 95, 100) | ตัวเลขแรกหลัง "Implemented with Claude Code" ใน PR template |
+| รอบ red → green | 162 รอบใน 62 PR · median 2 ต่อ PR | ตัวเลขแรกหลัง "red → green cycles:" |
+| PR ที่มี commit แก้ตามผล self-review | 77 / 90 | subject ของ commit ใน branch มีคำว่า `self-review` (ส่วนใหญ่ `fix: self-review findings`) |
+
+ข้อควรระวังในการใช้ตัวเลข:
+
+- บรรทัด `Co-Authored-By` บอกว่า commit ทำผ่าน Claude Code ไม่ได้บอกว่าใครพิมพ์ · ถ้าสมาชิกแก้ไฟล์เองแล้วให้ Claude commit รวมไป บรรทัดนั้นนับเป็น agent (กติกาด้านบนให้แยก commit แต่ไม่ได้ตรวจย้อนหลัง) · 100% จึงเป็นขอบบน · ค่าที่สมาชิกประมาณเอง (98.6) ใกล้กัน
+- รอบ red → green แต่ละคนนับต่างกัน (บางคนนับรอบที่เกิดจาก self-review ด้วย) · ใช้บอกว่าเขียน test ก่อนโค้ดจริง ไม่ใช้เทียบระหว่าง PR
+- 13 PR ที่ไม่มี commit self-review อาจไม่มี finding หรือไม่ได้รัน `/code-review` · ไม่ได้ตรวจแยก
+- ร่างเล่ม 4.1 ใช้ 94% (นับ 30 พ.ย. จาก 136 PR รวม PR ก่อน #113) · คนละช่วงกับตัวเลขชุดนี้
