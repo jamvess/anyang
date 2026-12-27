@@ -1,0 +1,43 @@
+# ต่อ answer-leak check เข้า gateway
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `feat/answer-leak-gateway` |
+| Checklist item | answer-leak check แบบ deterministic ใน gateway (AM-13) |
+| Status | in progress · 2026-12-27 |
+
+## Plan
+
+- [ ] 1. 🤖 `/spec-feature AM-13` → `specs/features/ai/answer-leak-stream.md`: กัก math block ใน stream จนตรวจผ่าน · generate ต่อ · ข้อความสำรอง · log · จุดที่เรียก (`tutor_reply`, `open_session`, `explain_check` ตอนโจทย์ยังค้าง)
+- [ ] 2. 🙋 Jam review spec และตัดสิน §10 (รวม ok ก่อนแก้ `config/ai.yaml` และข้อความสำรองใน `config/messages.yaml` ซึ่งเป็นไฟล์ shared)
+- [ ] 3. 🤖 `/spec-to-tests` → test แดงจาก acceptance criteria
+- [ ] 4. 🙋 Jam review test
+- [ ] 5. 🤖 `/implement-feature`: ตัวกัก math block + gateway
+- [ ] 6. 🤖 ต่อเข้าห้องติว 3 จุดที่ stream (ห้องบน DB และห้องเดโม่ในเครื่อง)
+- [ ] 7. 🙋🤖 ลองกับ Vertex (Jam ok ก่อนรัน): ข้อความติวปกติถูกจับผิดกี่ครั้ง และ TTFT เพิ่มเท่าไร
+- [ ] 8. 🤖 อัปเดต `ai-orchestration.md` §2.9 และ `answer-leak-check.md`
+
+## Definition of done
+
+- ข้อความติวเตอร์ที่มีเฉลยของโจทย์ที่ยังรอคำตอบไม่ถึงผู้ใช้ ทั้ง 3 purpose (AM-13 · `answer-leak-check.md` §2.5)
+- `reveal`, `praise_and_show` และข้อความตอนไม่มีโจทย์ค้างไม่ถูกตรวจ
+- ข้อความที่บันทึกตรงกับที่ผู้ใช้เห็น · log ไม่มีเฉลยหรือข้อความผู้ใช้
+- test ผ่าน · CI เขียว · tick checklist AM-13
+
+## Decisions
+
+- 
+
+## Next step
+
+`/spec-feature` เขียน `specs/features/ai/answer-leak-stream.md` จาก `answer-leak-check.md` §2.5, §10 ข้อ 5 · จุด stream: `Gateway.stream` · `tutor_turn.tutor_events` · `room_opening.greeting_events`
+
+## Waiting on
+
+ไม่มี
+
+## Notes for next time
+
+- `gateway.stream` บันทึก `provider_error` เมื่อผู้เรียกหยุดอ่านกลางทาง: การหยุดเพราะเจอเฉลยต้องไม่ถูกนับแบบนั้น
+- `ai_calls.status` มี check constraint ใน `0001_init.sql` · เลี่ยง status ใหม่ จะได้ไม่ต้องมี migration
