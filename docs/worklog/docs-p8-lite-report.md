@@ -12,7 +12,7 @@
 - [x] 1. 🤖 (27 ธ.ค.) เติมช่องที่ยังว่างใน `poc/P8-lite/metrics.md`: แถว merge ใน §6 (PR #113 · CI · merge commit) · นับบรรทัดซ้ำจาก merge commit ของ #113
 - [x] 2. 🙋 (27 ธ.ค. · ขอบบน ≤ 7) Jam ตัดสินแถว "อ่านผล `/code-review` และตัดสินใจ" ใน §4 (เลขที่จำได้ · "ไม่ได้จับเวลา" · หรือขอบบนจากเวลา commit)
 - [x] 3. 🤖 (27 ธ.ค. · `pr_stats.py` + test 22) ตัวเลขหลัง P8-lite: นับจาก PR ที่ merge แล้วตั้งแต่ #113 ถึงวันนี้ (% ที่ agent เขียนตามที่ประมาณใน PR · รอบ red → green · ผล self-review) ลงใน `metrics.md` §7 พร้อมคำสั่งนับซ้ำ
-- [ ] 4. 🤖 `/poc-report P8-lite` → `specs/poc/reports/P8-lite.md` (1 หน้า) + บรรทัด "ผล" ใน `specs/poc/README.md`
+- [x] 4. 🤖 (27 ธ.ค.) `/poc-report P8-lite` → `specs/poc/reports/P8-lite.md` (1 หน้า) + บรรทัด "ผล" ใน `specs/poc/README.md`
 - [ ] 5. 🤖 ข้อความสำหรับ Self-Assessment (สไลด์ 38 · เล่ม 4.1 · Q&A) อยู่ใน report · Jam นำไปวางในสไลด์เอง (ไม่แก้ `docs/report/presentation/`)
 
 ## Definition of done
@@ -30,7 +30,7 @@
 
 ## Next step
 
-ขั้น 4: `/poc-report P8-lite` → `specs/poc/reports/P8-lite.md` จาก `metrics.md` §1–§7 + บรรทัด "ผล" ใต้ P8-lite ใน `specs/poc/README.md`
+ขั้น 5: เพิ่มส่วน "ใช้ใน Self-Assessment" ท้าย `specs/poc/reports/P8-lite.md` (ข้อความสำหรับสไลด์ 38 · เล่ม 4.1 · Q&A)
 
 ## Waiting on
 
