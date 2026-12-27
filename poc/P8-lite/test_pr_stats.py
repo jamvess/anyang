@@ -6,7 +6,7 @@ cd apps/api && uv run pytest ../../poc/P8-lite -q
 from collections import Counter
 
 import pytest
-from pr_stats import Pr, agent_pct_estimate, counted, cycles, is_test, summary
+from pr_stats import Pr, agent_pct_estimate, counted, cycles, from_self_review, is_test, summary
 
 LINE = "- [x] Implemented with Claude Code"
 
@@ -65,6 +65,19 @@ def test_p8lite_which_files_count(path: str, is_counted: bool, test: bool) -> No
         assert is_test(path) is test
 
 
+@pytest.mark.parametrize(
+    ("subject", "expected"),
+    [
+        ("fix: self-review findings (stars.md · SM-03)", True),
+        ("refactor: the PUT goes through apiFetch (self-review #157)", True),
+        ("chore(worklog): pause fix/x (self-review and merge left)", False),
+        ("feat: stars", False),
+    ],
+)
+def test_p8lite_which_commits_apply_self_review(subject: str, expected: bool) -> None:
+    assert from_self_review(subject) is expected
+
+
 def _pr(n: int, agent: int, human: int, pct: int | None, cyc: int | None, fix: bool) -> Pr:
     return Pr(n, "jamvess", "2026-12-01T00:00:00Z", agent, human, pct, cyc, fix)
 
@@ -84,5 +97,5 @@ def test_p8lite_summary_counts() -> None:
     assert s["prs_all_lines_by_agent"] == 1
     assert (s["estimate_count"], s["estimate_mean"], s["estimate_median"]) == (2, 95.0, 95.0)
     assert (s["prs_with_cycles"], s["cycles_total"]) == (1, 3)
-    assert s["prs_with_self_review_fix"] == 1
+    assert s["prs_with_self_review_code_fix"] == 1
     assert s["lines_by_part"] == {"agent": {"code": 500, "tests": 400}, "human": {"code": 100}}

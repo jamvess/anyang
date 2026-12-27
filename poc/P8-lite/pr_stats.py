@@ -8,7 +8,8 @@ For each "Merge pull request #N" commit on main's first-parent line with N >= FI
     the branch are skipped. Lockfiles and the generated API schema are not counted.
   - the PR description's self-estimate from .github/pull_request_template.md:
     "% of code written by the agent" and "Number of red → green cycles" (first number).
-  - whether the branch has a commit whose subject says "self-review" (a fix after /code-review).
+  - whether a commit named after the self-review (/code-review before merge) changed a counted
+    file under apps/. Worklog commits and fixes to documents only do not count.
 
 Needs ``gh`` (logged in) and git history of main. Read only.
 Writes poc/P8-lite/results/pr-stats.json.
@@ -69,16 +70,22 @@ def is_test(path: str) -> bool:
     return "/tests/" in path or ".test." in path
 
 
+def from_self_review(subject: str) -> bool:
+    """A commit that applies self-review findings, not a worklog note that mentions the review."""
+    subject = subject.lower()
+    return "self-review" in subject and not subject.startswith("chore(worklog)")
+
+
 def git(*args: str) -> str:
     return subprocess.run(
         ["git", *args], cwd=ROOT, check=True, capture_output=True, text=True, encoding="utf-8"
     ).stdout
 
 
-def added_lines(commit: str) -> Counter:
-    """Added lines of one commit under apps/, split into code and tests."""
+def added_lines(numstat: str) -> Counter:
+    """Added lines under apps/ in one commit's `--numstat` output, split into code and tests."""
     lines: Counter = Counter()
-    for row in git("show", "--numstat", "--format=", commit).splitlines():
+    for row in numstat.strip().splitlines():
         added, _deleted, path = row.split("\t", 2)
         if added != "-" and counted(path):
             lines["tests" if is_test(path) else "code"] += int(added)
@@ -100,11 +107,14 @@ def branch_numbers(sha: str) -> tuple[Counter, Counter, bool]:
     agent: Counter = Counter()
     human: Counter = Counter()
     fix = False
-    for commit in git("rev-list", "--no-merges", f"{sha}^1..{sha}^2").split():
-        message = git("log", "-1", "--format=%B", commit)
-        lines = added_lines(commit)
+    # one git call per PR: NUL starts a commit, \x01 ends its message, numstat rows follow
+    log = git("log", "--no-merges", "--numstat", "--format=%x00%B%x01", f"{sha}^1..{sha}^2")
+    for commit in log.split("\0")[1:]:
+        message, numstat = commit.split("\x01", 1)
+        lines = added_lines(numstat)
         (agent if AGENT_TRAILER.search(message) else human).update(lines)
-        fix = fix or "self-review" in message.splitlines()[0].lower()
+        # a counted file is a key of `lines` even when the commit only deletes lines
+        fix = fix or (bool(lines) and from_self_review(message.splitlines()[0]))
     return agent, human, fix
 
 
@@ -128,7 +138,7 @@ def summary(prs: list[Pr], split: dict[str, Counter]) -> dict:
         "prs_with_cycles": len(with_cycles),
         "cycles_total": sum(with_cycles),
         "cycles_median": statistics.median(with_cycles) if with_cycles else None,
-        "prs_with_self_review_fix": sum(1 for p in prs if p.self_review_fix),
+        "prs_with_self_review_code_fix": sum(1 for p in prs if p.self_review_fix),
         "by_author": {
             a: sum(1 for p in prs if p.author == a) for a in sorted({p.author for p in prs})
         },

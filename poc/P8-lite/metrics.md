@@ -113,11 +113,11 @@ uv run pytest ../../poc/P8-lite -q            # test ของตัวนับ
 | บรรทัดใน `apps/` จาก commit ที่มีบรรทัด `Co-Authored-By: Claude` | 58,996 / 58,996 = 100% (โค้ด 21,944 · test 37,052) · ครบทั้ง 65 PR | วิธีเดียวกับ `agent_lines.sh` · ไม่นับ merge commit, lockfile และ `apps/web/lib/api-schema.ts` (generate) |
 | % ที่ agent เขียนตามที่สมาชิกประมาณใน PR | เฉลี่ย 98.6 · median 100 · 80 PR ที่ระบุ (ค่าที่ใช้มีแค่ 90, 95, 100) | ตัวเลขแรกหลัง "Implemented with Claude Code" ใน PR template |
 | รอบ red → green | 162 รอบใน 62 PR · median 2 ต่อ PR | ตัวเลขแรกหลัง "red → green cycles:" |
-| PR ที่มี commit แก้ตามผล self-review | 77 / 90 | subject ของ commit ใน branch มีคำว่า `self-review` (ส่วนใหญ่ `fix: self-review findings`) |
+| PR ที่แก้โค้ดหรือ test ตามผล self-review | 58 / 65 = 89% (นับเฉพาะ PR ที่แก้ `apps/`) | subject ของ commit มีคำว่า `self-review` และ commit นั้นแก้ไฟล์ที่นับใน `apps/` · ไม่นับ commit ของ worklog |
 
 ข้อควรระวังในการใช้ตัวเลข:
 
 - บรรทัด `Co-Authored-By` บอกว่า commit ทำผ่าน Claude Code ไม่ได้บอกว่าใครพิมพ์ · ถ้าสมาชิกแก้ไฟล์เองแล้วให้ Claude commit รวมไป บรรทัดนั้นนับเป็น agent (กติกาด้านบนให้แยก commit แต่ไม่ได้ตรวจย้อนหลัง) · 100% จึงเป็นขอบบน · ค่าที่สมาชิกประมาณเอง (98.6) ใกล้กัน
-- รอบ red → green แต่ละคนนับต่างกัน (บางคนนับรอบที่เกิดจาก self-review ด้วย) · ใช้บอกว่าเขียน test ก่อนโค้ดจริง ไม่ใช้เทียบระหว่าง PR
-- 13 PR ที่ไม่มี commit self-review อาจไม่มี finding หรือไม่ได้รัน `/code-review` · ไม่ได้ตรวจแยก
-- ร่างเล่ม 4.1 ใช้ 94% (นับ 30 พ.ย. จาก 136 PR รวม PR ก่อน #113) · คนละช่วงกับตัวเลขชุดนี้
+- รอบ red → green แต่ละคนนับต่างกัน (บางคนนับรอบที่เกิดจาก self-review ด้วย) · เป็นเลขที่แต่ละคนรายงานเอง ไม่ใช้เทียบระหว่าง PR
+- 58 / 65 นับ PR ไม่ใช่นับบั๊ก · สิ่งที่แก้มีทั้งบั๊ก, test และ comment ไม่ได้แยกประเภท · อีก 7 PR อาจไม่มี finding หรือไม่ได้รัน `/code-review` · ไม่ได้ตรวจแยก
+- ร่างเล่ม 4.1 ใช้ 94% (นับ 30 พ.ย. จาก 131 PR ที่ระบุตัวเลข รวม PR ก่อน #113) · คนละช่วงกับตัวเลขชุดนี้

@@ -21,7 +21,7 @@
   "prs_with_cycles": 62,
   "cycles_total": 162,
   "cycles_median": 2.0,
-  "prs_with_self_review_fix": 77,
+  "prs_with_self_review_code_fix": 58,
   "by_author": {
    "jamvess": 41,
    "jantarat32443": 25,
@@ -87,7 +87,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 95,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 119,
@@ -97,7 +97,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 90,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 120,
@@ -107,7 +107,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 90,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 121,
@@ -177,7 +177,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 129,
@@ -187,7 +187,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 130,
@@ -237,7 +237,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 95,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 135,
@@ -367,7 +367,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 149,
@@ -387,7 +387,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 151,
@@ -397,7 +397,7 @@
    "human_lines": 0,
    "agent_pct_estimate": null,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 152,
@@ -417,7 +417,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 154,
@@ -437,7 +437,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 156,
@@ -527,7 +527,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 165,
@@ -607,7 +607,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 174,
@@ -627,7 +627,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 176,
@@ -667,7 +667,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 1,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 181,
@@ -777,7 +777,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 95,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 195,
@@ -787,7 +787,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 1,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 196,
@@ -807,7 +807,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 100,
    "cycles": 0,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 198,
@@ -827,7 +827,7 @@
    "human_lines": 0,
    "agent_pct_estimate": 95,
    "cycles": 1,
-   "self_review_fix": true
+   "self_review_fix": false
   },
   {
    "number": 200,
