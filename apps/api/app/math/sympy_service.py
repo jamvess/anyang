@@ -19,7 +19,7 @@ from typing import Any
 import sympy
 from sympy.parsing.latex import parse_latex
 
-from app.domain.checker import AnswerFormat, SympyResult
+from app.domain.checker import AnswerFormat, LineNote, SympyResult
 from app.settings import get_settings
 
 # --- results --------------------------------------------------------------------------------
@@ -240,16 +240,52 @@ def _solutions(line: _Equation, variable: sympy.Symbol | None) -> sympy.Set:
     return sympy.Union(*(_solve(lhs - rhs, variable) for lhs, rhs in line.sides))
 
 
-def _same_set(a: sympy.Set, b: sympy.Set) -> bool:
-    if a == b:
-        return True
+def _within(a: sympy.Set, b: sympy.Set) -> bool:
+    """Every root in ``a`` is in ``b``; False unless both are finite and not empty."""
     if isinstance(a, sympy.FiniteSet) and isinstance(b, sympy.FiniteSet):
-
-        def covers(x: sympy.FiniteSet, y: sympy.FiniteSet) -> bool:
-            return all(any(_equal(p, q) for q in y) for p in x)
-
-        return covers(a, b) and covers(b, a)
+        return all(any(_equal(p, q) for q in b) for p in a)
     return False
+
+
+def _same_set(a: sympy.Set, b: sympy.Set) -> bool:
+    return a == b or (_within(a, b) and _within(b, a))
+
+
+@dataclass(frozen=True)
+class _Case:
+    """A line with some of the roots of the main line (§2.4.1): ``x=1`` after ``x^{2}=1``."""
+
+    index: int
+    roots: sympy.Set
+    solved: bool  # written as x = value
+
+
+@dataclass(frozen=True)
+class _Roots:
+    """Where an ``equation`` answer stands after a line: the solution set of the main line, and
+    the cases written since then."""
+
+    main: sympy.Set
+    cases: tuple[_Case, ...] = ()
+
+    @property
+    def solved(self) -> sympy.Set:
+        return sympy.Union(*(case.roots for case in self.cases if case.solved))
+
+    @property
+    def answer(self) -> sympy.Set:
+        if not self.cases:
+            return self.main
+        if any(case.solved for case in self.cases):
+            return self.solved
+        return sympy.Union(*(case.roots for case in self.cases))
+
+
+def _is_solved(line: _Equation, variable: sympy.Symbol | None) -> bool:
+    return all(
+        (lhs == variable and not rhs.free_symbols) or (rhs == variable and not lhs.free_symbols)
+        for lhs, rhs in line.sides
+    )
 
 
 def _chain_ok(start: sympy.Expr, steps: list[sympy.Expr]) -> bool:
@@ -257,8 +293,11 @@ def _chain_ok(start: sympy.Expr, steps: list[sympy.Expr]) -> bool:
     return all([_equal(step, before) for step, before in zip(steps, previous, strict=True)])
 
 
-def _line_ok(before: _Line, line: _Line, *, first: bool, variable: sympy.Symbol | None) -> bool:
-    """Does ``line`` follow from ``before``? For line 1, ``before`` is the reference (§2.4)."""
+def _line_ok(
+    before: _Line | _Roots, line: _Line, *, first: bool, variable: sympy.Symbol | None
+) -> bool:
+    """Does ``line``, not an equation, follow from ``before``? For line 1, ``before`` is the
+    reference (§2.4)."""
     match line:
         case _Expression():
             if isinstance(before, _Expression):
@@ -273,12 +312,42 @@ def _line_ok(before: _Line, line: _Line, *, first: bool, variable: sympy.Symbol 
                     raise _Unsupported
                 derivative = sympy.diff(before.body, variable, line.order - before.order)
                 return _equal(line.body, derivative)
-        case _Equation():
-            if isinstance(before, _Equation):
-                return _same_set(_solutions(line, variable), _solutions(before, variable))
-            if isinstance(before, _Definition):  # "set the derivative to 0"
-                return _same_set(_solutions(line, variable), _solve(before.body, variable))
     raise _Unsupported
+
+
+def _read_equation(
+    before: _Line | _Roots, line: _Equation, *, index: int, variable: sympy.Symbol | None
+) -> tuple[bool, _Roots]:
+    """An equation keeps the roots of the main line, or is one case of it (§2.4.1)."""
+    roots = _solutions(line, variable)
+    match before:
+        case _Roots():
+            pass
+        case _Equation():  # the reference
+            before = _Roots(_solutions(before, variable))
+        case _Definition():  # "set the derivative to 0"
+            before = _Roots(_solve(before.body, variable))
+        case _:
+            raise _Unsupported
+    solved = _is_solved(line, variable)
+    if _same_set(roots, before.main):
+        # An equation still to be solved does not give the roots the cases left out.
+        return True, _Roots(roots, () if solved else before.cases)
+    if not _within(roots, before.main):
+        return False, _Roots(roots)
+    cases = before.cases
+    if solved and _same_set(before.solved, before.main):
+        cases = ()  # every root was written already: this line is the conclusion
+    return True, _Roots(before.main, (*cases, _Case(index, roots, solved)))
+
+
+def _read_line(
+    before: _Line | _Roots, line: _Line, *, index: int, variable: sympy.Symbol | None
+) -> tuple[bool, _Line | _Roots]:
+    """Is ``line`` right after ``before``, and what the next line has to follow from."""
+    if isinstance(line, _Equation):
+        return _read_equation(before, line, index=index, variable=variable)
+    return _line_ok(before, line, first=index == 0, variable=variable), line
 
 
 def _in_factored_form(written: sympy.Expr, variable: sympy.Symbol | None) -> bool:
@@ -314,12 +383,48 @@ def _parse_answer(
     return reference, written, _variable([reference, *written])
 
 
-def _lines_ok(reference: _Line, written: list[_Line], variable: sympy.Symbol | None) -> list[bool]:
-    befores = [reference, *written[:-1]]
-    return [
-        _line_ok(before, line, first=i == 0, variable=variable)
-        for i, (before, line) in enumerate(zip(befores, written, strict=True))
-    ]
+@dataclass(frozen=True)
+class _Reading:
+    line_ok: list[bool]
+    line_note: list[LineNote | None]
+    befores: list[_Line | _Roots]  # what each line had to follow from
+    end: _Line | _Roots
+
+
+def _read_lines(reference: _Line, written: list[_Line], variable: sympy.Symbol | None) -> _Reading:
+    line_ok: list[bool] = []
+    line_note: list[LineNote | None] = []
+    befores: list[_Line | _Roots] = []
+    end: _Line | _Roots = reference
+    for index, line in enumerate(written):
+        befores.append(end)
+        ok, end = _read_line(end, line, index=index, variable=variable)
+        is_case = isinstance(end, _Roots) and any(case.index == index for case in end.cases)
+        line_ok.append(ok)
+        line_note.append("case" if is_case else None)
+    if isinstance(end, _Roots) and end.cases:
+        wrong = _wrong_case(end, reference, variable, all_ok=all(line_ok))
+        if wrong:
+            index, note = wrong
+            line_ok[index], line_note[index] = False, note
+    return _Reading(line_ok, line_note if any(line_note) else [], befores, end)
+
+
+def _wrong_case(
+    end: _Roots, reference: _Line, variable: sympy.Symbol | None, *, all_ok: bool
+) -> tuple[int, LineNote] | None:
+    """The line to name when an answer ends in cases that are not the right roots (§2.4.1)."""
+    first, last = end.cases[0], end.cases[-1]
+    if not _same_set(end.answer, end.main):
+        # One case all along: the other roots were lost where it was first written.
+        one = all(_same_set(case.roots, first.roots) for case in end.cases)
+        return (first if one else last).index, "missing_root"
+    if all_ok and isinstance(reference, _Equation):
+        right = _solutions(reference, variable)
+        for case in end.cases:
+            if not _within(case.roots, right):
+                return case.index, "extra_root"
+    return None
 
 
 def evaluate_lines(
@@ -349,14 +454,14 @@ def _evaluate(
         reference, written, variable = _parse_answer(
             answer_format, reference_answer, lines, wide=wide
         )
-        line_ok = _lines_ok(reference, written, variable)
+        reading = _read_lines(reference, written, variable)
 
-        last = written[-1]
+        last, end = written[-1], reading.end
         final_in_form = None
         if answer_format == "equation":
-            if not isinstance(last, _Equation):
+            if not isinstance(end, _Roots):
                 raise _Unsupported
-            final_equal = _same_set(_solutions(last, variable), _solutions(reference, variable))
+            final_equal = _same_set(end.answer, _solutions(reference, variable))
         else:
             if isinstance(last, _Equation):
                 raise _Unsupported
@@ -377,7 +482,8 @@ def _evaluate(
         timed_out=False,
         final_equal=final_equal,
         final_in_form=final_in_form,
-        line_ok=line_ok,
+        line_ok=reading.line_ok,
+        line_note=reading.line_note,
     )
 
 
@@ -416,9 +522,11 @@ def _flipped_lines(line: _Line) -> list[_Line]:
             return variants
 
 
-def _follows(before: _Line, line: _Line, *, first: bool, variable: sympy.Symbol | None) -> bool:
+def _follows(
+    before: _Line | _Roots, line: _Line, *, index: int, variable: sympy.Symbol | None
+) -> bool:
     try:
-        return _line_ok(before, line, first=first, variable=variable)
+        return _read_line(before, line, index=index, variable=variable)[0]
     except Exception:  # undecided, unsupported or a SymPy error: not a hint
         return False
 
@@ -430,15 +538,16 @@ def sign_flip_line(
     flipping one sign makes it follow from the line before. Runs in the worker pool."""
     try:
         reference, written, variable = _parse_answer(answer_format, reference_answer, lines)
-        line_ok = _lines_ok(reference, written, variable)
+        reading = _read_lines(reference, written, variable)
     except Exception:  # not parsed or undecided: SymPy has no wrong line to offer
         return None
-    if all(line_ok):
+    if all(reading.line_ok):
         return None
-    i = line_ok.index(False)
-    before = reference if i == 0 else written[i - 1]
+    i = reading.line_ok.index(False)
+    if reading.line_note and reading.line_note[i]:
+        return None  # a missing or extra root, not a sign
     for variant in _flipped_lines(written[i]):
-        if _follows(before, variant, first=i == 0, variable=variable):
+        if _follows(reading.befores[i], variant, index=i, variable=variable):
             return i + 1
     return None
 

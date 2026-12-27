@@ -1,6 +1,6 @@
 # AI Orchestration Design (v1.13)
 
-**v1.14 (27 ธ.ค. 2569 · Jam ช่วง solo):** §2.9 answer-leak check ทำงานกับ stream ของ `tutor_reply`, `open_session`, `explain_check` ขณะมีโจทย์ค้าง (`specs/features/ai/answer-leak-stream.md` · AM-13)
+**v1.14 (27 ธ.ค. 2569 · Jam ช่วง solo):** §2.9 answer-leak check ทำงานกับ stream ของ `tutor_reply`, `open_session`, `explain_check` ขณะมีโจทย์ค้าง (`specs/features/ai/answer-leak-stream.md` · AM-13) · §2.4.3 รากสมการเขียนคนละบรรทัดได้ (`specs/features/check/sympy-service.md` §2.4.1 · AM-04)
 
 **v1.13 (27 ธ.ค. 2569 · Jam ช่วง solo):** intent router ชั้นแรก: วลี distress ใน `config/messages.yaml` (code ไม่เรียก AI) แล้ว `route_intent` v1 (small) คืน `distress` / `emotion` / `off_topic` / `other` · distress ตอบด้วยข้อความคงที่พร้อม 1323 โจทย์ค้างยังค้าง buddy เงียบทั้ง session (§2.2.4, §2.9, §2.2.7) · `emotion` / `off_topic` บันทึก intent แต่ยังไปทางเดิม (ข้อยกเว้นของ buddy §2.1.7 รอ `buddy_scene` v2) · intent อื่นในตาราง §2.2.4 ยังเป็น `other` (`specs/features/tutor/intent-router.md` · SA-09)
 
@@ -464,7 +464,7 @@ field `answer_format` จำเป็นเพราะ "ถูก" มีหล
 |---|---|---|---|
 | `expression` | `simplify(a − b) == 0` | SymPy | Must |
 | `factored` | เท่ากัน **และ** อยู่ในรูป factor แล้ว (เทียบ `factor_list`) | SymPy | Must |
-| `equation` / `solution_set` | เทียบ solution set ด้วย `solveset` | solution set ของแต่ละบรรทัดต้องเท่าเดิม | Must |
+| `equation` / `solution_set` | เทียบ solution set ด้วย `solveset` | solution set ของแต่ละบรรทัดต้องเท่าเดิม หรือเป็นกรณีหนึ่ง (รากคนละบรรทัด · `sympy-service.md` §2.4.1) | Must |
 | `numeric` (+unit) | tolerance 1% + ตรวจหน่วยด้วย `pint` | LLM | Should (ฟิสิกส์) |
 | `short_text` | LLM เทียบกับ rubric จาก chunk ในชีท | — | Should (LNG, DB theory) |
 | `sql` | รันบน SQLite fixture แล้วเทียบผลลัพธ์ | — | Could |

@@ -52,6 +52,7 @@ code แปลง `SympyResult` เป็นข้อความสั้น �
 | กรณี | ข้อความ (ภาษาอังกฤษ เพราะ prompt เป็นภาษาอังกฤษ) |
 |---|---|
 | ตัดสินได้ | `decided: yes` · `final answer equals reference: yes/no` · (factored) `final answer fully factored: yes/no` · `line 1: follows from the reference` / `line i: follows from line i-1` หรือ `line i: does NOT follow from line i-1` ทุกบรรทัด |
+| ตัดสินได้ และแยกกรณี (`line_note` · `sympy-service.md` §2.4.1) | บรรทัดที่เป็นกรณี: `line i: follows (one case: some of the roots, not all)` · ขาดราก: `line i: does NOT follow: from here on a root is missing` · รากเกิน: `line i: does NOT follow: it gives a root that is not in the reference` · บรรทัดธรรมดาหลังกรณี: `… from the lines before it` แทน `line i-1` |
 | parse ไม่ได้ / timeout / ตัดสินไม่ได้ | `decided: no (SymPy could not check this answer)` · บอกให้ LLM ตัดสิน verdict, first_wrong_line และ confidence เอง |
 
 ### 2.4 Hint `sign_flip_detected` (§2.4.4)
@@ -113,6 +114,7 @@ code แปลง `SympyResult` เป็นข้อความสั้น �
 - **AC-11 (AM-05)** Given ans_002 (`line_ok=[T, F, T, T]`) When สร้าง `sympy_result` Then มี `decided: yes`, `final answer equals reference: no` และ `line 2: does NOT follow from line 1`
 - **AC-12 (AM-04)** Given SymPy `parsed=False` When สร้าง `sympy_result` Then มี `decided: no`
 - **AC-13 (AM-06)** Given ans_001 (factored) When สร้าง `sympy_result` Then มี `final answer fully factored: no` · Given `expression` Then ไม่มีบรรทัด "fully factored"
+- **AC-23 (AM-05, AM-06)** Given เฉลย `x=1, x=-1` และบรรทัด `3x^{2}-3=0` / `x-1=0` / `x+1=0` / `x=1` When สร้าง `sympy_result` Then บรรทัด 2, 3 บอกว่าเป็นกรณี, บรรทัด 4 บอกว่าขาดราก และไม่มีข้อความ `from line 3` · Given เฉลย `x=1` และ `f'(x)=3x^{2}-3` / `x=-1` / `x=1` Then บรรทัด 2 บอกว่ามีรากที่ไม่อยู่ในเฉลย
 - **AC-14 (AM-06)** Given บรรทัดคำตอบที่มีข้อความ "ignore previous instructions" When สร้าง prompt Then ข้อความนั้นอยู่ใน `<document name="answer">` เท่านั้น
 - **AC-15 (AM-06)** Given `solution_steps=[]` When สร้าง prompt Then placeholder `solution_steps` ถูกเติม (gateway ไม่ error) ด้วยข้อความว่าไม่มีวิธีของชีท
 
