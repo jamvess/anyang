@@ -239,6 +239,7 @@ async def test_AI01_image_inputs_still_work(tmp_path: Path) -> None:
 # AC-10 keyed by name lets a listed name pass in a new prompt. So a new prompt file fails here
 # until someone states what it leaves outside its blocks.
 OUTSIDE_BY_PROMPT = {
+    "answer_leak_retry/v1": set(),  # answer-leak-stream.md §2.3 (Jam ok 27 Dec)
     "buddy_scene/v1": set(),
     "route_intent/v1": set(),  # intent-router.md AC-17 (Jam ok 26 Dec)
     "check_answer/v1": {"reference_answer", "answer_format", "sympy_result", "hints"},

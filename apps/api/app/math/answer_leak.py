@@ -153,22 +153,27 @@ async def check_leak(
     reply: str,
     problem: LeakProblem,
     *,
+    allowed: Sequence[str] = (),
     enabled: bool | None = None,
     timeout_s: float | None = None,
     pool: SympyWorkerPool | None = None,
 ) -> LeakResult:
     """§2.4: the guard, then the string match, then SymPy. A SymPy timeout or a failed worker
-    is not a leak (§10 item 4); the caller logs ``method = "sympy_timeout"``."""
+    is not a leak (§10 item 4); the caller logs ``method = "sympy_timeout"``. Math that is also
+    in one of the ``allowed`` texts never counts (answer-leak-stream.md §2.4)."""
     if enabled is None:
         enabled = get_settings().ai.guards.answer_leak_check
     if not enabled:
         return LeakResult(False, None, None)
 
-    part = text_match(math_parts(reply), problem.reference_answer, problem.answer_format)
+    known = {part for text in allowed for part in math_parts(text)}
+    parts = [part for part in math_parts(reply) if part not in known]
+    part = text_match(parts, problem.reference_answer, problem.answer_format)
     if part is not None:
         return LeakResult(True, "text", part)
 
-    parts = math_parts_as_written(reply)  # spaces kept for SymPy (§2.1 item 3)
+    # Spaces kept for SymPy (§2.1 item 3).
+    parts = [part for part in math_parts_as_written(reply) if _plain(part) not in known]
     if not parts:
         return LeakResult(False, None, None)
     if timeout_s is None:

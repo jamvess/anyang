@@ -13,7 +13,7 @@ Interfaces these tests expect (to be built by /implement-feature):
 import pytest
 
 from app.ai.guards import MathHold, Piece
-from app.domain.answer_leak import _MATH
+from app.domain.answer_leak import _MATH, math_parts
 
 TEXTS = [
     "ไม่มีสูตรเลย",
@@ -97,6 +97,29 @@ def test_AM13_math_left_open_is_checked_closed_and_sent_as_written(text, rest, c
 
     assert joined(hold.feed(text)) == "คือ "
     assert hold.finish() == [Piece(rest, check)]
+
+
+@pytest.mark.parametrize(
+    ("text", "answers"),
+    [
+        ("$x=7\\", ["x=7"]),  # a `\` at the end must not escape the added sign
+        ("$$x=7$ หรือ $x=-7$", ["x=7", "x=-7"]),  # opened with two signs, closed with one
+        ("$$x=7$ หรือ $x=-7", ["x=7", "x=-7"]),
+    ],
+)
+def test_AM13_badly_closed_math_is_still_read_by_the_checker(text: str, answers: list[str]):
+    # AC-4
+    hold = MathHold()
+    [left] = hold.feed(text) + hold.finish()
+
+    assert left.text == text
+    assert set(answers) <= set(math_parts(left.check))
+
+
+@pytest.mark.parametrize("sign", ["$", "$$", "\\"])
+def test_AM13_a_lone_sign_at_the_end_is_sent_unchecked(sign: str):
+    # AC-4: nothing to check
+    assert run(["ก", sign])[-1] == Piece(sign, None)
 
 
 def test_AM13_nothing_is_left_after_complete_text():

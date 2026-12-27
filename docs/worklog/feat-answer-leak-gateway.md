@@ -13,7 +13,7 @@
 - [x] 2. 🙋 (27 ธ.ค. · ok ทั้งหมด) Jam review spec และตัดสิน §10 (รวม ok ก่อนแก้ `config/ai.yaml` และข้อความสำรองใน `config/messages.yaml` ซึ่งเป็นไฟล์ shared)
 - [x] 3. 🤖 (27 ธ.ค.) `/spec-to-tests` → test แดงจาก acceptance criteria: `test_answer_leak_hold.py`, `test_answer_leak_stream.py`, `test_answer_leak_room.py` (AC-1 ถึง AC-20)
 - [x] 4. 🙋 (27 ธ.ค. · ok) Jam review test 3 ไฟล์ · ok เพิ่มแถว `answer_leak_retry/v1` ใน `OUTSIDE_BY_PROMPT`
-- [ ] 5. 🤖 `/implement-feature`: ตัวกัก math block + gateway
+- [x] 5. 🤖 (27 ธ.ค.) `/implement-feature`: ตัวกัก math block (`app/ai/guards.py`) + gateway + `check_leak(allowed=…)` + prompt `answer_leak_retry` v1 + `config/ai.yaml` v1.32 · red → green 1 รอบ · เพิ่ม test กรณีขอบ 2 ตัวใน `test_answer_leak_hold.py`
 - [ ] 6. 🤖 ต่อเข้าห้องติว 3 จุดที่ stream (ห้องบน DB และห้องเดโม่ในเครื่อง)
 - [ ] 7. 🙋🤖 ลองกับ Vertex (Jam ok ก่อนรัน): ข้อความติวปกติถูกจับผิดกี่ครั้ง และ TTFT เพิ่มเท่าไร
 - [ ] 8. 🤖 อัปเดต `ai-orchestration.md` §2.9 และ `answer-leak-check.md`
@@ -31,7 +31,7 @@
 
 ## Next step
 
-ขั้น 5: `/implement-feature specs/features/ai/answer-leak-stream.md` (ตัวกัก math block + gateway)
+ขั้น 6: ส่ง `AnswerGuard` จาก `reply_events`, `greeting_events` (DB + เดโม่), `tutor_events` · `room.answer_leak_fallback` ใน `config/messages.yaml` · ให้ `test_answer_leak_room.py` เขียว
 
 ## Waiting on
 

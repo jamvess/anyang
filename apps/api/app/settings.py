@@ -251,6 +251,9 @@ class GuardsConfig(_Strict):
     max_topic_name_chars: int = Field(ge=1)  # grapheme clusters, scope-edit-chat.md §2.2
     max_scope_reason_chars: int = Field(ge=1)  # grapheme clusters, scope-edit-chat.md §2.2
     answer_leak_check: bool
+    # answer-leak-stream.md §2.3
+    answer_leak_retries: int = Field(ge=0)
+    answer_leak_retry_prompt: str = Field(min_length=1)
 
 
 class TargetsConfig(_Strict):
