@@ -12,8 +12,8 @@
 - [x] 1. 🤖 (27 ธ.ค. · draft) แก้ spec `specs/features/tutor/demo-room.md` §2 I (นับขั้น) และ K ข้อ 2 (ยังไม่จบ) + AC ใหม่ · อัปเดต `specs/features/check/sympy-service.md` §10 ข้อ 8
 - [x] 2. 🙋 (27 ธ.ค. · ok ตามข้อเสนอ) Jam ตัดสินกฎใน spec
 - [x] 3. 🤖 (27 ธ.ค.) เขียน test แดงใน `apps/api/tests/unit/test_hint_ladder.py`, `test_demo_room.py` และทางที่ใช้ DB (`test_room_answers_db.py`)
-- [ ] 4. 🙋 Jam review test
-- [ ] 5. 🤖 แก้ `app/domain/checker.py`, `app/domain/hint_ladder.py`, `app/services/photo_check.py` จน test เขียว · เทียบโจทย์สมการ 11 ข้อใน golden set ก่อนและหลัง (ในเครื่อง ไม่เรียก model)
+- [x] 4. 🙋 (27 ธ.ค. · ok) Jam review test · ให้ `continue` ของสมการใช้ทุก env
+- [x] 5. 🤖 (27 ธ.ค.) แก้ `app/domain/checker.py`, `app/domain/hint_ladder.py`, `app/services/photo_check.py` จน test เขียว · เทียบโจทย์สมการ 11 ข้อใน golden set ก่อนและหลัง (ในเครื่อง ไม่เรียก model)
 
 ## Definition of done
 
@@ -26,10 +26,11 @@
 
 - 2026-12-27 · ใช้ directive ที่มีอยู่ (`ask_working`, `continue`) ไม่เพิ่ม verdict ใหม่ · prompt `explain_check` v3 ไม่ต้องแก้ และไม่ต้องเรียก Vertex
 - 2026-12-27 · `demo-room.md` §10 ข้อ 7 ตามข้อเสนอ: (ก) ลอกโจทย์ 1 บรรทัดแล้วตอบราก = ผ่าน (ข) ยังไม่บอกค่า = `continue` (ค) LLM เป็นผู้ตัดสิน = ใช้แค่กฎขาดวิธีทำ
+- 2026-12-27 · นอก `local` ไม่มี hint ladder จึงไม่มี `continue` · Jam ให้ใช้ `continue` ทุก env เฉพาะสมการที่ยังไม่บอกค่า (`demo-room.md` §10 ข้อ 7 ง) · ขั้นสะสมอ่านผ่าน `RoomState.steps_before`
 
 ## Next step
 
-ขั้น 4: รอ Jam review test และตัดสินว่านอก local ใช้กฎ "ยังไม่จบ" ของสมการไหม (นอก local ไม่มี hint ladder จึงไม่มี `continue`)
+รอ Jam ok ขั้น 5 แล้ว `/work-done`
 
 ## Waiting on
 

@@ -376,8 +376,15 @@ class DbRoomState:
         wrong = await self._db(
             "wrong attempts", lambda: self._problems.count_wrong_attempts(problem_id), 0
         )
-        steps = await self._db("working steps", lambda: self._problems.working_steps(problem_id), 0)
-        return LadderProgress(wrong_before=wrong, steps_before=steps)
+        return LadderProgress(wrong_before=wrong, steps_before=await self._saved_steps(problem_id))
+
+    async def steps_before(self, key: str, pending: PendingProblem) -> int:
+        if not await self._is_pending(key, pending):
+            return 0
+        return await self._saved_steps(UUID(pending.problem_id))
+
+    async def _saved_steps(self, problem_id: UUID) -> int:
+        return await self._db("working steps", lambda: self._problems.working_steps(problem_id), 0)
 
     async def note_try(
         self, key: str, pending: PendingProblem, *, wrong: bool = False, steps: int = 0

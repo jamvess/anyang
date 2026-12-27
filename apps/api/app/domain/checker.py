@@ -175,11 +175,87 @@ _FUNCTION_LABEL = re.compile(
 _LETTER = re.compile(r"^\s*[a-zA-Z]\s*$")
 
 
-def working_steps(lines: list[str]) -> int:
+# --- equations: roots and steps (demo-room.md §2 I item 7) ---
+
+# "x=1 or x=-1" is written with a comma, a semicolon, a word or a logic sign.
+_OR = re.compile(r"หรือ|และ|\b(?:or|and)\b|\\(?:lor|land|vee|wedge|quad|qquad)(?![a-zA-Z])|\\\\|;")
+_TEXT = re.compile(r"\\(?:text|mathrm|textrm)\s*\{([^{}]*)\}")
+_THAI = re.compile(r"[\u0e00-\u0e7f]+")
+_ARROW = re.compile(r"\\(?:Rightarrow|implies|therefore|to|rightarrow)(?![a-zA-Z])|[=-]>|∴|⇒|\$")
+# x, x_1, x_{12}, \theta
+_GREEK = r"\\(?:alpha|beta|theta|varphi|phi|omega|lambda|mu)(?![a-zA-Z])"
+_NAME = re.compile(rf"(?:[a-zA-Z]|{_GREEK})(?:_(?:\w|\{{\w+\}}))?")
+# What a value may be written with besides digits: commands (\ln, \frac, \pi, \pm), the same
+# names typed without a backslash, and e.
+_VALUE_WORDS = re.compile(
+    rf"(?!{_GREEK})\\[a-zA-Z]+|(?<![a-zA-Z])(?:ln|log|sqrt|sin|cos|tan|exp|pi|e)(?![a-zA-Z])"
+)
+
+
+def _parts(line: str) -> list[str]:
+    """The equations of one line: `x=1, x=-1` has two. A comma inside brackets splits nothing."""
+    text = _OR.sub(",", _TEXT.sub(r" \1 ", line))
+    text = _ARROW.sub(" ", _THAI.sub(" ", text))
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in "({[":
+            depth += 1
+        elif ch in ")}]":
+            depth = max(0, depth - 1)
+        elif ch == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return [part.strip() for part in parts if part.strip()]
+
+
+def _is_value(text: str) -> bool:
+    return bool(text) and not re.search(r"[a-zA-Z]", _VALUE_WORDS.sub("", text))
+
+
+def _gives_value(part: str) -> bool:
+    """`x = 1`, `1 = x`, or a value on its own (the `-1` of `x=1, -1`)."""
+    sides = [side.strip() for side in EQUALS.split(part)]
+    if len(sides) == 1:
+        return _is_value(sides[0])
+    if len(sides) != 2:
+        return False
+    left, right = sides
+    return bool(
+        (_NAME.fullmatch(left) and _is_value(right)) or (_NAME.fullmatch(right) and _is_value(left))
+    )
+
+
+def _equation_steps(lines: list[str]) -> int:
+    """All the values together are one step, the answer; any other equation is one step, and a
+    chain `a = b = c` counts as in the other formats."""
+    parts = [part for line in lines for part in _parts(line)]
+    others = [part for part in parts if not _gives_value(part)]
+    steps = sum(working_steps([part]) if len(EQUALS.findall(part)) > 1 else 1 for part in others)
+    return steps + (len(others) < len(parts))
+
+
+def no_value_given(
+    verdict: Verdict, lines: list[str], *, answer_format: AnswerFormat, decided_by: DecidedBy
+) -> bool:
+    """An equation answer that is right so far but never says what x is: `x-1=0`, `x+1=0`
+    (demo-room.md §2 K item 2). Not when the LLM decided: SymPy could not read those lines, so
+    they may give x in a way this code does not know."""
+    return (
+        verdict == "correct"
+        and answer_format == "equation"
+        and decided_by == "sympy"
+        and not any(_gives_value(part) for line in lines for part in _parts(line))
+    )
+
+
+def working_steps(lines: list[str], answer_format: AnswerFormat | None = None) -> int:
     """Steps of working: each line, plus each `=` inside a line, since `extract_answer` keeps a
     chain `a = b` on one line. A leading `=` continues the line before, so it adds nothing more;
     a left side that only names the answer (`x =`, `f'(x) =`) adds nothing either; blank lines
-    count nothing (demo-room.md §2 I item 5)."""
+    count nothing (demo-room.md §2 I item 5). An ``equation`` is counted by item 7."""
+    if answer_format == "equation":
+        return _equation_steps(lines)
     steps = 0
     for line in lines:
         text = line.strip()

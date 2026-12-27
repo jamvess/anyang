@@ -321,3 +321,27 @@ def test_AM05_an_equation_with_no_value_goes_on_in_every_room(
     )
 
     assert chosen == expected
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param(r"\theta=\frac{\pi}{2}", id="a Greek name"),
+        pytest.param(r"x=\frac{1+\sqrt{5}}{2}", id="a root in a fraction"),
+        pytest.param(r"x=1 \\ x=-1", id="a LaTeX line break"),
+        pytest.param(r"\therefore x=2e", id="an arrow and e"),
+    ],
+)
+def test_AM05_other_ways_to_give_a_value(line):
+    # AC-51, AC-54: a complete answer must never get stuck on "not finished yet".
+    assert (
+        checker.no_value_given("correct", [line], answer_format="equation", decided_by="sympy")
+        is False
+    )
+    assert checker.working_steps([line], "equation") == 1
+
+
+@pytest.mark.parametrize("line", [r"2\theta=\pi", r"x=\theta", "x^{2}=4", "x=3-x"])
+def test_AM05_a_name_on_both_sides_or_a_coefficient_gives_no_value(line):
+    # AC-54
+    assert checker.no_value_given("correct", [line], answer_format="equation", decided_by="sympy")

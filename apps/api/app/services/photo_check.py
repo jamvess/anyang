@@ -22,7 +22,13 @@ from pydantic import BaseModel
 from app.ai.call_context import AICallContext
 from app.ai.gateway import AIProviderError, AISchemaError, Gateway, Image
 from app.auth import AuthContext, get_auth
-from app.domain.checker import CheckResult, ErrorType, working_missing, working_steps
+from app.domain.checker import (
+    CheckResult,
+    ErrorType,
+    no_value_given,
+    working_missing,
+    working_steps,
+)
 from app.domain.hint_ladder import Directive, attempt_outcome, decide_directive, unfinished
 from app.models.room import (
     DoneEvent,
@@ -292,10 +298,17 @@ async def _verdict_and_explanation(
     steps are counted on the ladder (§2 K item 4), or the problem's one attempt is recorded."""
     settings = get_settings().learning
     progress = await state.ladder(key, pending)
-    steps = working_steps(lines)
+    answer_format = pending.problem.answer_format
+    steps = working_steps(lines, answer_format)
+    if progress:
+        steps_before = progress.steps_before
+    elif answer_format == "equation":  # `continue` without a ladder (§2 K item 2)
+        steps_before = await state.steps_before(key, pending)
+    else:
+        steps_before = 0
     no_working = working_missing(
         result.verdict,
-        steps + (progress.steps_before if progress else 0),  # §2 K item 3
+        steps + steps_before,  # §2 K item 3
         settings.checker,
     )
     directive = decide_directive(
@@ -303,6 +316,9 @@ async def _verdict_and_explanation(
         give_up=False,
         unfinished=unfinished(result.verdict, lines[-1]) if lines else False,
         no_working=no_working,
+        no_value=no_value_given(
+            result.verdict, lines, answer_format=answer_format, decided_by=result.decided_by
+        ),
         wrong_before=progress.wrong_before if progress else None,
         cfg=settings.tutoring,
     )

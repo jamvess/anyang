@@ -186,6 +186,11 @@ class RoomState(Protocol):
         ladder: then every finished answer gets the solution, as AM-07 says today."""
         ...
 
+    async def steps_before(self, key: str, pending: PendingProblem) -> int:
+        """The right working steps sent before for ``pending``, in a state with no ladder: an
+        equation still goes on there (demo-room.md §2 K item 2)."""
+        ...
+
     async def note_try(
         self, key: str, pending: PendingProblem, *, wrong: bool = False, steps: int = 0
     ) -> None:
@@ -274,6 +279,9 @@ class InMemoryRoomState:
 
     async def ladder(self, key: str, pending: PendingProblem) -> LadderProgress | None:
         return None
+
+    async def steps_before(self, key: str, pending: PendingProblem) -> int:
+        return 0
 
     async def note_try(
         self, key: str, pending: PendingProblem, *, wrong: bool = False, steps: int = 0

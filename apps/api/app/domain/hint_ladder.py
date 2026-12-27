@@ -60,13 +60,18 @@ def decide_directive(
     no_working: bool,
     wrong_before: int | None,
     cfg: TutoringConfig,
+    no_value: bool = False,
 ) -> Directive:
     """The table of §2 K item 1; the first row that matches wins.
 
     ``wrong_before`` is how many wrong answers this problem already had; None means the room
-    has no ladder (not local), where every finished answer gets the solution as AM-07 says."""
+    has no ladder (not local), where every finished answer gets the solution as AM-07 says.
+    ``no_value`` (an equation answer that does not say what x is yet) goes on in every room:
+    nothing in it is wrong, so AM-07 does not apply (§10 item 7)."""
     if give_up:
         return "reveal"
+    if no_value:
+        return "continue"
     ladder = wrong_before is not None
     if ladder and unfinished:
         return "continue"
