@@ -11,7 +11,7 @@
 
 - [x] 1. 🤖 (27 ธ.ค. · draft) แก้ spec `specs/features/tutor/demo-room.md` §2 I (นับขั้น) และ K ข้อ 2 (ยังไม่จบ) + AC ใหม่ · อัปเดต `specs/features/check/sympy-service.md` §10 ข้อ 8
 - [x] 2. 🙋 (27 ธ.ค. · ok ตามข้อเสนอ) Jam ตัดสินกฎใน spec
-- [ ] 3. 🤖 เขียน test แดงใน `apps/api/tests/unit/test_hint_ladder.py`, `test_demo_room.py` และทางที่ใช้ DB (`test_room_answers_db.py`)
+- [x] 3. 🤖 (27 ธ.ค.) เขียน test แดงใน `apps/api/tests/unit/test_hint_ladder.py`, `test_demo_room.py` และทางที่ใช้ DB (`test_room_answers_db.py`)
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 แก้ `app/domain/checker.py`, `app/domain/hint_ladder.py`, `app/services/photo_check.py` จน test เขียว · เทียบโจทย์สมการ 11 ข้อใน golden set ก่อนและหลัง (ในเครื่อง ไม่เรียก model)
 
@@ -29,7 +29,7 @@
 
 ## Next step
 
-ขั้น 3: เขียน test แดงตาม AC-51 ถึง AC-57
+ขั้น 4: รอ Jam review test และตัดสินว่านอก local ใช้กฎ "ยังไม่จบ" ของสมการไหม (นอก local ไม่มี hint ladder จึงไม่มี `continue`)
 
 ## Waiting on
 

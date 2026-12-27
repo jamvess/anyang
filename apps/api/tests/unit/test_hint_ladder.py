@@ -7,6 +7,7 @@ The number of hints comes from ``tutoring.max_hints_before_solution``, read from
 
 import pytest
 
+from app.domain import checker
 from app.domain.hint_ladder import attempt_outcome, decide_directive, unfinished
 from app.settings import get_settings
 
@@ -206,3 +207,117 @@ def test_PM02_no_hints_at_all_still_counts_a_right_answer():
 )
 def test_AM05_other_ways_to_write_an_operator(last_line):
     assert unfinished("correct", last_line) is True
+
+
+# --- equations: working and a value of x (27 Dec · demo-room.md §2 I item 7, K item 2) -----------
+#
+# Interfaces these tests expect: `working_steps(lines, answer_format=None)` and
+# `no_value_given(verdict, lines, *, answer_format, decided_by)` in app/domain/checker.py.
+
+
+@pytest.mark.parametrize(
+    ("lines", "steps"),
+    [
+        # AC-51: the roots alone are one step, however they are written
+        pytest.param(["x=1", "x=-1"], 1, id="two lines"),
+        pytest.param(["x=1, x=-1"], 1, id="one line"),
+        pytest.param(["x=1", "x=-1", "x=1, x=-1"], 1, id="said twice"),
+        pytest.param(["x=1 หรือ x=-1"], 1, id="or in Thai"),
+        pytest.param([r"x=1 \text{ or } x=-1"], 1, id="or in LaTeX text"),
+        pytest.param([r"x=\pm 1"], 1, id="plus-minus"),
+        pytest.param(["x_1=1, x_2=-1"], 1, id="numbered roots"),
+        pytest.param(["x=1, -1"], 1, id="name written once"),
+        pytest.param(["1=x"], 1, id="the other way round"),
+        pytest.param([r"x=0, x=\ln(2)"], 1, id="a value with a function"),
+        pytest.param([r"x = -\frac{\sqrt{3}}{2}"], 1, id="a fraction"),
+        # AC-52: any other equation is a step
+        pytest.param(["3x^{2}-3=0"], 1, id="an equation"),
+        pytest.param(["3x^{2}-3=0", "x=1, x=-1"], 2, id="equation, roots"),
+        pytest.param(["f'(x)=3x^{2}-3", "x=1", "x=-1"], 2, id="derivative, roots"),
+        pytest.param(["x-1=0", "x+1=0"], 2, id="factors"),
+        pytest.param(["2x=2", "x=1"], 2, id="2x is not a value"),
+        pytest.param(["x=1", " ", ""], 1, id="blank lines"),
+    ],
+)
+def test_AM04_working_steps_of_an_equation(lines, steps):
+    assert checker.working_steps(lines, "equation") == steps
+
+
+@pytest.mark.parametrize("answer_format", [None, "expression", "factored"])
+@pytest.mark.parametrize(
+    ("lines", "steps"),
+    [
+        (["(x^2-7^2) = (x-7)(x+7)"], 2),
+        (["(x-7)(x+7)"], 1),
+        (["x^2-49", "= (x-7)(x+7)"], 2),
+        (["a = b = c"], 3),
+    ],
+)
+def test_AM07_working_steps_of_other_formats_stay(lines, steps, answer_format):
+    # AC-53
+    assert checker.working_steps(lines, answer_format) == steps
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        pytest.param(["3x^{2}-3=0"], True, id="the problem alone"),
+        pytest.param(["x-1=0", "x+1=0"], True, id="factors"),
+        pytest.param(["3x^{2}-3=0", "(x-1)(x+1)=0"], True, id="one step"),
+        pytest.param(["x=1", "x=-1"], False, id="roots"),
+        pytest.param(["3x^{2}-3=0", "x=1", "x=-1", "x^{2}=1"], False, id="roots before the end"),
+    ],
+)
+def test_AM05_an_equation_with_no_value_is_not_finished(lines, expected):
+    # AC-54
+    assert (
+        checker.no_value_given("correct", lines, answer_format="equation", decided_by="sympy")
+        is expected
+    )
+
+
+@pytest.mark.parametrize(
+    ("verdict", "answer_format", "decided_by"),
+    [
+        pytest.param("incorrect", "equation", "sympy", id="wrong"),
+        pytest.param("correct_with_flaw", "equation", "sympy", id="flaw"),
+        pytest.param("correct", "equation", "llm", id="the LLM decided"),
+        pytest.param("correct", "expression", "sympy", id="another format"),
+    ],
+)
+def test_AM05_no_value_is_only_for_an_equation_sympy_found_right(
+    verdict, answer_format, decided_by
+):
+    # AC-54
+    lines = ["x-1=0", "x+1=0"]
+
+    assert (
+        checker.no_value_given(verdict, lines, answer_format=answer_format, decided_by=decided_by)
+        is False
+    )
+
+
+@pytest.mark.parametrize(
+    ("wrong_before", "give_up", "no_working", "expected"),
+    [
+        pytest.param(0, False, False, "continue", id="ladder"),
+        pytest.param(None, False, False, "continue", id="no ladder (staging)"),
+        pytest.param(None, False, True, "continue", id="before missing working"),
+        pytest.param(None, True, False, "reveal", id="giving up wins"),
+    ],
+)
+def test_AM05_an_equation_with_no_value_goes_on_in_every_room(
+    wrong_before, give_up, no_working, expected
+):
+    # AC-58
+    chosen = decide_directive(
+        "correct",
+        give_up=give_up,
+        unfinished=False,
+        no_value=True,
+        no_working=no_working,
+        wrong_before=wrong_before,
+        cfg=tutoring(),
+    )
+
+    assert chosen == expected
