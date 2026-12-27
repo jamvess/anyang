@@ -35,6 +35,13 @@ uv run --project apps/api pytest evals/test_run_checker.py
 
 การให้คะแนนลายมือ (`extract_answer`) ยังอยู่ที่ `poc/P1/score.py`
 
+**`run_answer_leak.py`** · ลองตัวกันเฉลยหลุดกับ model จริง (`specs/features/ai/answer-leak-stream.md` AC-21, §10 ข้อ 4 · AM-13) · โจทย์อยู่ที่ `answer_leak/problems.jsonl` · คนอ่านผลแล้วใส่ `label` ใน `answer_leak/results/<name>.jsonl` (`stops`: `"answer"` = หยุดถูก, `"not_answer"` = หยุดผิด · `revealed`: `"not_answer"` = ไม่ใช่เฉลย) แล้วรัน `--score-only` · ไม่ใส่ label นับเป็นกรณีแย่ที่สุด
+
+```bash
+AI_PROVIDER=live uv run --project apps/api python evals/run_answer_leak.py
+uv run --project apps/api pytest evals/test_run_answer_leak.py
+```
+
 ## รูปแบบ label
 
 **handwriting/labels.jsonl** · ดู [คู่มือ label ลายมือ](#คู่มือ-label-ลายมือ--p1)
