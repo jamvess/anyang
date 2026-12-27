@@ -127,3 +127,26 @@ def test_AM13_nothing_is_left_after_complete_text():
     hold.feed("ลอง $x$ ดู")
 
     assert hold.finish() == []
+
+
+def test_AM13_math_opened_with_two_signs_and_closed_with_one_does_not_swallow_the_next():
+    # AC-23
+    text = "คำตอบคือ $$x+1$ ลองตรวจ $$x=2$$ ดู"
+
+    for chunks in [[text], list(text)]:
+        pieces = run(chunks)
+        assert joined(pieces) == text
+        assert blocks(pieces) == ["$x+1$", "$$x=2$$"]
+
+
+@pytest.mark.parametrize(
+    ("text", "check"),
+    [
+        ("$(x-7)(x+7", "$(x-7)(x+7)$"),
+        (r"$$\frac{1}{2", r"$$\frac{1}{2}$$"),
+        (r"$\{7,-7", r"$\{7,-7\}$"),
+    ],
+)
+def test_AM13_brackets_left_open_are_closed_for_the_check(text: str, check: str):
+    # AC-24
+    assert run([text]) == [Piece(text, check)]

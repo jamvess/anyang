@@ -13,7 +13,7 @@ import queue
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, partial
 from typing import Any
 
 import sympy
@@ -54,11 +54,14 @@ _EULER = sympy.Symbol("e")
 _LETTER_TIMES = re.compile(r"(?<![\\a-zA-Z])([a-zA-Z])\(")
 # §2.1 item 7: a function written without brackets, `\cos 3x`. Without its space antlr reads a
 # symbol `cosx`; with it, `\cos x \cdot 3` as cos(3x). A `/` after it reads two ways: left alone.
-_POWER = r"(?:\^(?:\{[^{}]*\}|\w))?"
+_POWER = r"(?:\^(?:\{[^{}]*\}|\w(?!\d)))?"
 _BARE_FUNCTION = re.compile(
     r"(\\(?:arcsin|arccos|arctan|sinh|cosh|tanh|sin|cos|tan|cot|sec|csc|ln|log|exp)(?![a-zA-Z])"
-    rf"{_POWER})(?:\s|\\[,;:! ])*(\d*[a-zA-Z]{_POWER})(?![a-zA-Z^_])(?!\s*/)"
+    rf"{_POWER})(?:\s|\\[,;:! ])*(\d*[a-zA-Z]{_POWER})(?![a-zA-Z\d^_])"
+    r"(?!\s*(?:/|\\div(?![a-zA-Z])))"
 )
+# `\ln 2x(x+1)`: also two ways, but `\cos x(2x)` is common, so both are tried (AC-34).
+_MAYBE_ARGUMENT = re.compile(r"\s*(?:\(|\\left\s*\(|\\sqrt|\\[dt]?frac)")
 
 
 @dataclass(frozen=True)
@@ -109,12 +112,23 @@ def _split_top_level(text: str, separator: str) -> list[str]:
     return parts
 
 
-def _bracket_functions(latex: str) -> str:
-    return _BARE_FUNCTION.sub(r"\1(\2)", latex)
+def _bracket_functions(latex: str, *, wide: bool = False) -> str:
+    """``wide``: a function that may go on after its first letter stays as it was written."""
+
+    def bracket(match: re.Match[str]) -> str:
+        if wide and _MAYBE_ARGUMENT.match(latex, match.end()):
+            return match[0]
+        return f"{match[1]}({match[2]})"
+
+    return _BARE_FUNCTION.sub(bracket, latex)
 
 
-def _parse(latex: str) -> sympy.Expr:
-    latex = _bracket_functions(latex)
+def _reads_two_ways(latex: str) -> bool:
+    return _bracket_functions(latex) != _bracket_functions(latex, wide=True)
+
+
+def _parse(latex: str, *, wide: bool = False) -> sympy.Expr:
+    latex = _bracket_functions(latex, wide=wide)
     # The lark backend silently misreads lines such as 2x\sin(x)+x^{2}\cos(x) (PoC P1).
     try:
         expr = parse_latex(_LETTER_TIMES.sub(r"\1\\cdot(", latex), backend="antlr")
@@ -123,24 +137,25 @@ def _parse(latex: str) -> sympy.Expr:
     return expr.xreplace({_EULER: sympy.E})
 
 
-def _classify(latex: str, answer_format: AnswerFormat) -> _Line:
-    text = _SPACING.sub("", _bracket_functions(latex)).removeprefix("=")
+def _classify(latex: str, answer_format: AnswerFormat, *, wide: bool = False) -> _Line:
+    parse = partial(_parse, wide=wide)
+    text = _SPACING.sub("", _bracket_functions(latex, wide=wide)).removeprefix("=")
     if not text:
         raise _Unsupported
     parts = [_split_top_level(part, "=") for part in _split_top_level(text, ",")]
     if len(parts) == 1:
         sides = parts[0]
         if len(sides) == 1:
-            return _Expression([_parse(sides[0])])
+            return _Expression([parse(sides[0])])
         definition = _DEFINITION.fullmatch(sides[0])
         if definition:
             if len(sides) != 2:
                 raise _Unsupported
-            return _Definition(len(definition["primes"]), _parse(sides[1]).doit())
+            return _Definition(len(definition["primes"]), parse(sides[1]).doit())
         if answer_format != "equation":
-            return _Expression([_parse(side) for side in sides])
+            return _Expression([parse(side) for side in sides])
     if answer_format == "equation" and all(len(sides) == 2 for sides in parts):
-        return _Equation([(_parse(lhs), _parse(rhs)) for lhs, rhs in parts])
+        return _Equation([(parse(lhs), parse(rhs)) for lhs, rhs in parts])
     raise _Unsupported
 
 
@@ -288,10 +303,10 @@ def _in_factored_form(written: sympy.Expr, variable: sympy.Symbol | None) -> boo
 
 
 def _parse_answer(
-    answer_format: AnswerFormat, reference_answer: str, lines: list[str]
+    answer_format: AnswerFormat, reference_answer: str, lines: list[str], *, wide: bool = False
 ) -> tuple[_Line, list[_Line], sympy.Symbol | None]:
-    reference = _classify(reference_answer, answer_format)
-    written = [_classify(line, answer_format) for line in lines]
+    reference = _classify(reference_answer, answer_format, wide=wide)
+    written = [_classify(line, answer_format, wide=wide) for line in lines]
     if isinstance(reference, _Equation) != (answer_format == "equation") or isinstance(
         reference, _Definition
     ):
@@ -310,11 +325,30 @@ def _lines_ok(reference: _Line, written: list[_Line], variable: sympy.Symbol | N
 def evaluate_lines(
     answer_format: AnswerFormat, reference_answer: str, lines: list[str]
 ) -> SympyResult:
-    """Run the checks of spec §2 in this process. The worker pool calls this function."""
+    """Run the checks of spec §2 in this process. The worker pool calls this function.
+
+    With `\\ln 2x(x+1)` somewhere an answer is right when one of its two readings is, and wrong
+    only when both are (§2.1 item 7)."""
+    result = _evaluate(answer_format, reference_answer, lines)
+    if result.final_equal is None or (result.final_equal and all(result.line_ok)):
+        return result
+    if not any(map(_reads_two_ways, [reference_answer, *lines])):
+        return result
+    other = _evaluate(answer_format, reference_answer, lines, wide=True)
+    if other.final_equal is None or (other.final_equal and all(other.line_ok)):
+        return other
+    return result if result.final_equal else other
+
+
+def _evaluate(
+    answer_format: AnswerFormat, reference_answer: str, lines: list[str], *, wide: bool = False
+) -> SympyResult:
     if not lines:
         return _NOT_PARSED
     try:
-        reference, written, variable = _parse_answer(answer_format, reference_answer, lines)
+        reference, written, variable = _parse_answer(
+            answer_format, reference_answer, lines, wide=wide
+        )
         line_ok = _lines_ok(reference, written, variable)
 
         last = written[-1]

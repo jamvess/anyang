@@ -216,3 +216,26 @@ async def test_AM13_the_other_root_after_the_one_the_student_found_is_a_leak():
 
     assert await leaks("คำตอบคือ $7$ และ $-7$", ROOTS, **found) is True
     assert await leaks("คำตอบคือ $7$ เพราะ $7$ ยกกำลังสอง", ROOTS, **found) is False
+
+
+# --- AC-22, AC-23 · self-review of PR #211 --------------------------------------------------------
+
+
+async def test_AM13_both_roots_of_plus_minus_are_checked():
+    # AC-22: the negative root was rejected
+    golden = LeakProblem(r"x=\frac{-1+\sqrt{5}}{2}", "equation", "")
+
+    assert await leaks(r"คำตอบคือ $\frac{-1 \pm \sqrt{5}}{2}$", golden) is True
+    assert await leaks(r"คำตอบคือ $3 \pm 2$", LeakProblem("x=5", "equation", "")) is True
+    assert await leaks(r"คำตอบคือ $3 \pm 2$", LeakProblem("x=6", "equation", "")) is False
+
+
+@pytest.mark.parametrize(
+    ("reply", "leaked"),
+    [("คำตอบคือ $1$", True), ("ได้ $f(2)=1$", True), ("จาก $f(0)=1$ ที่โจทย์ให้", False)],
+)
+async def test_AM13_a_value_given_in_the_problem_may_still_be_the_answer(reply, leaked):
+    # AC-23
+    given = {"allowed": ("ให้ $f(0)=1$ หา $f(2)$",)}
+
+    assert await leaks(reply, LeakProblem("1", "expression", ""), **given) is leaked

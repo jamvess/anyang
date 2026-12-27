@@ -30,7 +30,8 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 7. ฟังก์ชันที่เขียนไม่มีวงเล็บ ใส่วงเล็บให้**ก่อน**ข้อ 1: `\cos x` → `\cos(x)`, `\sin 3x` → `\sin(3x)`, `\ln x^{2}` → `\ln(x^{2})` (เพิ่ม 27 ธ.ค. · §10 "ตัดสินเพิ่ม")
    - ฟังก์ชัน: `sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh ln log exp` มีเลขชี้กำลังได้ (`\sin^{2} x`)
    - argument คือตัวเลข (ถ้ามี) + ตัวอักษร 1 ตัว + เลขชี้กำลัง (ถ้ามี) · สิ่งที่ตามมา (`\cdot 3`, `(2x)`, `\sin x`) เป็นตัวคูณ ไม่ใช่ argument
-   - ตามด้วย `/` (`\cos x/2`) อ่านได้สองแบบ → ไม่ใส่วงเล็บ ทำเหมือนเดิม
+   - ตามด้วย `/` หรือ `\div` (`\cos x/2`) อ่านได้สองแบบ → ไม่ใส่วงเล็บ ทำเหมือนเดิม · `\sin x^10` (เลขชี้กำลังหลายหลักไม่มีปีกกา) ก็ไม่ใส่
+   - ตามด้วย `(`, `\sqrt`, `\frac` ทันที (`\ln 2x(x+1)`) อ่านได้สองแบบเช่นกัน แต่ `\cos x(2x)` พบบ่อย → ลองแบบตัวคูณก่อน ถ้าไม่ถูกทุกบรรทัด ลองแบบไม่ใส่วงเล็บ: แบบใดแบบหนึ่งถูก → ใช้แบบนั้น · แบบที่สองอ่านไม่ได้ → `parsed=False` ให้ LLM ตัดสิน · ผิดทั้งสองแบบ → ผิด
 
 ถ้าบรรทัดใดหรือเฉลย parse ไม่ได้ (เช่น มี `\text{…}` หรือ `\?`) → ทั้งข้อ `parsed = false`
 
@@ -161,7 +162,8 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 
 - **AC-31 (AM-04)** Given เฉลย `2x\cos(x)-x^{2}\sin(x)` บรรทัด `2x\cos x-x^{2}\sin x` (และสลับฝั่ง) When ตรวจ Then `parsed=True`, `final_equal=True` · เครื่องหมายผิด → `final_equal=False`
 - **AC-32 (AM-04)** ตัวคูณที่ตามหลังไม่ถูกรวมใน argument: `\cos x \cdot 3` = `3\cos(x)`, `\cos 3x \cdot 3` = `3\cos(3x)`, `\cos x(2x)` = `2x\cos(x)`, `\ln x^{2}` = `\ln(x^{2})` Then `final_equal=True`
-- **AC-33 (AM-04)** `\cos x/2` Then `parsed=False` (เหมือนเดิม ให้ LLM ตัดสิน)
+- **AC-33 (AM-04)** `\cos x/2` Then `parsed=False` (เหมือนเดิม ให้ LLM ตัดสิน) · `\ln x \div 2`, `\sin x^10` เหมือนกัน
+- **AC-34 (AM-04)** เฉลย `\ln(2x(x+1))` บรรทัด `\ln 2x(x+1)` Then `final_equal=True` · เฉลย `\ln(x(x+1))` บรรทัด `\ln x(x+1)` และเฉลย `\sin(x\sqrt{2})` บรรทัด `\sin x\sqrt{2}` Then ไม่ใช่ `final_equal=False`
 
 **ต่อกับ merge rules**
 
@@ -184,7 +186,7 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_sympy_service.py` แบบ table-driven (`parametrize`) ใช้ ans_xxx จาก golden set เป็น fixture | unit | AC-1 ถึง AC-22, AC-25 ถึง AC-28, AC-30 ถึง AC-33 |
+| `tests/unit/test_sympy_service.py` แบบ table-driven (`parametrize`) ใช้ ans_xxx จาก golden set เป็น fixture | unit | AC-1 ถึง AC-22, AC-25 ถึง AC-28, AC-30 ถึง AC-34 |
 | `tests/unit/test_sympy_service_timeout.py` งานที่ค้าง + timeout เล็ก | unit | AC-23, AC-24, AC-29, AC-boundary |
 | รัน service กับ 50 ข้อใน `evals/answers/labels.jsonl` นับ parse ได้, timeout, `final_equal` ตรงกับ label (worklog ขั้น 7) | eval | ทั้งหมด (ตัวเลขตั้งต้นให้ P2) |
 

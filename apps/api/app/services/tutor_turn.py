@@ -58,7 +58,9 @@ def answer_guard(problem: CheckProblem | ProblemRecord, lines: Sequence[str] = (
     ``lines``: the working the student sent to be checked, which `hint_1` quotes."""
     # `problems` keeps no expression of its own, so the math of the text stands in for it.
     leak = LeakProblem(problem.reference_answer, problem.answer_format, expression="")  # type: ignore[arg-type]
-    sent = (f"${line.replace('$', '')}$" for line in lines)
+    written = [line.replace("$", "") for line in lines]
+    # One side of the student's own line may be quoted alone too; one of the problem may not.
+    sent = (f"${math}$" for line in written for math in dict.fromkeys([line, *line.split("=")]))
     fallback = get_settings().messages.room.answer_leak_fallback
     return AnswerGuard(leak, (problem.text, *sent), fallback)
 

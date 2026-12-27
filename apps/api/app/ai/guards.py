@@ -13,6 +13,8 @@ from app.math.answer_leak import LeakProblem
 
 _OPENING = re.compile(r"(?<!\\)\$\$?")
 _CLOSED = re.compile(r"(\$\$|\$(?!\$)).+?(?<!\\)\1", re.DOTALL)
+_BRACKET = re.compile(r"\\[{}]|[(){}\[\]]")
+_CLOSING = {"(": ")", "[": "]", "{": "}", r"\{": r"\}"}
 _LONE_SIGN = re.compile(r"(?<![\\$])\$(?=[^$])")
 
 
@@ -53,6 +55,10 @@ class MathHold:
             # `$` at the end may still become `$$`: `$$x$` does not match until its last sign.
             if block is None:
                 break
+            if lone := _closed_with_one(block.group()):
+                text = self._take(lone)
+                pieces.append(Piece(text, text[1:]))
+                continue
             text = self._take(block.end())
             pieces.append(Piece(text, text))
         return pieces
@@ -69,13 +75,35 @@ class MathHold:
         return taken
 
 
+def _closed_with_one(block: str) -> int | None:
+    r"""`$$x$ … $$`: where the math that opened with two signs and closed with one ends (§2.2
+    item 6). Not at the `$` of a `\text{… $x$ …}`, inside braces."""
+    lone = _LONE_SIGN.search(block)
+    if not block.startswith("$$") or lone is None or _open_brackets(block[: lone.start()]):
+        return None
+    return lone.end()
+
+
+def _open_brackets(math: str) -> str:
+    """The closing brackets that are missing, innermost first."""
+    missing: list[str] = []
+    for bracket in _BRACKET.findall(math):
+        if bracket in _CLOSING:
+            missing.append(_CLOSING[bracket])
+        elif missing and missing[-1] == bracket:
+            missing.pop()
+    return "".join(reversed(missing))
+
+
 def _closed(left: str) -> str | None:
     r"""Math left open, with the sign that closes it. A `\` at the end would escape that sign."""
     left = left.rstrip("\\")
     if not left.strip("$"):
         return None
     if not left.startswith("$$"):
-        return f"{left}$"
+        return f"{left}{_open_brackets(left)}$"
     if _LONE_SIGN.search(left):  # `$$x$ … $y`: read as `$x$ … $y$`, so each one is checked
         return f"{left[1:]}$"
-    return f"{left}$" if left.endswith("$") and not left.endswith("\\$") else f"{left}$$"
+    if left.endswith("$") and not left.endswith("\\$"):
+        return f"{left}$"
+    return f"{left}{_open_brackets(left)}$$"

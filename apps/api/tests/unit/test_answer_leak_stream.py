@@ -12,6 +12,7 @@ Interfaces these tests expect (to be built by /implement-feature):
 - `CallRecord.status = "answer_leak"` → `ai_calls.status = "degraded"`
 """
 
+import asyncio
 import json
 import logging
 
@@ -317,6 +318,25 @@ async def test_AM13_a_number_is_read_with_the_words_before_it():
     assert await reply(gateway, one) == "".join(in_passing)
     assert await reply(gateway, one) == f"คำตอบคือ {BREAK}{FALLBACK}"
     assert [r.status for r in records] == ["ok", "answer_leak", "answer_leak"]
+
+
+async def test_AM13_the_time_of_the_checks_is_not_the_time_of_the_model(monkeypatch):
+    # AC-25: each of the three checks takes longer than the whole budget of the model
+    budget = 0.2
+    fake = FakeProvider({"tutor_reply": [["ลอง $x$ ", "แล้ว $x^2$ ", "แล้ว $x^3$ ", "นะ"]]})
+    gateway, records = make_gateway(fake)
+    settings = gateway._config.purposes["tutor_reply"].model_copy(update={"timeout_s": budget})
+    monkeypatch.setitem(gateway._config.purposes, "tutor_reply", settings)
+    check_leak = gateway_module.check_leak
+
+    async def slow(*args, **kwargs):
+        await asyncio.sleep(budget * 1.5)
+        return await check_leak(*args, **kwargs)
+
+    monkeypatch.setattr(gateway_module, "check_leak", slow)
+
+    assert await reply(gateway) == "ลอง $x$ แล้ว $x^2$ แล้ว $x^3$ นะ"
+    assert [r.status for r in records] == ["ok"]
 
 
 # --- records and logs -----------------------------------------------------------------------------

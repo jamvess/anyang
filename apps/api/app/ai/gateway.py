@@ -491,7 +491,10 @@ class Gateway:
                 raise AIProviderError(f"{purpose}: cut at max_tokens before any text")
             while chunk is not None:
                 for piece in hold.feed(chunk) if hold else [Piece(chunk, None)]:
-                    yield await _checked(purpose, piece, guard, read)
+                    asked = loop.time()
+                    checked = await _checked(purpose, piece, guard, read)
+                    deadline += loop.time() - asked  # not the provider's time (§2.2 item 7)
+                    yield checked
                     read += piece.text
                 try:
                     chunk = await asyncio.wait_for(_next_chunk(chunks), deadline - loop.time())

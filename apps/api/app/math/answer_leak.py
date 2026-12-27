@@ -18,6 +18,7 @@ from app.domain.answer_leak import (
     answer_variable,
     math_parts,
     math_parts_as_written,
+    repeatable,
     text_match,
 )
 from app.domain.checker import AnswerFormat
@@ -170,16 +171,14 @@ async def check_leak(
         return LeakResult(False, None, None)
 
     variable = answer_variable(problem.reference_answer, problem.answer_format)
-    known = {part for text in allowed for part in math_parts(text, variable=variable)}
-    parts = math_parts(reply, before=before, variable=variable)
-    parts = [part for part in parts if part not in known]
+    known = {part for text in allowed for part in repeatable(text, variable)}
+    parts = math_parts(reply, before=before, variable=variable, known=known)
     part = text_match(parts, problem.reference_answer, problem.answer_format)
     if part is not None:
         return LeakResult(True, "text", part)
 
     # Spaces kept for SymPy (§2.1 item 3).
-    parts = math_parts_as_written(reply, before=before, variable=variable)
-    parts = [part for part in parts if _plain(part) not in known]
+    parts = math_parts_as_written(reply, before=before, variable=variable, known=known)
     if not parts:
         return LeakResult(False, None, None)
     if timeout_s is None:

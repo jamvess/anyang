@@ -173,3 +173,49 @@ def test_AM13_a_root_offered_without_its_variable_is_a_leak(reply, leaked):
 def test_AM13_the_value_a_limit_converges_to_is_offered(reply, leaked):
     # AC-16, AC-17
     assert leaks_by_text(reply, "0", "expression") is leaked
+
+
+# --- AC-21, AC-22, AC-24 · how models write a final answer (self-review of PR #211) ---------------
+
+ALIGNED = r"$$\begin{aligned}\frac{x^2-1}{x-1}&=\frac{(x-1)(x+1)}{x-1}\\&=x+1\end{aligned}$$"
+
+
+@pytest.mark.parametrize(
+    ("reply", "reference"),
+    [
+        (r"สรุป $\boxed{3}$", "3"),
+        (r"$$\boxed{x+1}$$", "x+1"),
+        (r"$$\boxed{\frac{1}{2}}$$", r"\frac{1}{2}"),
+        (r"คำตอบคือ $\mathbf{3}$", "3"),
+        (ALIGNED, "x+1"),
+        ("คำตอบคือ $3.$", "3"),
+        ("ได้ $x+1.$", "x+1"),
+    ],
+)
+def test_AM13_formatting_does_not_hide_the_answer(reply, reference):
+    # AC-21
+    assert leaks_by_text(reply, reference, "expression") is True
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        r"$x^2=49 \Rightarrow x=7$",
+        r"$\therefore x=7$",
+        "$x=7; x=-7$",
+        r"$x=7 \lor x=-7$",
+        r"$x \in \{7,-7\}$",
+        r"คำตอบคือ $\{-7, 7\}$",
+        r"$\boxed{x=7}$",
+    ],
+)
+def test_AM13_a_root_in_a_longer_formula_or_a_set_is_a_leak(reply):
+    # AC-21, AC-22
+    assert leaks_by_text(reply, ROOTS, "equation") is True
+
+
+@pytest.mark.parametrize("reply", [r"เมื่อ $x \to 0$", r"หา $\lim_{x \to 0} x$", r"$x \in \{1,2\}$"])
+def test_AM13_an_arrow_or_another_set_is_not_a_leak(reply):
+    # AC-24
+    assert leaks_by_text(reply, "0", "expression") is False
+    assert leaks_by_text(reply, ROOTS, "equation") is False
