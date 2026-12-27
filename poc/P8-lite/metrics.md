@@ -89,7 +89,7 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 
 | Metric | ค่า |
 |---|---|
-| merge ได้โดย CI เขียว (เกณฑ์ผ่านของ P8-lite) | PR #113 · กรอกตอน merge |
+| merge ได้โดย CI เขียว (เกณฑ์ผ่านของ P8-lite) | PR #113 merge 8 พ.ย. 2569 16:34 · CI เขียวครบ 3 ชุด (`api`, `api-integration`, `web`) · merge commit `616a567` · นับบรรทัดซ้ำจาก merge commit 27 ธ.ค. (`agent_lines.sh 616a567^1 616a567^2`) ได้ 203 · 459 เท่าเดิม |
 | % โค้ดที่ agent เขียน (`apps/api/app` · `apps/api/tests`) | 100% · 100% (203 · 459 บรรทัด) |
 | จำนวนรอบ red → green | 3 (ไม่มีรอบที่ต้องแก้ซ้ำ) · + test 2 ตัวที่เพิ่มหลัง review ถูกเขียนหลังโค้ด (ไม่ใช่ TDD) |
 | บั๊กที่จับได้ก่อน merge (แยกตามวิธีที่จับได้) | 3: Claude อ่านทวนตอน refactor 1 · `/code-review` 2 · unit test และ CI 0 (ทุกข้อเป็นกรณีที่ AC ไม่ได้เขียนไว้) |

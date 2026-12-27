@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 เติมช่องที่ยังว่างใน `poc/P8-lite/metrics.md`: แถว merge ใน §6 (PR #113 · CI · merge commit) · นับบรรทัดซ้ำจาก merge commit ของ #113
+- [x] 1. 🤖 (27 ธ.ค.) เติมช่องที่ยังว่างใน `poc/P8-lite/metrics.md`: แถว merge ใน §6 (PR #113 · CI · merge commit) · นับบรรทัดซ้ำจาก merge commit ของ #113
 - [ ] 2. 🙋 Jam ตัดสินแถว "อ่านผล `/code-review` และตัดสินใจ" ใน §4 (เลขที่จำได้ · "ไม่ได้จับเวลา" · หรือขอบบนจากเวลา commit)
 - [ ] 3. 🤖 ตัวเลขหลัง P8-lite: นับจาก PR ที่ merge แล้วตั้งแต่ #113 ถึงวันนี้ (% ที่ agent เขียนตามที่ประมาณใน PR · รอบ red → green · ผล self-review) ลงใน `metrics.md` §7 พร้อมคำสั่งนับซ้ำ
 - [ ] 4. 🤖 `/poc-report P8-lite` → `specs/poc/reports/P8-lite.md` (1 หน้า) + บรรทัด "ผล" ใน `specs/poc/README.md`
@@ -28,7 +28,7 @@
 
 ## Next step
 
-ขั้น 1: เติมแถว merge ใน §6 ของ `poc/P8-lite/metrics.md` จาก `gh pr view 113`
+ขั้น 2: ถาม Jam เรื่องเวลาอ่านผล `/code-review` (§4) · ช่วง commit `b9c5d09` 16:12:20 → `9cf3fc2` 16:19:45 = 7 นาที รวมเวลา Claude review + แก้
 
 ## Waiting on
 
