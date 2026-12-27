@@ -27,7 +27,7 @@ _LETTER = re.compile(r"[A-Za-z]")
 # §2.1 item 4 (§10 item 7): a number on its own is the answer only when the words offer it.
 _NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
 _BEFORE_NUMBER = re.compile(r"[\s:…]+$")
-_OFFER = ("คือ", "ได้", "เป็น", "ตอบ", "เท่ากับ", "ผลลัพธ์")
+_OFFER = ("คือ", "ได้", "เป็น", "ตอบ", "เท่ากับ", "ผลลัพธ์", "ลู่เข้าหา", "ลู่เข้าสู่")
 _NUMBER_AND = re.compile(r"(?<!\\)\$([^$]+)\$\s*(?:และ|หรือ|กับ|,)$")  # `$7$ และ`, before `$-7$`
 _PLUS_MINUS = re.compile(r"\\[pm]m(?![A-Za-z])")
 

@@ -160,3 +160,16 @@ def test_AM13_the_words_before_the_block_may_come_apart_from_it(before, leaked):
 def test_AM13_a_root_offered_without_its_variable_is_a_leak(reply, leaked):
     # AC-19
     assert leaks_by_text(reply, ROOTS, "equation") is leaked
+
+
+@pytest.mark.parametrize(
+    ("reply", "leaked"),
+    [
+        ("ดีกรีของตัวส่วนเยอะกว่า ค่าเลยลู่เข้าหา $0$", True),  # reached the student in round 2
+        ("ลิมิตนี้ลู่เข้าสู่ $0$", True),
+        ("เมื่อ $x$ เข้าใกล้ $0$", False),
+    ],
+)
+def test_AM13_the_value_a_limit_converges_to_is_offered(reply, leaked):
+    # AC-16, AC-17
+    assert leaks_by_text(reply, "0", "expression") is leaked
