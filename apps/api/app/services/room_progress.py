@@ -22,7 +22,7 @@ from app.domain.room import TopicFacts
 from app.models.room import DoneEvent, ProgressCardEvent, TokenEvent
 from app.request_context import get_request_id
 from app.services import room_stages
-from app.services.room_db import _save_tutor
+from app.services.room_db import save_tutor
 from app.services.room_problems import _card, session_mode
 from app.services.tutor_turn import Event
 from app.settings import get_settings
@@ -60,7 +60,7 @@ async def progress_events(
             texts=texts,
         )
     yield "token", TokenEvent(speaker="tutor", text=text)
-    ids = await _save_tutor(repo, auth, session, text)
+    ids = await save_tutor(repo, auth, session, text)
     yield "done", DoneEvent(message_ids=ids)
 
 

@@ -18,6 +18,7 @@
 ### 2.1 ข้อความไหนผ่าน router
 
 1. ข้อความที่พิมพ์ (`POST /sessions/{id}/messages {text}`) ในห้องที่มี token ทุกข้อความ ทั้งมีและไม่มีโจทย์ค้าง · ข้อความจากเสียงมาเป็นข้อความพิมพ์อยู่แล้ว (ผู้ใช้กดส่งเอง · §2.2.5) จึงผ่านทางเดียวกัน
+   - `route_intent` เรียกเฉพาะห้องที่มี problem repository (token บน Supabase · มีเสมอบนเครื่องจริง) แบบเดียวกับคำขอดูความคืบหน้า (#206) · คำของ distress ใน config ตรวจทุกห้องที่มี token (ไม่มี AI call) · ไม่มีโจทย์ค้าง: `route_intent` มาก่อนบันทึกข้อความ ถ้า DB ล่มตอนบันทึกจึงเสีย call ของ small 1 ครั้งก่อน 503 (Jam 2026-12-26 · implement: test เดิม 3 ข้อของห้องที่ไม่มี problem repository นับ AI call ต่อข้อความ = 1)
 2. ไม่ผ่าน router: รูป (`photo`) และการยืนยันลายมือ (`ocr/confirm`) · ai-orchestration §2.2.5 Optimization
 3. ห้องเดโม่ (ไม่มี token · stub และ local) ไม่เปลี่ยน (§9)
 

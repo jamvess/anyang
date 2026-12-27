@@ -124,6 +124,7 @@ class FakeRoomRepo:
         content: str | None,
         input_mode: str | None,
         card: Any = None,  # problem-card-history.md §6 (May ok 19 Nov · no assertion changed)
+        intent: str | None = None,  # intent-router.md §2.5 (Jam ok 26 Dec · no assertion changed)
     ) -> MessageRecord:
         self._touch()
         if self.fail_insert_role == role:
@@ -138,6 +139,7 @@ class FakeRoomRepo:
             attachment_path=None,
             attachment_name=None,
             created_at=stamp,
+            intent=intent,
         )
         self.messages[session_id].append(record)
         return record

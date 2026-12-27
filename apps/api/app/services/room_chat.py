@@ -5,15 +5,23 @@ the answer, or gives up (§2 K); an answer is checked like a photo (photo_check.
 a give-up gets the solution (photo_check.give_up_events). Otherwise
 the tutor replies, knowing the problem and the recent conversation. Everything happens inside
 the SSE stream, so a failure ends in a reply, never in an HTTP error.
+
+On the database (``route=True``) `route_intent` runs with `typed_answer`: a distress message gets
+the fixed reply and the problem stays pending; another intent is saved with the message
+(intent-router.md §2.2 item 3, §2.3, §2.5).
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 
 from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
+from app.domain.intent import Intent
 from app.models.check import TypedAnswer
+from app.models.room import DoneEvent, TokenEvent
+from app.services import room_intent
 from app.services.photo_check import give_up_events, typed_answer_events
 from app.services.room_state import STUDENT, TUTOR, RoomState, conversation_text
 from app.services.tutor_turn import NO_PROBLEM, Event, call_scope, reply_events
@@ -28,16 +36,22 @@ async def text_message_events(
     text: str,
     local: bool,
     call_context: AICallContext | None = None,
+    route: bool = False,
 ) -> AsyncIterator[Event]:
     pending = await state.pending_problem(key)
     # The pending problem without its reference (AM-13 · demo-room.md §2 C).
     problem = pending.problem.text if pending else NO_PROBLEM
     # Earlier turns only: the message being answered goes in `message` (§2 E item 4).
     conversation = conversation_text(await state.conversation(key))
-    await state.remember(key, STUDENT, text)
 
     if local and pending:
-        typed = await _typed_answer(gateway, problem, conversation, text, call_context)
+        typed, intent = await _read(gateway, problem, conversation, text, call_context, route)
+        if intent == "distress":  # wins over an answer and a give-up (intent-router.md AC-7, 8)
+            async with aclosing(_distress(state, key, text, call_context)) as care:
+                async for event in care:
+                    yield event
+            return
+        await state.remember(key, STUDENT, text, room_intent.saved_intent(intent))
         if typed is not None:
             # A photo preview still waiting for this problem would check it a second time.
             await state.take_preview(key)
@@ -51,6 +65,8 @@ async def text_message_events(
                 async for event in stream:
                     yield event
             return
+    else:
+        await state.remember(key, STUDENT, text)
 
     async def remember_reply(reply: str) -> AsyncIterator[Event]:
         # Only a finished reply is the tutor speaking (tutor_events calls this then).
@@ -63,6 +79,38 @@ async def text_message_events(
     ) as events:
         async for event in events:
             yield event
+
+
+async def _read(
+    gateway: Gateway,
+    problem: str,
+    conversation: str,
+    text: str,
+    call_context: AICallContext | None,
+    route: bool,
+) -> tuple[TypedAnswer | None, Intent]:
+    """`typed_answer`, and `route_intent` at the same time when the room routes (§2.2 item 3:
+    no extra wait while a problem is pending)."""
+    if not route:
+        return await _typed_answer(gateway, problem, conversation, text, call_context), "other"
+    return await asyncio.gather(
+        _typed_answer(gateway, problem, conversation, text, call_context),
+        room_intent.route_intent(gateway, problem, conversation, text, call_context),
+    )
+
+
+async def _distress(
+    state: RoomState, key: str, text: str, call_context: AICallContext | None
+) -> AsyncIterator[Event]:
+    """intent-router.md §2.3: the fixed reply; nothing is checked, so the problem stays."""
+    await state.remember(key, STUDENT, text, "distress")
+    room_intent.log_distress(
+        room_intent.ROUTE_INTENT, call_context.session_id if call_context else None
+    )
+    reply = room_intent.distress_reply()
+    yield "token", TokenEvent(speaker="tutor", text=reply)
+    saved = await state.remember(key, TUTOR, reply)
+    yield "done", DoneEvent(message_ids=[saved] if saved is not None else [])
 
 
 async def _typed_answer(

@@ -21,7 +21,9 @@ from app.db.errors import unavailable
 from app.domain.room import BuddyFacts
 
 _SESSION_COLUMNS = "id,exam_prep_id,started_at,ended_at"
-_MESSAGE_COLUMNS = "id,role,content,card,input_mode,attachment_path,attachment_name,created_at"
+_MESSAGE_COLUMNS = (
+    "id,role,content,card,input_mode,attachment_path,attachment_name,created_at,intent"
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,9 @@ class MessageRecord:
     attachment_path: str | None
     attachment_name: str | None
     created_at: datetime
+    # The user's message only: distress, emotion or off_topic (intent-router.md §2.5); never
+    # sent to the client (api.md `Message`).
+    intent: str | None = None
 
 
 @dataclass(frozen=True)
@@ -91,9 +96,11 @@ class RoomRepository(Protocol):
         content: str | None,
         input_mode: str | None,
         card: Mapping[str, Any] | None = None,
+        intent: str | None = None,
     ) -> MessageRecord:
         """``card`` is the row of a card: a progress card, or ``{"problem": ...}``
-        (problem-card-history.md §6)."""
+        (problem-card-history.md §6). ``intent`` is the router's intent of a user message
+        (intent-router.md §2.5)."""
         ...
 
     def profile_facts(self) -> ProfileFacts: ...
@@ -141,6 +148,7 @@ def _message(row: dict[str, Any]) -> MessageRecord:
         attachment_path=row["attachment_path"],
         attachment_name=row["attachment_name"],
         created_at=datetime.fromisoformat(row["created_at"]),
+        intent=row.get("intent"),
     )
 
 
@@ -261,6 +269,7 @@ class SupabaseRoomRepository:
         content: str | None,
         input_mode: str | None,
         card: Mapping[str, Any] | None = None,
+        intent: str | None = None,
     ) -> MessageRecord:
         row = {
             "tenant_id": str(tenant_id),
@@ -269,6 +278,7 @@ class SupabaseRoomRepository:
             "content": content,
             "input_mode": input_mode,
             "card": dict(card) if card is not None else None,
+            "intent": intent,
         }
         return self._run(
             "messages insert",

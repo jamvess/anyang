@@ -240,6 +240,7 @@ async def test_AI01_image_inputs_still_work(tmp_path: Path) -> None:
 # until someone states what it leaves outside its blocks.
 OUTSIDE_BY_PROMPT = {
     "buddy_scene/v1": set(),
+    "route_intent/v1": set(),  # intent-router.md AC-17 (Jam ok 26 Dec)
     "check_answer/v1": {"reference_answer", "answer_format", "sympy_result", "hints"},
     "check_answer/v2": {"answer_format", "sympy_result", "hints"},
     "classify_material/v1": {"file_name"},

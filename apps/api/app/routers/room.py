@@ -35,6 +35,7 @@ from app.db.planner import PlannerRepository, get_room_planner_repository
 from app.db.room import PrepRecord, RoomRepository, SessionRecord, get_room_repository
 from app.db.room_problems import ProblemRecord, ProblemRepository, get_problem_repository
 from app.domain.exam_prep import bangkok_today, days_left
+from app.domain.intent import Intent, shows_distress
 from app.domain.progress_request import asks_progress
 from app.domain.room import TopicFacts
 from app.models.error import ErrorResponse, error_response, too_long_message, unavailable_docs
@@ -59,7 +60,7 @@ from app.models.room import (
     bare_content_type,
 )
 from app.rate_limit import RATE_LIMITED_DOCS, chat_rate_limit
-from app.services import room_db, room_problems, room_progress, session_end
+from app.services import room_db, room_intent, room_problems, room_progress, session_end
 from app.services.dev_uploads import (
     LocalImageStore,
     get_local_mode,
@@ -239,6 +240,13 @@ async def _db_room_state(
     return state
 
 
+class _Distress:
+    """A message with a distress phrase (intent-router.md §2.2 item 1): saved, then the reply."""
+
+
+_DISTRESS = _Distress()
+
+
 @dataclass(frozen=True)
 class _ProgressRequest:
     """A message that asks for progress (progress-mid-session.md §2.1): the session's topics,
@@ -263,14 +271,21 @@ def _progress_request(
 
 
 def _save_user_text(
-    repo: RoomRepository, auth: AuthContext, session: SessionRecord, text: str
+    repo: RoomRepository,
+    auth: AuthContext,
+    session: SessionRecord,
+    text: str,
+    intent: str | None = None,
 ) -> None:
+    # Only a message with an intent passes one (intent-router.md §2.5 · the default is null).
+    tagged = {"intent": intent} if intent is not None else {}
     repo.add_message(
         tenant_id=auth.tenant_id,
         session_id=session.id,
         role="user",
         content=text,
         input_mode="text",
+        **tagged,
     )
 
 
@@ -291,18 +306,23 @@ async def _send_and_save(
     room state on the database, which saves the message itself (room-answers-db.md §2.1
     item 1). Otherwise the user message is saved before the model is called. A request for
     progress in a session with topics is saved here too and gets the card, with or without an
-    open problem (progress-mid-session.md §2.1, §2.4)."""
-    asking = problems is not None and asks_progress(
-        text, get_settings().messages.room.progress_phrases
-    )
+    open problem (progress-mid-session.md §2.1, §2.4). A distress phrase comes before all of it,
+    with no read and no model; any other message without a problem is routed before the tutor
+    replies (intent-router.md §2.2)."""
+    texts = get_settings().messages.room
+    distress = shows_distress(text, texts.distress_phrases)
+    asking = not distress and problems is not None and asks_progress(text, texts.progress_phrases)
 
     def check_and_save_user() -> (
-        tuple[SessionRecord, str | ProblemRecord | _ProgressRequest] | JSONResponse
+        tuple[SessionRecord, str | ProblemRecord | _ProgressRequest | _Distress] | JSONResponse
     ):
         session = _open_session(session_id, repo)
         if isinstance(session, JSONResponse):
             return session
         try:
+            if distress:  # intent-router.md §2.2 item 1, §2.3 item 4
+                _save_user_text(repo, auth, session, text, "distress")
+                return session, _DISTRESS
             # Before the message is saved: a failed read must not leave a saved message behind
             # a 503 (self-review PR #131). A strict read: a DB failure is 503, not "no open
             # problem" (room-answers-db.md §2.1 item 1 · AC-15).
@@ -314,7 +334,6 @@ async def _send_and_save(
             if open_problem is not None:
                 return session, open_problem
             conversation = room_db.conversation_of(repo.list_messages(session.id))
-            _save_user_text(repo, auth, session, text)
         except DbUnavailableError:
             return _db_unavailable()
         return session, conversation
@@ -323,6 +342,8 @@ async def _send_and_save(
     if isinstance(checked, JSONResponse):
         return checked
     session, found = checked
+    if isinstance(found, _Distress):
+        return _sse(room_intent.distress_events(repo, auth, session, room_intent.PHRASE))
     if isinstance(found, _ProgressRequest) and problems is not None:
         today = bangkok_today(now or get_now())
         return _sse(
@@ -353,8 +374,31 @@ async def _send_and_save(
         )
         key = room_key(str(auth.tenant_id), str(session.id))
         # typed_answer in every env on this path (§2.1 item 1 · demo-room.md §2 G item 7).
-        return _sse(text_message_events(gateway, state, key, text, True, state.call_context))
+        return _sse(
+            text_message_events(gateway, state, key, text, True, state.call_context, route=True)
+        )
     assert isinstance(found, str)  # the conversation, when there is no open problem
+    # intent-router.md §2.2 item 3: no problem, so the router answers before the tutor; the
+    # message is saved with its intent, still before the stream (a failed save is 503). Only
+    # the room with its problems, like a progress request (§2.1 item 1 · Jam 2026-12-26): with
+    # a token on Supabase it always has them.
+    intent: Intent = "other"
+    if problems is not None:
+        call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
+        intent = await room_intent.route_intent(gateway, NO_PROBLEM, found, text, call_context)
+
+    def save_user() -> JSONResponse | None:
+        try:
+            _save_user_text(repo, auth, session, text, room_intent.saved_intent(intent))
+        except DbUnavailableError:
+            return _db_unavailable()
+        return None
+
+    failed = await run_in_threadpool(save_user)
+    if failed is not None:
+        return failed
+    if intent == "distress":
+        return _sse(room_intent.distress_events(repo, auth, session, room_intent.ROUTE_INTENT))
     return _sse(room_db.reply_and_save(gateway, repo, auth, session, text, found, NO_PROBLEM))
 
 

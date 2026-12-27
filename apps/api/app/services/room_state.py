@@ -203,8 +203,12 @@ class RoomState(Protocol):
         photo preview) moves nothing (self-review PR #115)."""
         ...
 
-    async def remember(self, key: str, role: str, text: str) -> None:
-        """Keep one line of the conversation (demo-room.md §2 E); written by the server only."""
+    async def remember(
+        self, key: str, role: str, text: str, intent: str | None = None
+    ) -> UUID | None:
+        """Keep one line of the conversation (demo-room.md §2 E); written by the server only.
+        ``intent`` goes with the student's own message (intent-router.md §2.5). The id of the
+        saved message, for `done.message_ids`; None when this state saves none."""
         ...
 
     async def conversation(self, key: str) -> list[tuple[str, str]]:
@@ -277,7 +281,9 @@ class InMemoryRoomState:
     async def next_problem(self, key: str, answered: PendingProblem) -> PendingProblem | None:
         return None  # p1 stays pending (photo-check-in-room.md §10 item 4)
 
-    async def remember(self, key: str, role: str, text: str) -> None:
+    async def remember(
+        self, key: str, role: str, text: str, intent: str | None = None
+    ) -> UUID | None:
         return None
 
     async def conversation(self, key: str) -> list[tuple[str, str]]:

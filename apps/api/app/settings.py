@@ -450,6 +450,9 @@ class RoomTextsConfig(_Strict):
     progress_summary_exam_day: str = Field(min_length=1)
     progress_back_to_problem: str = Field(min_length=1)
     progress_unavailable: str = Field(min_length=1)
+    # intent-router.md §2.2 item 1, §2.3 item 2 (SA-09)
+    distress_phrases: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+    distress_reply: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def _known_placeholders(self) -> "RoomTextsConfig":
@@ -463,6 +466,7 @@ class RoomTextsConfig(_Strict):
             "progress_summary_exam_day": summary,
             "progress_back_to_problem": set(),
             "progress_unavailable": set(),
+            "distress_reply": set(),
         }
         for key, names in allowed.items():
             unknown = _placeholders(getattr(self, key)) - names
