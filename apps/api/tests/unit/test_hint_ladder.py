@@ -9,6 +9,7 @@ import pytest
 
 from app.domain import checker
 from app.domain.hint_ladder import attempt_outcome, decide_directive, unfinished
+from app.math.sympy_service import evaluate_lines
 from app.settings import get_settings
 
 
@@ -345,3 +346,32 @@ def test_AM05_other_ways_to_give_a_value(line):
 def test_AM05_a_name_on_both_sides_or_a_coefficient_gives_no_value(line):
     # AC-54
     assert checker.no_value_given("correct", [line], answer_format="equation", decided_by="sympy")
+
+
+# --- added after /code-review (PR #213) ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("reference", "line"),
+    [
+        ("x=1", r"x\ =\ 1"),
+        ("x=1", "(x)=1"),
+        ("x=1", r"\left(x\right)=1"),
+        ("x=1", "{x}=1"),
+        ("x=1", r"x\:=1"),
+        ("x=1", r"x=\left(1\right)"),
+        (r"\gamma=1", r"\gamma=1"),
+        ("x=1, x=-1", r"x=1,\ x=-1"),
+        ("x=0, x=\\ln(2)", r"x=0, \ln 2=x"),
+        (r"x=\sqrt{3}, x=-\sqrt{3}", r"x=\sqrt{3}, x=-\sqrt{3}"),
+    ],
+)
+def test_AM05_every_answer_sympy_reads_as_solved_gives_a_value(reference, line):
+    # A form SymPy accepts and this code cannot read would be "not finished yet" for ever.
+    checked = evaluate_lines("equation", reference, [line])
+    assert checked.final_equal and all(checked.line_ok)
+
+    assert not checker.no_value_given(
+        "correct", [line], answer_format="equation", decided_by="sympy"
+    )
+    assert checker.working_steps([line], "equation") == 1

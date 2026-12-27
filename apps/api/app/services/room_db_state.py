@@ -378,9 +378,9 @@ class DbRoomState:
         )
         return LadderProgress(wrong_before=wrong, steps_before=await self._saved_steps(problem_id))
 
-    async def steps_before(self, key: str, pending: PendingProblem) -> int:
+    async def steps_before(self, key: str, pending: PendingProblem) -> int | None:
         if not await self._is_pending(key, pending):
-            return 0
+            return None
         return await self._saved_steps(UUID(pending.problem_id))
 
     async def _saved_steps(self, problem_id: UUID) -> int:

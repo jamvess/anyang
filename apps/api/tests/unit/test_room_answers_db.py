@@ -578,3 +578,43 @@ def test_AM04_wrong_bare_roots_are_wrong(room: Room):
 
     assert event(events, "verdict")["verdict"] == "incorrect"
     assert directive_of(room.requests("explain_check")[0]) == "hint_1"
+
+
+@local_room
+@pytest.mark.parametrize("local_confirm", [True, False], ids=["local", "staging"])
+@pytest.mark.parametrize("lines", [["x-1=0", "x+1=0"], ["x=1, x=-1"]], ids=["no value", "bare"])
+def test_TM06_a_stale_preview_of_an_equation_moves_nothing(
+    room: Room, tmp_path: Path, lines: list[str], local_confirm: bool
+):
+    # Added after /code-review (PR #213): it asked for more and brought the ended problem back.
+    app.dependency_overrides[get_local_upload_dir] = lambda: tmp_path
+    problem = equation_room(room)
+    room.script(
+        extract_answer=[
+            json.dumps({"lines": [{"latex": x, "confidence": 0.9} for x in lines], "notes": ""})
+        ],
+        check_answer=[classify("correct")],
+        explain_check=["เก่งมาก"],
+    )
+    ticket = room.client.post(
+        f"/sessions/{room.session_id}/uploads",
+        json={
+            "kind": "image",
+            "content_type": "image/jpeg",
+            "file_name": "a.jpg",
+            "size_bytes": len(JPEG),
+        },
+    ).json()
+    room.client.put(ticket["upload_url"], content=JPEG, headers={"Content-Type": "image/jpeg"})
+    room.client.post(f"/sessions/{room.session_id}/messages", json={"image_path": ticket["path"]})
+    room.problems.ended.add(problem.id)  # answered another way before the confirm
+    room.problems.problems.append(replace(problem, id=uuid.uuid4()))
+    app.dependency_overrides[get_local_mode] = lambda: local_confirm  # uploads are local only
+
+    events = parse_sse(
+        room.client.post(f"/sessions/{room.session_id}/ocr/confirm", json={"lines": lines}).text
+    )
+
+    assert directive_of(room.requests("explain_check")[0]) == "praise_and_show"
+    assert "problem" not in names(events)
+    assert room.problems.steps == {}

@@ -300,15 +300,15 @@ async def _verdict_and_explanation(
     progress = await state.ladder(key, pending)
     answer_format = pending.problem.answer_format
     steps = working_steps(lines, answer_format)
-    if progress:
-        steps_before = progress.steps_before
-    elif answer_format == "equation":  # `continue` without a ladder (§2 K item 2)
+    steps_before: int | None = progress.steps_before if progress else 0
+    if progress is None and answer_format == "equation":  # no ladder (§2 K item 2)
         steps_before = await state.steps_before(key, pending)
-    else:
-        steps_before = 0
-    no_working = working_missing(
+    # A stale preview of an equation gets the full solution: asking for more would bring the
+    # ended problem back as the newest card (§2 K item 9).
+    stale = steps_before is None
+    no_working = not stale and working_missing(
         result.verdict,
-        steps + steps_before,  # §2 K item 3
+        steps + (steps_before or 0),  # §2 K item 3
         settings.checker,
     )
     directive = decide_directive(
@@ -316,7 +316,8 @@ async def _verdict_and_explanation(
         give_up=False,
         unfinished=unfinished(result.verdict, lines[-1]) if lines else False,
         no_working=no_working,
-        no_value=no_value_given(
+        no_value=not stale
+        and no_value_given(
             result.verdict, lines, answer_format=answer_format, decided_by=result.decided_by
         ),
         wrong_before=progress.wrong_before if progress else None,

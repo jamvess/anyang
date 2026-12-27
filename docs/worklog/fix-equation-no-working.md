@@ -14,6 +14,7 @@
 - [x] 3. 🤖 (27 ธ.ค.) เขียน test แดงใน `apps/api/tests/unit/test_hint_ladder.py`, `test_demo_room.py` และทางที่ใช้ DB (`test_room_answers_db.py`)
 - [x] 4. 🙋 (27 ธ.ค. · ok) Jam review test · ให้ `continue` ของสมการใช้ทุก env
 - [x] 5. 🤖 (27 ธ.ค.) แก้ `app/domain/checker.py`, `app/domain/hint_ladder.py`, `app/services/photo_check.py` จน test เขียว · เทียบโจทย์สมการ 11 ข้อใน golden set ก่อนและหลัง (ในเครื่อง ไม่เรียก model)
+- [ ] 6. 🤖 self-review เจอ 5 ข้อ · แก้แล้ว 2 (อ่านรูปแบบที่ SymPy อ่านได้ให้ครบ · พรีวิวเก่าไม่ขยับอะไร) · รอ Jam ตัดสิน 3: รากเดิมในรูปอื่นนับเป็นขั้น · ค่าของตัวแปรอื่น (`a=1, b=-5, c=6`) นับเป็นขั้น · ตอบรากแล้วถูกขอวิธีทำ ส่งแค่วิธีทำต้องผ่าน
 
 ## Definition of done
 
@@ -30,7 +31,7 @@
 
 ## Next step
 
-รอ Jam ok ขั้น 5 แล้ว `/work-done`
+รอ Jam ตัดสิน 3 ข้อของขั้น 6 แล้วแก้ `demo-room.md` §2 I ข้อ 7, เขียน test, แก้โค้ด และทำ `/work-done` ต่อจากข้อ 4
 
 ## Waiting on
 

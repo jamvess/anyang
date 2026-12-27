@@ -177,36 +177,59 @@ _LETTER = re.compile(r"^\s*[a-zA-Z]\s*$")
 
 # --- equations: roots and steps (demo-room.md §2 I item 7) ---
 
-# "x=1 or x=-1" is written with a comma, a semicolon, a word or a logic sign.
-_OR = re.compile(r"หรือ|และ|\b(?:or|and)\b|\\(?:lor|land|vee|wedge|quad|qquad)(?![a-zA-Z])|\\\\|;")
-_TEXT = re.compile(r"\\(?:text|mathrm|textrm)\s*\{([^{}]*)\}")
+# "x=1 or x=-1" is written with a comma, a semicolon, a word, a logic sign or a line break.
+_OR = re.compile(r"หรือ|และ|\b(?:or|and)\b|\\(?:lor|land|vee|wedge|quad|qquad)(?![a-zA-Z])|;")
+# Spacing that sympy_service drops too, so both read the same forms.
+_SPACING = re.compile(r"\\left(?![a-zA-Z])|\\right(?![a-zA-Z])|\\[,;:! ]|\$")
+_TEXT = re.compile(r"\\(?:text|math)[a-z]*\s*\{([^{}]*)\}")
 _THAI = re.compile(r"[\u0e00-\u0e7f]+")
-_ARROW = re.compile(r"\\(?:Rightarrow|implies|therefore|to|rightarrow)(?![a-zA-Z])|[=-]>|∴|⇒|\$")
-# x, x_1, x_{12}, \theta
-_GREEK = r"\\(?:alpha|beta|theta|varphi|phi|omega|lambda|mu)(?![a-zA-Z])"
-_NAME = re.compile(rf"(?:[a-zA-Z]|{_GREEK})(?:_(?:\w|\{{\w+\}}))?")
-# What a value may be written with besides digits: commands (\ln, \frac, \pi, \pm), the same
-# names typed without a backslash, and e.
-_VALUE_WORDS = re.compile(
-    rf"(?!{_GREEK})\\[a-zA-Z]+|(?<![a-zA-Z])(?:ln|log|sqrt|sin|cos|tan|exp|pi|e)(?![a-zA-Z])"
+_ARROW = re.compile(r"\\(?:Rightarrow|implies|therefore|to|rightarrow)(?![a-zA-Z])|[=-]>|∴|⇒")
+# What a value may be written with besides digits. Any other command (\theta) is a name.
+_VALUE_COMMAND = (
+    r"\\(?:[dt]?frac|sqrt|pi|infty|pm|mp|cdot|times|div|circ|ln|log|exp"
+    r"|arcsin|arccos|arctan|sinh?|cosh?|tanh?|cot|sec|csc)(?![a-zA-Z])"
 )
+_VALUE_WORDS = re.compile(
+    rf"{_VALUE_COMMAND}|(?<![a-zA-Z\\])(?:ln|log|sqrt|sin|cos|tan|exp|pi|e)(?![a-zA-Z])"
+)
+# x, x_1, x_{12}, \theta
+_NAME = re.compile(rf"(?:[a-zA-Z]|(?!{_VALUE_COMMAND})\\[a-zA-Z]+)(?:_(?:\w|\{{\w+\}}))?")
+_CLOSING = {"(": ")", "{": "}", "[": "]"}
 
 
-def _parts(line: str) -> list[str]:
-    """The equations of one line: `x=1, x=-1` has two. A comma inside brackets splits nothing."""
-    text = _OR.sub(",", _TEXT.sub(r" \1 ", line))
-    text = _ARROW.sub(" ", _THAI.sub(" ", text))
+def _split_commas(text: str) -> list[str]:
+    """Split on the commas that are not inside brackets."""
     parts, depth, start = [], 0, 0
     for i, ch in enumerate(text):
-        if ch in "({[":
+        if ch in _CLOSING:
             depth += 1
         elif ch in ")}]":
             depth = max(0, depth - 1)
         elif ch == "," and depth == 0:
             parts.append(text[start:i])
             start = i + 1
-    parts.append(text[start:])
-    return [part.strip() for part in parts if part.strip()]
+    return [*parts, text[start:]]
+
+
+def _parts(line: str) -> list[str]:
+    """The equations of one line: `x=1, x=-1` has two."""
+    text = _SPACING.sub(" ", line.replace(r"\\", ","))
+    text = _OR.sub(",", _TEXT.sub(r" \1 ", text))
+    text = _ARROW.sub(" ", _THAI.sub(" ", text))
+    return [part.strip() for part in _split_commas(text) if part.strip()]
+
+
+def _unwrap(text: str) -> str:
+    """`(x)` and `{x}` are x; `(1)(2)` stays."""
+    text = text.strip()
+    while len(text) > 1 and _CLOSING.get(text[0]) == text[-1]:
+        depth = 0
+        for ch in text[:-1]:
+            depth += (ch in _CLOSING) - (ch in ")}]")
+            if depth == 0:
+                return text
+        text = text[1:-1].strip()
+    return text
 
 
 def _is_value(text: str) -> bool:
@@ -215,7 +238,7 @@ def _is_value(text: str) -> bool:
 
 def _gives_value(part: str) -> bool:
     """`x = 1`, `1 = x`, or a value on its own (the `-1` of `x=1, -1`)."""
-    sides = [side.strip() for side in EQUALS.split(part)]
+    sides = [_unwrap(side) for side in EQUALS.split(part)]
     if len(sides) == 1:
         return _is_value(sides[0])
     if len(sides) != 2:
