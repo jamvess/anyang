@@ -87,7 +87,7 @@
 - **AC-14 (AI-01)** Given fake ส่ง `"ถูก"` แล้วล้ม When ส่ง `{text: "x"}` Then ได้ `token "ถูก"` แล้ว `error` ที่มี `code` และ `message` เป็น event สุดท้าย และไม่มี `done`
 - **AC-15 (AI-01)** Given ข้อความ `text` ยาว `guards.max_message_chars` ตัวอักษร When ส่ง Then ได้ stream ปกติ · Given ยาว `max_message_chars + 1` Then `422` แบบ `ErrorResponse` และ provider ไม่ถูกเรียก · Given ยาว `max_message_chars − 1` Then stream ปกติ (นับเป็นตัวอักษร: test ใช้อักษรไทยด้วย)
 - **AC-16 (AI-01)** Given body `{image_path: "a/b.jpg"}` When ส่ง Then พฤติกรรมเดิมของ stub (ตาม §10 ข้อ 2) และ provider ไม่ถูกเรียก
-- **AC-17 (TM-08)** Given fake ส่ง `"$$a^2 - b^2"`, `" = (a-b)(a+b)$$"` When ส่ง Then `token.text` ใน SSE เป็น 2 ชิ้นนั้นตรงตัวอักษร (JSON ของ `data` decode แล้วได้ backslash และ `$` ครบ)
+- **AC-17 (TM-08)** Given fake ส่ง `"$$a^2 - b^2"`, `" = (a-b)(a+b)$$"` When ส่ง Then `token.text` ใน SSE รวมกันตรงกับที่ fake ส่งทุกตัวอักษร (จำนวนชิ้นต่างได้: เมื่อมีโจทย์ค้าง สูตรออกทั้งก้อนเป็นชิ้นเดียว · `answer-leak-stream.md` §2.2 · Jam ok 2026-12-27) (JSON ของ `data` decode แล้วได้ backslash และ `$` ครบ)
 - **AC-18 (AI-01)** Given client ปิดการเชื่อมต่อหลังได้ token แรก When fake ยังมีชิ้นเหลือ Then fake ไม่ถูกอ่านจนจบ (ชิ้นที่ยังไม่ได้ส่งไม่ถูกขอ) และมี `CallRecord` 1 อัน
 - **AC-contract** `test_room_api_contract.py` ผ่านโดยไม่แก้
 

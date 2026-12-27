@@ -50,7 +50,13 @@ from app.services.room_state import (
     RoomState,
 )
 from app.services.storage_image_store import SupabaseImageStore
-from app.services.tutor_turn import DEGRADE_TEXT, INTERNAL_ERROR, call_scope, tutor_events
+from app.services.tutor_turn import (
+    DEGRADE_TEXT,
+    INTERNAL_ERROR,
+    answer_guard,
+    call_scope,
+    tutor_events,
+)
 from app.settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -326,7 +332,7 @@ async def _verdict_and_explanation(
         _check_result_text(result, no_working, evidence=directive not in OPEN_DIRECTIVES),
     )
     async with aclosing(
-        _explanation(gateway, state, key, pending, directive, explain_input, call_context)
+        _explanation(gateway, state, key, pending, directive, explain_input, call_context, lines)
     ) as events:
         async for event in events:
             yield event
@@ -407,7 +413,10 @@ async def _explanation(
     directive: Directive,
     explain_input: dict[str, str],
     call_context: AICallContext | None,
+    lines: Sequence[str] = (),
 ) -> AsyncIterator[Event]:
+    # `ask_working` too: its prompt gets the reference, so only the guard keeps it back (AM-13).
+    guard = answer_guard(pending.problem, lines) if directive in SAME_PROBLEM_AGAIN else None
     scene_ids: list[UUID] = []  # the buddy's messages, for done (buddy-room.md §2.5 item 1)
 
     async def after_explaining(explanation: str) -> AsyncIterator[Event]:
@@ -442,7 +451,7 @@ async def _explanation(
             yield "problem", card
 
     async with aclosing(
-        tutor_events(gateway, "explain_check", explain_input, call_context, after_explaining)
+        tutor_events(gateway, "explain_check", explain_input, call_context, after_explaining, guard)
     ) as events:
         async for name, payload in events:
             if name == "done" and scene_ids:

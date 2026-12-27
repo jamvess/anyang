@@ -453,6 +453,7 @@ class RoomTextsConfig(_Strict):
     progress_summary_exam_day: str = Field(min_length=1)
     progress_back_to_problem: str = Field(min_length=1)
     progress_unavailable: str = Field(min_length=1)
+    answer_leak_fallback: str = Field(min_length=1)  # answer-leak-stream.md §2.3 item 3
     # intent-router.md §2.2 item 1, §2.3 item 2 (SA-09)
     distress_phrases: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
     distress_reply: str = Field(min_length=1)
@@ -469,6 +470,7 @@ class RoomTextsConfig(_Strict):
             "progress_summary_exam_day": summary,
             "progress_back_to_problem": set(),
             "progress_unavailable": set(),
+            "answer_leak_fallback": set(),
             "distress_reply": set(),
         }
         for key, names in allowed.items():

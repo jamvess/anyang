@@ -14,7 +14,7 @@
 - [x] 3. 🤖 (27 ธ.ค.) `/spec-to-tests` → test แดงจาก acceptance criteria: `test_answer_leak_hold.py`, `test_answer_leak_stream.py`, `test_answer_leak_room.py` (AC-1 ถึง AC-20)
 - [x] 4. 🙋 (27 ธ.ค. · ok) Jam review test 3 ไฟล์ · ok เพิ่มแถว `answer_leak_retry/v1` ใน `OUTSIDE_BY_PROMPT`
 - [x] 5. 🤖 (27 ธ.ค.) `/implement-feature`: ตัวกัก math block (`app/ai/guards.py`) + gateway + `check_leak(allowed=…)` + prompt `answer_leak_retry` v1 + `config/ai.yaml` v1.32 · red → green 1 รอบ · เพิ่ม test กรณีขอบ 2 ตัวใน `test_answer_leak_hold.py`
-- [ ] 6. 🤖 ต่อเข้าห้องติว 3 จุดที่ stream (ห้องบน DB และห้องเดโม่ในเครื่อง)
+- [x] 6. 🤖 (27 ธ.ค.) ต่อเข้าห้องติว 3 จุดที่ stream (ห้องบน DB และห้องเดโม่ในเครื่อง) · `answer_guard` ใน `tutor_turn.py` · `config/messages.yaml` v1.4
 - [ ] 7. 🙋🤖 ลองกับ Vertex (Jam ok ก่อนรัน): ข้อความติวปกติถูกจับผิดกี่ครั้ง และ TTFT เพิ่มเท่าไร
 - [ ] 8. 🤖 อัปเดต `ai-orchestration.md` §2.9 และ `answer-leak-check.md`
 
@@ -28,10 +28,11 @@
 ## Decisions
 
 - 2026-12-27 · spec §10 ตามข้อเสนอทั้ง 5 ข้อ: เขียนต่อใหม่ 1 ครั้งแล้วใช้ข้อความสำรอง · `tutor_reply` ไม่พูดซ้ำคำตอบที่ผู้เรียนพิมพ์ · ไม่แก้กฎเลขเดี่ยวจนกว่าจะวัด (≤ 5%) · `ai_calls.status` = `degraded` · Jam ok ให้แก้ `config/ai.yaml`, `config/messages.yaml`, `ai-orchestration.md` §2.9
+- 2026-12-27 · Jam ok แก้ `test_TM08_send_message_sse_keeps_latex` (review แล้ว) และ AC-17 ของ `tutor-reply-stream.md` ให้เทียบข้อความรวม เพราะสูตรของห้องที่มีโจทย์ค้างออกเป็นชิ้นเดียว
 
 ## Next step
 
-ขั้น 6: ส่ง `AnswerGuard` จาก `reply_events`, `greeting_events` (DB + เดโม่), `tutor_events` · `room.answer_leak_fallback` ใน `config/messages.yaml` · ให้ `test_answer_leak_room.py` เขียว
+ขั้น 7: เขียน `evals/run_answer_leak.py` (spec §8, §10 ข้อ 4) แล้วขอ ok จาก Jam ก่อนรันกับ Vertex
 
 ## Waiting on
 

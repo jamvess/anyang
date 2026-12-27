@@ -24,7 +24,7 @@ from app.models.room import DoneEvent, TokenEvent
 from app.services import room_intent
 from app.services.photo_check import give_up_events, typed_answer_events
 from app.services.room_state import STUDENT, TUTOR, RoomState, conversation_text
-from app.services.tutor_turn import NO_PROBLEM, Event, call_scope, reply_events
+from app.services.tutor_turn import NO_PROBLEM, Event, answer_guard, call_scope, reply_events
 
 log = logging.getLogger(__name__)
 
@@ -75,8 +75,11 @@ async def text_message_events(
         return
         yield  # an async generator that adds no events
 
+    # What the student typed is not checked, so the tutor may not repeat it as the answer
+    # (answer-leak-stream.md §2.4).
+    guard = answer_guard(pending.problem) if pending else None
     async with aclosing(
-        reply_events(gateway, text, call_context, problem, conversation, remember_reply)
+        reply_events(gateway, text, call_context, problem, conversation, remember_reply, guard)
     ) as events:
         async for event in events:
             yield event
