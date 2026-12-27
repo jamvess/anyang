@@ -427,10 +427,11 @@
   - 12 พ.ย. (PR #127 · `demo-room.md` §2 K): hint ladder ในเดโม่ในเครื่อง · ส่งขั้นที่ถูกแต่ยังไม่จบได้ "ทำต่อ" (ไม่มี ✓/✗) · ผิดครั้งที่ 1 ชี้บรรทัด ครั้งที่ 2 บอกสูตร + ทำให้ดู 1 ขั้น ครั้งที่ 3 เฉลย (`tutoring.max_hints_before_solution: 2` [C]) · พิมพ์ "ไม่ได้จริงๆ" เฉลยทันที · BKT นับครั้งเดียวต่อโจทย์ ถูกหลัง hint สุดท้ายไม่นับ · ระหว่างใบ้ tutor ไม่ได้เห็นเฉลย (AM-13) · `explain_check/v3`, `typed_answer/v2` · smoke บน Vertex 6 ขั้นผ่าน (Claude · ไม่ผ่านเบราว์เซอร์) · staging ยังเฉลยทันที · **ข้อเสนอแก้ AM-07 รอทีมตอบ**
   - เหลือ: ลอง ladder บน canvas ในเบราว์เซอร์ · อัดวิดีโอสำรอง · ลองบน iPad
   - 9 พ.ย. โชว์ห้องติวในเครื่องให้อาจารย์แล้ว (Jam ยืนยัน 19 พ.ย.) · รอบต่อมา (advisor update 16 พ.ย.) อาจารย์ขอ demo end to end · ทีมทำเป็นวิดีโอส่ง 23 พ.ย. (ส่วน ⭐ demo end to end ด้านบน) · ข้อที่ "เหลือ" ข้างบน (ladder บน canvas, วิดีโอสำรอง, iPad) ไปอยู่ในการซ้อมและอัดวิดีโอ 20–22 พ.ย.
-- [ ] P8-lite ร่วมกับทีม (เป็นเจ้าของ spec `compute_importance`)
+- [x] P8-lite ร่วมกับทีม (เป็นเจ้าของ spec `compute_importance`)
   - 13 พ.ย. แผนใหม่: หลัง demo (ทำใน S4 หลัง 23 พ.ย.)
   - 31 ต.ค. ส่วน spec เสร็จก่อนกำหนด (PR #89): `specs/features/scope/compute-importance.md` approved หลังเทียบกับผล P3 · AC 13 → 27 · test plan 19 ชื่อ · ใบเก็บ metrics `poc/P8-lite/metrics.md` · เหลือทำด้วยกันใน S4: `/spec-to-tests` → review test → `/implement-feature` → merge
   - 8 พ.ย. (PR #113 · Jam ช่วง solo): `/spec-to-tests` → Jam review test → `/implement-feature` → merge · `app/domain/stars.py` + 32 test (`test_stars.py`, AC-19 ใน `test_settings.py`) · agent เขียน 100% · red → green 3 รอบ · บั๊กก่อน merge จดใน `poc/P8-lite/metrics.md` §3 · เหลือ: Junior review test ย้อนหลังแล้วจดเวลาใน metrics §4 (May เสร็จ 11 พ.ย. · PR #118), กรอก §6, `/poc-report P8-lite`
+  - 27 ธ.ค. เสร็จครบ (PR #210): Junior review แล้ว 1 ธ.ค. (PR #175) · กรอก §6 แล้ว · report `specs/poc/reports/P8-lite.md`
 - [x] อัปเดต threshold ใน AI flow specs และ `learning-model.md` ตามผล P1 P2 P3 (D2)
   - 28 ต.ค. (PR #73 · ไม่ได้มาจากผล PoC แต่มาจากการทบทวน design): `learning-model.md` v1.2 เพิ่มระดับเป้าตามดาวและเพดาน mastery (`mastery_eff`) · `learning.yaml` 1.2 · `ai-orchestration.md` v1.2 · TM-16, PM-03 ใน `requirements.md` v1.3 · เหลือปรับค่าตามผล P1 P2 P3
   - 31 ต.ค. เสร็จ (PR #91): งานนี้ไม่เปลี่ยนค่าไหน (ค่าเดียวที่ PoC เปลี่ยนคือ `ocr.always_confirm` จาก P1 ทำไปแล้วใน PR #45) · แก้ป้ายที่มาใน `learning.yaml` 1.4, `ai.yaml` 1.4, `learning-model.md` v1.3 §8–9 · `ai-orchestration.md` v1.4 ใส่ model ที่วัดแล้วของ tier mid, main (ชั่วคราว), vision, embed ใน §2.10 (small ยัง TODO เพราะยังไม่ได้วัด) และผล PoC (§3.6) · PDF สแกนใช้ A2b ทั้งไฟล์ (§2.3.7) · ที่วัดไม่ได้ระบุว่าจะวัดเมื่อไหร่: P3a บน Vertex ใน S4 (ข้อถัดไป) · สัญญาณแยกบรรทัดที่ OCR อ่านผิด เทอม 2 · `numeric_rel_tolerance` และ `max_generate_retries` วัดตอนมี feature
@@ -471,7 +472,8 @@
 
 - [x] ส่วน AI, การวัดผล และงานวิจัยรองรับในรายงาน
   - ทำก่อนกำหนด 28–31 ต.ค. (PR #84): `docs/report/ai-evaluation.md` 4 หัวข้อ (สถาปัตยกรรม AI · วิธีวัดผล · ผล PoC P1 P2 P3 · งานวิจัยรองรับ learning model) · เหลือย้ายเข้า template รายงานของภาควิชาตอน Buffer (path ใน repo อาจต้องเป็นภาคผนวกหรือลิงก์) · ถ้ามีผล P8-lite หรือ P3a วัดใหม่บน Vertex ต้องเติม §3
-- [ ] สรุปตัวเลขของ P8-lite สำหรับ Self-Assessment
+- [x] สรุปตัวเลขของ P8-lite สำหรับ Self-Assessment
+  - 27 ธ.ค. เสร็จ (PR #210): report `specs/poc/reports/P8-lite.md` (ผ่าน) · ข้อความสำหรับสไลด์ 38, เล่ม 4.1 และ Q&A อยู่ใน `poc/P8-lite/self-assessment.md` · นับซ้ำก่อนรวมเล่มด้วย `poc/P8-lite/pr_stats.py` · ทำโดย Jam (27 ธ.ค.) ช่วง solo
 
 ---
 
