@@ -13,7 +13,7 @@
 - [x] 2. 🙋 (27 ธ.ค. · ok ทั้งหมด) Jam ตัดสินกฎใน spec (ขาดราก · รากผิดตัวหนึ่ง · แยกกรณีแบบ `x-1=0`)
 - [x] 3. 🤖 (27 ธ.ค.) เขียน test แดงใน `apps/api/tests/unit/test_sympy_service.py` และ `test_sign_flip.py`
 - [x] 4. 🙋 (27 ธ.ค. · ok) Jam review test
-- [ ] 5. 🤖 แก้ `apps/api/app/math/sympy_service.py` จน test เขียว · เทียบผลบน golden set 50 ข้อก่อนและหลัง (ในเครื่อง ไม่เรียก model)
+- [x] 5. 🤖 (27 ธ.ค.) แก้ `apps/api/app/math/sympy_service.py` จน test เขียว · เทียบผลบน golden set 50 ข้อก่อนและหลัง (ในเครื่อง ไม่เรียก model)
 
 ## Definition of done
 
@@ -28,7 +28,7 @@
 
 ## Next step
 
-ขั้น 5: แก้ `sympy_service.py` จน test เขียว
+รอ Jam ok ขั้น 5 แล้ว `/work-done`
 
 ## Waiting on
 
