@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 (27 ธ.ค.) แก้ spec `specs/features/check/sympy-service.md` (§2.2–§2.4 + AC ใหม่): บรรทัดที่เป็นรากบางส่วนของบรรทัดก่อนหน้าคือ "แยกกรณี" ไม่ใช่ผิด · คำตอบสุดท้ายคือรากของทุกกรณีรวมกัน
 - [x] 2. 🙋 (27 ธ.ค. · ok ทั้งหมด) Jam ตัดสินกฎใน spec (ขาดราก · รากผิดตัวหนึ่ง · แยกกรณีแบบ `x-1=0`)
-- [ ] 3. 🤖 เขียน test แดงใน `apps/api/tests/unit/test_sympy_service.py`
-- [ ] 4. 🙋 Jam review test
+- [x] 3. 🤖 (27 ธ.ค.) เขียน test แดงใน `apps/api/tests/unit/test_sympy_service.py` และ `test_sign_flip.py`
+- [x] 4. 🙋 (27 ธ.ค. · ok) Jam review test
 - [ ] 5. 🤖 แก้ `apps/api/app/math/sympy_service.py` จน test เขียว · เทียบผลบน golden set 50 ข้อก่อนและหลัง (ในเครื่อง ไม่เรียก model)
 
 ## Definition of done
@@ -28,7 +28,7 @@
 
 ## Next step
 
-ขั้น 3: เขียน test แดงของ AC-35 ถึง AC-41
+ขั้น 5: แก้ `sympy_service.py` จน test เขียว
 
 ## Waiting on
 

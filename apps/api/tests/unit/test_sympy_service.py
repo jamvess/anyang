@@ -465,3 +465,69 @@ def test_AM04_a_bracket_or_root_after_a_bare_function_may_be_its_argument(
 ) -> None:
     # AC-34: never "wrong" because of how the parser read the line
     assert evaluate_lines("expression", reference, [line]).final_equal is equal
+
+
+# --- equation: roots on separate lines (spec §2.4.1, §10 item 7) ---------------------------------
+
+TWO_ROOTS = "x=1, x=-1"
+START = "3x^{2}-3=0"
+
+
+@pytest.mark.parametrize(
+    ("reference", "lines"),
+    [
+        # AC-35
+        (TWO_ROOTS, ["x=1", "x=-1"]),
+        (TWO_ROOTS, ["x=-1", "x=1"]),
+        (TWO_ROOTS, [START, "x=1", "x=-1"]),
+        (TWO_ROOTS, ["f'(x)=3x^{2}-3", "x=1", "x=-1"]),
+        # AC-36
+        (TWO_ROOTS, [START, "x-1=0", "x=1", "x+1=0", "x=-1"]),
+        (TWO_ROOTS, [START, "x-1=0", "x+1=0", "x=1", "x=-1"]),
+        ("x=0, x=1, x=2", ["x=0", "x=1, x=2"]),
+        # AC-39: all of them once more at the end
+        (TWO_ROOTS, [START, "x=1", "x=-1", "x=1, x=-1"]),
+    ],
+)
+def test_AM04_roots_on_separate_lines_are_one_answer(reference: str, lines: list[str]) -> None:
+    result = evaluate_lines("equation", reference, lines)
+
+    assert result.parsed is True
+    assert result.final_equal is True
+    assert result.line_ok == [True] * len(lines)
+
+
+@pytest.mark.parametrize(
+    ("lines", "line_ok"),
+    [
+        # AC-37: a root is missing, said at the last line
+        (["x=1"], [False]),
+        ([START, "x=1"], [True, False]),
+        ([START, "x-1=0", "x+1=0", "x=1"], [True, True, True, False]),
+        # AC-38: a root that is not one, said at its own line
+        ([START, "x=1", "x=-2"], [True, True, False]),
+        ([START, "x=1", "x=-1", "x=2"], [True, True, True, False]),
+        # AC-39: both roots, then one is dropped
+        ([TWO_ROOTS, "x=1"], [True, False]),
+    ],
+)
+def test_AM05_a_missing_or_wrong_root_is_still_wrong(lines: list[str], line_ok: list[bool]) -> None:
+    result = evaluate_lines("equation", TWO_ROOTS, lines)
+
+    assert result.final_equal is False
+    assert result.line_ok == line_ok
+
+
+def test_AM05_a_root_too_many_is_part_of_the_answer() -> None:
+    # AC-40: the last line alone would be right
+    result = evaluate_lines("equation", "x=1", ["x^{2}=1", "x=-1", "x=1"])
+
+    assert result.final_equal is False
+
+
+def test_AM04_a_root_ruled_out_without_being_written_stays_as_before() -> None:
+    # AC-40
+    result = evaluate_lines("equation", "x=2", ["x^{2}-2x=0", "x=2"])
+
+    assert result.final_equal is True
+    assert result.line_ok == [False, False]

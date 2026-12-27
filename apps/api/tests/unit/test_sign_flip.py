@@ -105,3 +105,16 @@ async def test_AM06_failed_worker_gives_no_hint() -> None:
     )
 
     assert result is None
+
+
+@pytest.mark.parametrize(
+    ("lines", "hint"),
+    [
+        (["x^{2}-5x+6=0", "x-2=0", "x+3=0"], 3),  # x-3=0 would be the other case
+        (["x^{2}-5x+6=0", "x-2=0"], None),  # a missing root is not a sign
+        (["x-2=0", "x-3=0"], None),
+    ],
+)
+def test_AM06_sign_flip_knows_the_cases_of_an_equation(lines: list[str], hint: int | None) -> None:
+    # sympy-service.md AC-41
+    assert sign_flip_line("equation", "x=2, x=3", lines) == hint
