@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 `/spec-feature AM-13` → `specs/features/ai/answer-leak-stream.md`: กัก math block ใน stream จนตรวจผ่าน · generate ต่อ · ข้อความสำรอง · log · จุดที่เรียก (`tutor_reply`, `open_session`, `explain_check` ตอนโจทย์ยังค้าง)
-- [ ] 2. 🙋 Jam review spec และตัดสิน §10 (รวม ok ก่อนแก้ `config/ai.yaml` และข้อความสำรองใน `config/messages.yaml` ซึ่งเป็นไฟล์ shared)
+- [x] 1. 🤖 (27 ธ.ค. · draft) `/spec-feature AM-13` → `specs/features/ai/answer-leak-stream.md`: กัก math block ใน stream จนตรวจผ่าน · generate ต่อ · ข้อความสำรอง · log · จุดที่เรียก (`tutor_reply`, `open_session`, `explain_check` ตอนโจทย์ยังค้าง)
+- [x] 2. 🙋 (27 ธ.ค. · ok ทั้งหมด) Jam review spec และตัดสิน §10 (รวม ok ก่อนแก้ `config/ai.yaml` และข้อความสำรองใน `config/messages.yaml` ซึ่งเป็นไฟล์ shared)
 - [ ] 3. 🤖 `/spec-to-tests` → test แดงจาก acceptance criteria
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 `/implement-feature`: ตัวกัก math block + gateway
@@ -27,11 +27,11 @@
 
 ## Decisions
 
-- 
+- 2026-12-27 · spec §10 ตามข้อเสนอทั้ง 5 ข้อ: เขียนต่อใหม่ 1 ครั้งแล้วใช้ข้อความสำรอง · `tutor_reply` ไม่พูดซ้ำคำตอบที่ผู้เรียนพิมพ์ · ไม่แก้กฎเลขเดี่ยวจนกว่าจะวัด (≤ 5%) · `ai_calls.status` = `degraded` · Jam ok ให้แก้ `config/ai.yaml`, `config/messages.yaml`, `ai-orchestration.md` §2.9
 
 ## Next step
 
-`/spec-feature` เขียน `specs/features/ai/answer-leak-stream.md` จาก `answer-leak-check.md` §2.5, §10 ข้อ 5 · จุด stream: `Gateway.stream` · `tutor_turn.tutor_events` · `room_opening.greeting_events`
+ขั้น 3: `/spec-to-tests specs/features/ai/answer-leak-stream.md` (§8)
 
 ## Waiting on
 
