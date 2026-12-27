@@ -65,12 +65,12 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | `/spec-to-tests` (รอ Claude) | Claude | 13:47 | 13:50 | 3 |
 | review test ด้วยกัน | Jam (8 พ.ย. · Junior, May ดูย้อนหลัง) | 13:52 | 13:56 | 4 |
 | `/implement-feature` (รอ Claude + ตอบคำถาม) | Claude | 13:56 | 13:59 | 3 |
-| อ่านผล `/code-review` และตัดสินใจ | | | | |
+| อ่านผล `/code-review` และตัดสินใจ (8 พ.ย.) · ไม่ได้จับเวลาจริง · ใช้ช่วงจาก commit `b9c5d09` ถึง `9cf3fc2` เป็นขอบบน ซึ่งรวมเวลาที่ Claude รัน review และแก้ (Jam ตัดสิน 27 ธ.ค.) | Jam + Claude | 16:12 | 16:19 | ≤ 7 |
 | Claude ทำตาราง AC → test ภาษาไทยให้ May (11 พ.ย.) · เวลาเริ่มประมาณจาก commit เริ่ม branch 11:31:53 | Claude | ~11:32 | 11:35 | ~3 |
 | review test ย้อนหลัง (11 พ.ย.) · อ่านตารางสรุปของ Claude ไม่ได้อ่านโค้ด test เอง · ตอบ 3 คำถาม = 4 เรื่อง: 2 ช่องโหว่ + 1 comment จดใน §3 · test ของ AC-9 ไม่เช็คดาวของ B ไม่เป็นปัญหา (AC-5 เช็คแล้ว) จึงไม่จด | May | 11:35 | 11:36 | 1 |
 | Claude ทำตาราง AC → test ภาษาไทยให้ Junior (1 ธ.ค.) | Claude | 10:01 | 10:03 | 2 |
 | review test ย้อนหลัง (1 ธ.ค.) · อ่านโค้ด test เองเฉพาะ 4 test (บรรทัด 99, 137, 246, 287 · AC-5/6, AC-9, AC-boundary, AC-weight-zero-one) ที่เหลืออ่านจากตาราง · ตอบ 3 คำถาม: จด 2 ช่องโหว่ใน §3 #4 · `relevance_weight` ไม่มี check จดใน §5 #6 · AC-9 ไม่เช็คดาวของ B ไม่เป็นปัญหา (เห็นด้วยกับ May) | Junior | 10:05 | 10:14 | 9 |
-| รวม | | | | รอ Jam กรอกแถว "อ่านผล `/code-review`" ก่อน · ที่มีตัวเลขแล้ว: คน 14 (Jam 4 · May 1 · Junior 9) · Claude ~11 |
+| รวม | | | | คน ≤ 21 (Jam ≤ 11 · May 1 · Junior 9) · Claude ~11 ไม่รวมเวลารัน review ซึ่งอยู่ในแถวอ่านผล `/code-review` |
 
 ## 5. สิ่งที่ spec ไม่ชัด
 
@@ -94,5 +94,5 @@ bash poc/P8-lite/agent_lines.sh origin/main HEAD apps/api/tests  # แถว tes
 | จำนวนรอบ red → green | 3 (ไม่มีรอบที่ต้องแก้ซ้ำ) · + test 2 ตัวที่เพิ่มหลัง review ถูกเขียนหลังโค้ด (ไม่ใช่ TDD) |
 | บั๊กที่จับได้ก่อน merge (แยกตามวิธีที่จับได้) | 3: Claude อ่านทวนตอน refactor 1 · `/code-review` 2 · unit test และ CI 0 (ทุกข้อเป็นกรณีที่ AC ไม่ได้เขียนไว้) |
 | test ที่ผิด | 0 ผิด · 1 เปราะ (ดาวที่คาดไว้ผูกกับค่า config · `/code-review` 8 พ.ย.) · จาก May review ย้อนหลัง 11 พ.ย.: 2 ช่องโหว่ (§10 ข้อ 9, 10 ไม่มี test) + 1 comment ทำให้เข้าใจผิด (AC-13) · จาก Junior review ย้อนหลัง 1 ธ.ค.: อีก 2 ช่องโหว่ (ลำดับกฎ 1–2 ก่อนกฎ 5 · กฎ 5 ก่อนกฎ 6) |
-| เวลาที่คนใช้รวม (นาที) | Jam: review test 4 + อ่านผล review (กรอก) · May: review ย้อนหลัง 1 (อ่านสรุปของ Claude ไม่ใช่โค้ด test) · Junior: review ย้อนหลัง 9 (อ่านโค้ด test เอง 4 test ที่เหลืออ่านจากตาราง) |
+| เวลาที่คนใช้รวม (นาที) | ≤ 21 · Jam: review test 4 + อ่านผล review ≤ 7 (ขอบบนจากเวลา commit) · May: review ย้อนหลัง 1 (อ่านสรุปของ Claude ไม่ใช่โค้ด test) · Junior: review ย้อนหลัง 9 (อ่านโค้ด test เอง 4 test ที่เหลืออ่านจากตาราง) |
 | จุดที่ spec ไม่ชัด | 6 (§5) · ไม่มีข้อไหนเปลี่ยน behavior ใน §2 |
