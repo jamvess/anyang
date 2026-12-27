@@ -1,4 +1,6 @@
-# AI Orchestration Design (v1.12)
+# AI Orchestration Design (v1.13)
+
+**v1.13 (27 ธ.ค. 2569 · Jam ช่วง solo):** intent router ชั้นแรก: วลี distress ใน `config/messages.yaml` (code ไม่เรียก AI) แล้ว `route_intent` v1 (small) คืน `distress` / `emotion` / `off_topic` / `other` · distress ตอบด้วยข้อความคงที่พร้อม 1323 โจทย์ค้างยังค้าง buddy เงียบทั้ง session (§2.2.4, §2.9, §2.2.7) · `emotion` / `off_topic` บันทึก intent แต่ยังไปทางเดิม (ข้อยกเว้นของ buddy §2.1.7 รอ `buddy_scene` v2) · intent อื่นในตาราง §2.2.4 ยังเป็น `other` (`specs/features/tutor/intent-router.md` · SA-09)
 
 **v1.12 (26 ธ.ค. 2569 · Jam ช่วง solo):** ฉากของ buddy ในห้องติวใช้ call แยก `buddy_scene` (JSON ไม่ stream) หลังคำอธิบายของ `explain_check` ไม่ใช่ `tutor_reply` เขียนทั้งฉากด้วย speaker marker (§2.1.6) · `buddy_events` บันทึกด้วย JWT ของผู้ใช้ (§2.1.8 · migration `0019`) (`specs/features/tutor/buddy-room.md` · TM-05)
 
@@ -349,6 +351,8 @@ A5: `pages` เป็นช่วง `"start-end"` ตามป้าย `[p.N]`
 | `off_topic` / `emotion` | buddy ตอบ 1 ประโยค (2.1.7) แล้ว tutor ดึงกลับ |
 | `distress` | ตอบด้วย template ที่ดูแลความรู้สึก พร้อมสายด่วนสุขภาพจิต 1323 (2.9) |
 
+ที่ทำแล้ว (v1.13 · `tutor/intent-router.md`): (1) วลี distress ใน `config/messages.yaml` → code ตอบทันทีไม่เรียก AI (2) `route_intent` v1 คืนแค่ `distress`, `emotion`, `off_topic`, `other` · มีโจทย์ค้างเรียกพร้อม `typed_answer` (ไม่ช้าขึ้น) · ไม่มีโจทย์ค้างเรียกก่อน `tutor_reply` · ล้ม = `other` · intent ที่เหลือในตารางยังไปทางเดิม (`other`) · คำขอดูความคืบหน้าเป็นวลีใน config (`progress-mid-session.md`)
+
 ### 2.2.5 Input หลายช่องทาง
 
 | ช่องทาง | Pipeline | จุดยืนยัน |
@@ -388,7 +392,7 @@ A5: `pages` เป็นช่วง `"start-end"` ตามป้าย `[p.N]`
 
 | Call | Tier | เมื่อไหร่ |
 |---|---|---|
-| `route_intent` | small | input เป็น text/voice และไม่แน่ชัดว่าเป็นคำตอบ |
+| `route_intent` | small | input เป็น text/voice ในห้องบน DB (v1.13 · พร้อม `typed_answer` เมื่อมีโจทย์ค้าง · ไม่มีวลี distress หรือคำขอดูความคืบหน้า) |
 | `extract_answer` | vision | input เป็นรูป |
 | `normalize_math` | small | คำตอบที่พิมพ์หรือพูดเป็นคณิต |
 | `check_answer` | mid | เป็นคำตอบ (2.4) |
@@ -745,7 +749,7 @@ Auto-read: client ขอ TTS ทีละประโยคที่ stream จ�
 - Injection จาก persona: ใช้ params และค่าข้อความสั้นใน `<persona_data>` เท่านั้น (2.7)
 - Limits: ข้อความ ≤ 2,000 ตัวอักษร, 20 ข้อความ/นาที, รูป ≤ 10 MB, เสียง ≤ 60 วินาที, ข้อความใน persona params (`name`, `self_pronoun`, `call_user`) ≤ 20 ตัวอักษร, ไฟล์เอกสาร (PDF, PPTX, DOCX) ≤ 50 MB · `config/ai.yaml` → `guards`
 - ขอให้ทำงานนอกขอบเขต (เช่น "เขียนรายงานวิชาอื่นให้หน่อย"): ปฏิเสธสั้นๆ แล้วดึงกลับ
-- **Distress** (เครียดหนัก, สัญญาณทำร้ายตัวเอง): intent router จับได้ ตอบด้วย template ที่ดูแลความรู้สึก พร้อมสายด่วนสุขภาพจิต 1323 buddy ไม่เล่นมุก และ log ไว้โดยไม่ตัดสิน
+- **Distress** (เครียดหนัก, สัญญาณทำร้ายตัวเอง): intent router จับได้ ตอบด้วย template ที่ดูแลความรู้สึก พร้อมสายด่วนสุขภาพจิต 1323 buddy ไม่เล่นมุก และ log ไว้โดยไม่ตัดสิน · v1.13: วลีใน config + `route_intent` · template `room.distress_reply` · `messages.intent = 'distress'` + log บรรทัดเดียวไม่มีข้อความผู้ใช้ · buddy เงียบทั้ง session · ไม่แจ้งใคร (`tutor/intent-router.md`)
 
 **Output**
 
@@ -807,7 +811,7 @@ Auto-read: client ขอ TTS ทีละประโยคที่ stream จ�
 | A6 | `merge_topics` | 2.3 | main | หัวข้อกลาง + ลำดับ + prereqs + skills + common_mistakes |
 | A7 | `map_questions` | 2.3 | small | topic_id, skill_id, trap ต่อข้อ |
 | A8 | `scope_edit` | 2.3 | mid | reply + actions |
-| T1 | `route_intent` | 2.2 | small | intent (9 ประเภท ตาม 2.2.4) |
+| T1 | `route_intent` | 2.2 | small | intent (9 ประเภท ตาม 2.2.4 · v1 คืน 4: distress, emotion, off_topic, other) |
 | T2 | `extract_answer` | 2.2 | vision | คำตอบรายบรรทัด LaTeX + confidence |
 | T3 | `normalize_math` | 2.4 | small | LaTeX รายบรรทัด |
 | T4 | `check_answer` | 2.4 | mid | error_type, evidence, method (+ verdict ถ้าไม่มี SymPy) |
