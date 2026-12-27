@@ -375,3 +375,24 @@ def test_AM05_every_answer_sympy_reads_as_solved_gives_a_value(reference, line):
         "correct", [line], answer_format="equation", decided_by="sympy"
     )
     assert checker.working_steps([line], "equation") == 1
+
+
+@pytest.mark.parametrize(
+    ("reference", "lines", "steps"),
+    [
+        # AC-59: the same root in another form is working
+        ("x=7, x=-7", [r"x=\sqrt{49}, x=-\sqrt{49}", "x=7, x=-7"], 2),
+        ("x=7, x=-7", [r"x=\pm\sqrt{49}", "x=7, x=-7"], 2),
+        ("x=3", [r"x=\frac{6}{2}", "x=3"], 2),
+        ("x=2, x=3", [r"x=\frac{5\pm\sqrt{25-24}}{2}", "x=2, x=3"], 2),
+        ("x=1, x=-1", [r"x=\pm 1", "x=1, x=-1"], 1),
+        ("x=1, x=-1", ["x=1", "x=-1", "x=1, x=-1"], 1),
+        (r"x=0, x=\ln(2)", [r"x=\ln 2", "x=0"], 1),
+        # AC-60: values of other names are working
+        ("x=2, x=3", ["a=1, b=-5, c=6", "x=2, x=3"], 2),
+        ("x=2, x=3", ["x_1=2, x_2=3"], 1),
+        ("x=2, x=3", ["2, 3"], 1),
+    ],
+)
+def test_AM04_working_written_as_values(reference, lines, steps):
+    assert checker.working_steps(lines, "equation", reference) == steps

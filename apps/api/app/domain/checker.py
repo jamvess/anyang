@@ -194,6 +194,7 @@ _VALUE_WORDS = re.compile(
 )
 # x, x_1, x_{12}, \theta
 _NAME = re.compile(rf"(?:[a-zA-Z]|(?!{_VALUE_COMMAND})\\[a-zA-Z]+)(?:_(?:\w|\{{\w+\}}))?")
+_PLUS_MINUS = re.compile(r"\\(?:pm|mp)(?![a-zA-Z])|±")
 _CLOSING = {"(": ")", "{": "}", "[": "]"}
 
 
@@ -236,26 +237,51 @@ def _is_value(text: str) -> bool:
     return bool(text) and not re.search(r"[a-zA-Z]", _VALUE_WORDS.sub("", text))
 
 
-def _gives_value(part: str) -> bool:
-    """`x = 1`, `1 = x`, or a value on its own (the `-1` of `x=1, -1`)."""
+def _named_value(part: str) -> tuple[str, str] | None:
+    """`x = 1` and `1 = x` as `("x", "1")`, a value on its own (the `-1` of `x=1, -1`) as
+    `("", "-1")`; None when the part gives no value. A name loses its number: `x_1` is x."""
     sides = [_unwrap(side) for side in EQUALS.split(part)]
     if len(sides) == 1:
-        return _is_value(sides[0])
-    if len(sides) != 2:
-        return False
-    left, right = sides
-    return bool(
-        (_NAME.fullmatch(left) and _is_value(right)) or (_NAME.fullmatch(right) and _is_value(left))
-    )
+        return ("", sides[0]) if _is_value(sides[0]) else None
+    if len(sides) == 2:
+        for name, value in (sides, sides[::-1]):
+            if _NAME.fullmatch(name) and _is_value(value):
+                return name.split("_")[0], value
+    return None
 
 
-def _equation_steps(lines: list[str]) -> int:
-    """All the values together are one step, the answer; any other equation is one step, and a
-    chain `a = b = c` counts as in the other formats."""
-    parts = [part for line in lines for part in _parts(line)]
-    others = [part for part in parts if not _gives_value(part)]
-    steps = sum(working_steps([part]) if len(EQUALS.findall(part)) > 1 else 1 for part in others)
-    return steps + (len(others) < len(parts))
+def _written(value: str) -> set[str]:
+    r"""The ways a value is written, to tell `\sqrt{49}` from `7`: `\pm v` is v and -v."""
+    text = re.sub(r"\s+", "", value)
+    if not _PLUS_MINUS.search(text):
+        return {text.removeprefix("+")}
+    return {_PLUS_MINUS.sub(sign, text).removeprefix("+") for sign in "+-"}
+
+
+def _equation_steps(lines: list[str], reference_answer: str | None) -> int:
+    r"""All the roots together are one step, the answer, and one more when the same root is
+    written in two forms (`x=\sqrt{49}`, then `x=7`): more forms than the reference has roots.
+    Values of other names (`a=1, b=-5`) are one step of working. Any other equation is one step,
+    and a chain `a = b = c` counts as in the other formats."""
+    reference = [value for part in _parts(reference_answer or "") if (value := _named_value(part))]
+    names = {name for name, _ in reference}
+    roots = {form for _, value in reference for form in _written(value)}
+    forms: set[str] = set()
+    steps, other_names = 0, False
+    for part in (part for line in lines for part in _parts(line)):
+        found = _named_value(part)
+        if found is None:
+            steps += working_steps([part]) if len(EQUALS.findall(part)) > 1 else 1
+        elif names and found[0] and found[0] not in names:
+            other_names = True
+        else:
+            forms |= _written(found[1])
+    return steps + other_names + bool(forms) + (0 < len(roots) < len(forms))
+
+
+def gives_value(lines: list[str]) -> bool:
+    """Does an equation answer say what x is, anywhere?"""
+    return any(_named_value(part) for line in lines for part in _parts(line))
 
 
 def no_value_given(
@@ -268,17 +294,22 @@ def no_value_given(
         verdict == "correct"
         and answer_format == "equation"
         and decided_by == "sympy"
-        and not any(_gives_value(part) for line in lines for part in _parts(line))
+        and not gives_value(lines)
     )
 
 
-def working_steps(lines: list[str], answer_format: AnswerFormat | None = None) -> int:
+def working_steps(
+    lines: list[str],
+    answer_format: AnswerFormat | None = None,
+    reference_answer: str | None = None,
+) -> int:
     """Steps of working: each line, plus each `=` inside a line, since `extract_answer` keeps a
     chain `a = b` on one line. A leading `=` continues the line before, so it adds nothing more;
     a left side that only names the answer (`x =`, `f'(x) =`) adds nothing either; blank lines
-    count nothing (demo-room.md §2 I item 5). An ``equation`` is counted by item 7."""
+    count nothing (demo-room.md §2 I item 5). An ``equation`` is counted by item 7,
+    which looks at the roots of ``reference_answer`` when it is given."""
     if answer_format == "equation":
-        return _equation_steps(lines)
+        return _equation_steps(lines, reference_answer)
     steps = 0
     for line in lines:
         text = line.strip()

@@ -618,3 +618,45 @@ def test_TM06_a_stale_preview_of_an_equation_moves_nothing(
     assert directive_of(room.requests("explain_check")[0]) == "praise_and_show"
     assert "problem" not in names(events)
     assert room.problems.steps == {}
+
+
+@pytest.mark.parametrize("room", [False, True], indirect=True, ids=["staging", "local"])
+@pytest.mark.parametrize(
+    "working", [["3x^{2}-3=0", "x^{2}=1"], ["3x^{2}-3=0"]], ids=["two steps", "one step"]
+)
+def test_AM04_PM02_only_the_working_after_it_was_asked_for(room: Room, working: list[str]):
+    # AC-61: the roots were given in the message before
+    equation_room(room)
+    room.script(
+        typed_answer=[typed(["x=1, x=-1"]), typed(working)],
+        check_answer=[classify("correct")] * 2,
+        explain_check=["ส่งวิธีทำมาด้วยนะ", "เก่งมาก"],
+        generate_problem=[generated()],
+    )
+
+    room.say("x=1, x=-1")
+    second = room.say("3x^2-3=0")
+
+    assert [directive_of(r) for r in room.requests("explain_check")] == [
+        "ask_working",
+        "praise_and_show",
+    ]
+    assert event(second, "verdict")["verdict"] == "correct"
+    assert len(room.problems.attempts) == 1
+
+
+@pytest.mark.parametrize("room", [False, True], indirect=True, ids=["staging", "local"])
+def test_AM04_the_roots_again_are_still_no_working(room: Room):
+    # AC-61
+    equation_room(room)
+    room.script(
+        typed_answer=[typed(["x=1, x=-1"])] * 2,
+        check_answer=[classify("correct")] * 2,
+        explain_check=["ส่งวิธีทำมาด้วยนะ"] * 2,
+    )
+
+    room.say("x=1, x=-1")
+    room.say("x=1, x=-1")
+
+    assert [directive_of(r) for r in room.requests("explain_check")] == ["ask_working"] * 2
+    assert room.problems.attempts == []
