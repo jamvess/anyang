@@ -1,0 +1,41 @@
+# ตัวตรวจสมการ: รากเปล่าๆ ไม่มีวิธีทำ / แก้ไม่จบ
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `fix/equation-no-working` |
+| Checklist item | ตัวตรวจคำตอบสมการ: รากเปล่าๆ ไม่มีวิธีทำ (`x=1` / `x=-1` หรือ `x=1, x=-1`) ต้องนับว่าขาดวิธีทำ · แก้ไม่จบ (`x-1=0` / `x+1=0` หรือ `3x^2-3=0` เฉยๆ) ต้องไม่ตรวจว่าถูก (AM-04 · เจอตอนทำ PR #212 · spec `check/sympy-service.md` §10 ข้อ 8) |
+| Status | in progress · 2026-12-27 |
+
+## Plan
+
+- [ ] 1. 🤖 แก้ spec `specs/features/tutor/demo-room.md` §2 I (นับขั้น) และ K ข้อ 2 (ยังไม่จบ) + AC ใหม่ · อัปเดต `specs/features/check/sympy-service.md` §10 ข้อ 8
+- [ ] 2. 🙋 Jam ตัดสินกฎใน spec
+- [ ] 3. 🤖 เขียน test แดงใน `apps/api/tests/unit/test_hint_ladder.py`, `test_demo_room.py` และทางที่ใช้ DB (`test_room_answers_db.py`)
+- [ ] 4. 🙋 Jam review test
+- [ ] 5. 🤖 แก้ `app/domain/checker.py`, `app/domain/hint_ladder.py`, `app/services/photo_check.py` จน test เขียว · เทียบโจทย์สมการ 11 ข้อใน golden set ก่อนและหลัง (ในเครื่อง ไม่เรียก model)
+
+## Definition of done
+
+- รากเปล่าๆ ไม่มีวิธีทำ ทั้งบรรทัดเดียวและหลายบรรทัด → `ask_working` · ไม่มี `verdict` ไม่นับ mastery (AM-04)
+- คำตอบสมการที่ยังไม่ได้บอกค่า x → `continue` (ถูกแล้ว ยังไม่จบ) · ไม่มี `verdict` ไม่นับ mastery
+- คำตอบที่มีวิธีทำและบอกค่า x ครบยังได้ `correct` เหมือนเดิม · format อื่น (`expression`, `factored`) ไม่เปลี่ยน
+- test ผ่าน · CI เขียว · tick checklist
+
+## Decisions
+
+- 2026-12-27 · ใช้ directive ที่มีอยู่ (`ask_working`, `continue`) ไม่เพิ่ม verdict ใหม่ · prompt `explain_check` v3 ไม่ต้องแก้ และไม่ต้องเรียก Vertex
+
+## Next step
+
+ขั้น 1: ร่าง spec แล้วให้ Jam ตัดสินกฎ
+
+## Waiting on
+
+ไม่มี
+
+## Notes for next time
+
+- ตอนนี้ `working_steps` นับ `x=1` / `x=-1` = 2, `x=1, x=-1` = 3, `3x^2-3=0` = 2 · `min_working_lines` = 2 จึงผ่านทั้งหมด
+- `unfinished()` ดูแค่ตัวดำเนินการที่ค้าง (`\lim`, `\frac{d}{dx}`, …) ในบรรทัดสุดท้าย ไม่รู้ `answer_format`
+- test ที่ review แล้วใน `test_demo_room.py`: `a = b = c` = 3 ขั้น, `x = 7` = 1 ขั้น ห้ามเปลี่ยน
