@@ -31,7 +31,7 @@
 
 1. ข้อความนอกสูตรส่งออกทันที · พบ `$` ที่ไม่ใช่ `\$` → กักตั้งแต่ `$` จนเจอตัวปิดคู่เดียวกัน (`$…$` หรือ `$$…$$` · กฎเดียวกับ `_MATH` ของตัวตรวจ)
 2. `\` หรือ `$` ที่อยู่ท้าย chunk ยังตัดสินไม่ได้ ให้กักไว้รอ chunk ถัดไป
-3. สูตรปิดแล้ว → `check_leak` เฉพาะก้อนนั้น · ผ่าน → ส่งทั้งก้อนเป็น chunk เดียว · หลุด → §2.3
+3. สูตรปิดแล้ว → `check_leak` เฉพาะก้อนนั้น โดยส่งข้อความที่ผู้ใช้เห็นก่อนหน้าไปเป็น `before` รวมของรอบก่อน (`answer-leak-check.md` §2.1 ข้อ 4) · ผ่าน → ส่งทั้งก้อนเป็น chunk เดียว · หลุด → §2.3
 4. stream จบทั้งที่สูตรยังไม่ปิด → ตรวจโดยเติมตัวปิดให้ · ผ่าน → ส่งข้อความเดิม (ไม่เติมตัวปิด) · หลุด → §2.3
 5. SymPy timeout → ส่งออก (fail open · `answer-leak-check.md` §10 ข้อ 4) และเขียน log
 
@@ -93,6 +93,7 @@ unit test ทั้งหมดใช้ fake provider ที่กำหนด 
 - **AC-4 (AM-13)** Given stream จบทั้งที่ `$` ไม่ปิด Then มีเฉลย → ไม่ส่ง · ไม่มีเฉลย → ส่งตามเดิมโดยไม่เติม `$`
 - **AC-5 (AM-13)** Given ไม่มี guard หรือ `guards.answer_leak_check = false` Then chunk ที่ได้เหมือนของ model ทุก chunk และไม่เรียกตัวตรวจ
 - **AC-6 (AM-13)** Given SymPy timeout Then ส่งสูตรออก และมี log
+- **AC-22 (AM-13)** Given เฉลย `1` ข้อความ `ขอบเขต $0$ กับ ` แล้ว `$1$ กัน` อยู่คนละ chunk Then ผ่านทั้งข้อความ · Given รอบแรกหลุดที่ `คำตอบคือ $1$` และรอบสองขึ้นต้นด้วย `$1$` Then รอบสองหลุดด้วย
 
 **เขียนต่อใหม่**
 
@@ -145,7 +146,7 @@ unit test ทั้งหมดใช้ fake provider ที่กำหนด 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
 | `tests/unit/test_answer_leak_hold.py` (ตัวกักสูตร · pure) | unit | AC-1 ถึง AC-4 |
-| `tests/unit/test_answer_leak_stream.py` (gateway + fake provider) | unit | AC-5 ถึง AC-14, AC-19, AC-20 |
+| `tests/unit/test_answer_leak_stream.py` (gateway + fake provider) | unit | AC-5 ถึง AC-14, AC-19, AC-20, AC-22 |
 | `tests/unit/test_answer_leak_room.py` | unit | AC-15 ถึง AC-18 |
 | `evals/run_answer_leak.py` · ข้อความติวปกติ + ข้อความที่ล่อให้เฉลย + รอบเขียนต่อใหม่ | eval (Vertex) | AC-21 |
 

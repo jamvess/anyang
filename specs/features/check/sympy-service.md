@@ -27,6 +27,10 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 4. parse ด้วย `sympy.parsing.latex.parse_latex(..., backend="antlr")` · **ไม่ใช้ `lark`** เพราะ P1 พบว่าอ่าน `2x\sin(x)+x^{2}\cos(x)` ผิดโดยไม่แจ้ง
 5. ตัวอักษรตัวเดียวที่ตามด้วย `(` และไม่ได้เป็นส่วนของคำสั่ง (`\sin`, `\ln`) คือการคูณ เช่น `x(x^{2}-1)` → `x\cdot(x^{2}-1)` · parser แบบ `antlr` อ่านเป็นฟังก์ชัน `x(…)` (พบตอน implement 28 ต.ค.)
 6. แทน symbol `e` ด้วยค่าคงที่ `E` (parser อ่าน `e^{x}` เป็นตัวแปร `e` ทำให้แก้ `e^{x}=1` ไม่ได้ · ทดลองแล้ว 28 ต.ค.)
+7. ฟังก์ชันที่เขียนไม่มีวงเล็บ ใส่วงเล็บให้**ก่อน**ข้อ 1: `\cos x` → `\cos(x)`, `\sin 3x` → `\sin(3x)`, `\ln x^{2}` → `\ln(x^{2})` (เพิ่ม 27 ธ.ค. · §10 "ตัดสินเพิ่ม")
+   - ฟังก์ชัน: `sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh ln log exp` มีเลขชี้กำลังได้ (`\sin^{2} x`)
+   - argument คือตัวเลข (ถ้ามี) + ตัวอักษร 1 ตัว + เลขชี้กำลัง (ถ้ามี) · สิ่งที่ตามมา (`\cdot 3`, `(2x)`, `\sin x`) เป็นตัวคูณ ไม่ใช่ argument
+   - ตามด้วย `/` (`\cos x/2`) อ่านได้สองแบบ → ไม่ใส่วงเล็บ ทำเหมือนเดิม
 
 ถ้าบรรทัดใดหรือเฉลย parse ไม่ได้ (เช่น มี `\text{…}` หรือ `\?`) → ทั้งข้อ `parsed = false`
 
@@ -153,6 +157,12 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 - **AC-25 (AM-04)** Given ไม่ส่ง `timeout_s` When ตรวจ Then ใช้ค่า `checker.sympy_timeout_seconds` จาก settings (ไม่มีตัวเลขใน code)
 - **AC-29 (AM-04)** Given settings `checker.sympy_workers = n` When สร้าง pool Then มี worker n ตัว (ไม่มีตัวเลขใน code)
 
+**ฟังก์ชันที่ไม่มีวงเล็บ (§2.1 ข้อ 7)**
+
+- **AC-31 (AM-04)** Given เฉลย `2x\cos(x)-x^{2}\sin(x)` บรรทัด `2x\cos x-x^{2}\sin x` (และสลับฝั่ง) When ตรวจ Then `parsed=True`, `final_equal=True` · เครื่องหมายผิด → `final_equal=False`
+- **AC-32 (AM-04)** ตัวคูณที่ตามหลังไม่ถูกรวมใน argument: `\cos x \cdot 3` = `3\cos(x)`, `\cos 3x \cdot 3` = `3\cos(3x)`, `\cos x(2x)` = `2x\cos(x)`, `\ln x^{2}` = `\ln(x^{2})` Then `final_equal=True`
+- **AC-33 (AM-04)** `\cos x/2` Then `parsed=False` (เหมือนเดิม ให้ LLM ตัดสิน)
+
 **ต่อกับ merge rules**
 
 - **AC-26 (AM-04)** Given ผลของ ans_001 จาก service ส่งเข้า `merge_check` (LLM ปลอม) When รวมผล Then `verdict=incomplete` ตรงกับ label
@@ -174,7 +184,7 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_sympy_service.py` แบบ table-driven (`parametrize`) ใช้ ans_xxx จาก golden set เป็น fixture | unit | AC-1 ถึง AC-22, AC-25 ถึง AC-28, AC-30 |
+| `tests/unit/test_sympy_service.py` แบบ table-driven (`parametrize`) ใช้ ans_xxx จาก golden set เป็น fixture | unit | AC-1 ถึง AC-22, AC-25 ถึง AC-28, AC-30 ถึง AC-33 |
 | `tests/unit/test_sympy_service_timeout.py` งานที่ค้าง + timeout เล็ก | unit | AC-23, AC-24, AC-29, AC-boundary |
 | รัน service กับ 50 ข้อใน `evals/answers/labels.jsonl` นับ parse ได้, timeout, `final_equal` ตรงกับ label (worklog ขั้น 7) | eval | ทั้งหมด (ตัวเลขตั้งต้นให้ P2) |
 
@@ -197,6 +207,10 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 3. บรรทัด `a=b=c` ใน `expression` / `factored` แยกเป็นขั้นย่อย (§2.2) · ใน `equation` ไม่รองรับ · golden set ยังไม่มีบรรทัดแบบนี้ (`=` หลายตัวที่มีอยู่เป็นรายการคั่น `,` ทั้งหมด)
 4. จำนวน worker อ่านจาก `checker.sympy_workers: 1  # [C]` · 1 ตัวต่อ Cloud Run instance พอสำหรับ pilot · วัดใหม่ตอน P4-lite ถ้ามีคิวรอ
 5. `line_ok = []` เมื่อตัดสินไม่ได้ (§2.5) · merge rules ไม่อ่าน `line_ok` ในกรณีนี้อยู่แล้ว
+
+**ตัดสินเพิ่ม (Jam · 27 ธ.ค.)** จาก eval ของ `answer-leak-stream.md` AC-21
+
+6. ข้อ 1 ลบช่องว่างก่อน parse ทำให้ `\cos x` เป็นตัวแปร `cosx` → `parsed=False` แล้ว LLM ตัดสินแทน · ถ้าแค่เก็บช่องว่างไว้ antlr อ่าน `\cos x \cdot 3` เป็น `cos(3x)` แล้วคำตอบที่ถูกกลายเป็นผิด (`\cos 3x \cdot 3` เป็นแบบนี้อยู่แล้วก่อนแก้: ได้ `cos(9x)`) · จึงใส่วงเล็บให้ก่อน (§2.1 ข้อ 7)
 
 ## 11. Spec changes needed
 

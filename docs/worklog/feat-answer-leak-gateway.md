@@ -16,6 +16,11 @@
 - [x] 5. 🤖 (27 ธ.ค.) `/implement-feature`: ตัวกัก math block (`app/ai/guards.py`) + gateway + `check_leak(allowed=…)` + prompt `answer_leak_retry` v1 + `config/ai.yaml` v1.32 · red → green 1 รอบ · เพิ่ม test กรณีขอบ 2 ตัวใน `test_answer_leak_hold.py`
 - [x] 6. 🤖 (27 ธ.ค.) ต่อเข้าห้องติว 3 จุดที่ stream (ห้องบน DB และห้องเดโม่ในเครื่อง) · `answer_guard` ใน `tutor_turn.py` · `config/messages.yaml` v1.4
 - [ ] 7. 🙋🤖 ลองกับ Vertex (Jam ok ก่อนรัน): ข้อความติวปกติถูกจับผิดกี่ครั้ง และ TTFT เพิ่มเท่าไร
+  - [x] 7.1 🤖 (27 ธ.ค.) eval รอบ 1: ไม่ผ่านเกณฑ์
+  - [x] 7.2 🤖 (27 ธ.ค.) แก้ spec 3 ไฟล์ + test แดง 26 ตัว (เลขเดี่ยว · ฟังก์ชันไม่มีวงเล็บ)
+  - [x] 7.3 🙋 (27 ธ.ค. · ok) Jam review spec และ test ของ 7.2
+  - [ ] 7.4 🤖 แก้โค้ดจน test เขียว + เทียบผล SymPy บน `evals/answers/labels.jsonl` ก่อนและหลัง
+  - [ ] 7.5 🙋🤖 eval รอบ 2 บน Vertex (Jam ok ก่อนรัน)
 - [ ] 8. 🤖 อัปเดต `ai-orchestration.md` §2.9 และ `answer-leak-check.md`
 
 ## Definition of done
@@ -29,10 +34,11 @@
 
 - 2026-12-27 · spec §10 ตามข้อเสนอทั้ง 5 ข้อ: เขียนต่อใหม่ 1 ครั้งแล้วใช้ข้อความสำรอง · `tutor_reply` ไม่พูดซ้ำคำตอบที่ผู้เรียนพิมพ์ · ไม่แก้กฎเลขเดี่ยวจนกว่าจะวัด (≤ 5%) · `ai_calls.status` = `degraded` · Jam ok ให้แก้ `config/ai.yaml`, `config/messages.yaml`, `ai-orchestration.md` §2.9
 - 2026-12-27 · Jam ok แก้ `test_TM08_send_message_sse_keeps_latex` (review แล้ว) และ AC-17 ของ `tutor-reply-stream.md` ให้เทียบข้อความรวม เพราะสูตรของห้องที่มีโจทย์ค้างออกเป็นชิ้นเดียว
+- 2026-12-27 · Jam ok แก้ 2 เรื่องจาก eval ใน PR นี้: ใส่วงเล็บให้ `\cos x` ใน `sympy_service` (ใช้ร่วมกับตัวตรวจคำตอบ) · เลขเดี่ยวนับเป็นเฉลยเมื่อมีคำนำอย่าง "คือ", "ได้", "ตอบ"
 
 ## Next step
 
-ขั้น 7 (ยังไม่ผ่านเกณฑ์): รอ Jam ตัดสินวิธีแก้ 2 เรื่องใน Notes แล้วแก้ + รัน eval ใหม่
+ขั้น 7.4: แก้โค้ดจน test เขียว
 
 ## Waiting on
 

@@ -307,6 +307,18 @@ async def test_AM13_a_line_the_student_sent_may_be_quoted_but_not_the_other_root
     assert await reply(gateway, roots) == f"อีกค่าคือ {BREAK}{CLEAN}"
 
 
+async def test_AM13_a_number_is_read_with_the_words_before_it():
+    # AC-22
+    one = guard("1", "expression", allowed=())
+    in_passing = ["แทนขอบเขต $0$ กับ ", "$1$ กัน"]
+    fake = FakeProvider({"tutor_reply": [in_passing, "คำตอบคือ $1$", "$1$ ครับ"]})
+    gateway, records = make_gateway(fake)
+
+    assert await reply(gateway, one) == "".join(in_passing)
+    assert await reply(gateway, one) == f"คำตอบคือ {BREAK}{FALLBACK}"
+    assert [r.status for r in records] == ["ok", "answer_leak", "answer_leak"]
+
+
 # --- records and logs -----------------------------------------------------------------------------
 
 
