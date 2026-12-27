@@ -175,11 +175,141 @@ _FUNCTION_LABEL = re.compile(
 _LETTER = re.compile(r"^\s*[a-zA-Z]\s*$")
 
 
-def working_steps(lines: list[str]) -> int:
+# --- equations: roots and steps (demo-room.md §2 I item 7) ---
+
+# "x=1 or x=-1" is written with a comma, a semicolon, a word, a logic sign or a line break.
+_OR = re.compile(r"หรือ|และ|\b(?:or|and)\b|\\(?:lor|land|vee|wedge|quad|qquad)(?![a-zA-Z])|;")
+# Spacing that sympy_service drops too, so both read the same forms.
+_SPACING = re.compile(r"\\left(?![a-zA-Z])|\\right(?![a-zA-Z])|\\[,;:! ]|\$")
+_TEXT = re.compile(r"\\(?:text|math)[a-z]*\s*\{([^{}]*)\}")
+_THAI = re.compile(r"[\u0e00-\u0e7f]+")
+_ARROW = re.compile(r"\\(?:Rightarrow|implies|therefore|to|rightarrow)(?![a-zA-Z])|[=-]>|∴|⇒")
+# What a value may be written with besides digits. Any other command (\theta) is a name.
+_VALUE_COMMAND = (
+    r"\\(?:[dt]?frac|sqrt|pi|infty|pm|mp|cdot|times|div|circ|ln|log|exp"
+    r"|arcsin|arccos|arctan|sinh?|cosh?|tanh?|cot|sec|csc)(?![a-zA-Z])"
+)
+_VALUE_WORDS = re.compile(
+    rf"{_VALUE_COMMAND}|(?<![a-zA-Z\\])(?:ln|log|sqrt|sin|cos|tan|exp|pi|e)(?![a-zA-Z])"
+)
+# x, x_1, x_{12}, \theta
+_NAME = re.compile(rf"(?:[a-zA-Z]|(?!{_VALUE_COMMAND})\\[a-zA-Z]+)(?:_(?:\w|\{{\w+\}}))?")
+_PLUS_MINUS = re.compile(r"\\(?:pm|mp)(?![a-zA-Z])|±")
+_CLOSING = {"(": ")", "{": "}", "[": "]"}
+
+
+def _split_commas(text: str) -> list[str]:
+    """Split on the commas that are not inside brackets."""
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in _CLOSING:
+            depth += 1
+        elif ch in ")}]":
+            depth = max(0, depth - 1)
+        elif ch == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    return [*parts, text[start:]]
+
+
+def _parts(line: str) -> list[str]:
+    """The equations of one line: `x=1, x=-1` has two."""
+    text = _SPACING.sub(" ", line.replace(r"\\", ","))
+    text = _OR.sub(",", _TEXT.sub(r" \1 ", text))
+    text = _ARROW.sub(" ", _THAI.sub(" ", text))
+    return [part.strip() for part in _split_commas(text) if part.strip()]
+
+
+def _unwrap(text: str) -> str:
+    """`(x)` and `{x}` are x; `(1)(2)` stays."""
+    text = text.strip()
+    while len(text) > 1 and _CLOSING.get(text[0]) == text[-1]:
+        depth = 0
+        for ch in text[:-1]:
+            depth += (ch in _CLOSING) - (ch in ")}]")
+            if depth == 0:
+                return text
+        text = text[1:-1].strip()
+    return text
+
+
+def _is_value(text: str) -> bool:
+    return bool(text) and not re.search(r"[a-zA-Z]", _VALUE_WORDS.sub("", text))
+
+
+def _named_value(part: str) -> tuple[str, str] | None:
+    """`x = 1` and `1 = x` as `("x", "1")`, a value on its own (the `-1` of `x=1, -1`) as
+    `("", "-1")`; None when the part gives no value. A name loses its number: `x_1` is x."""
+    sides = [_unwrap(side) for side in EQUALS.split(part)]
+    if len(sides) == 1:
+        return ("", sides[0]) if _is_value(sides[0]) else None
+    if len(sides) == 2:
+        for name, value in (sides, sides[::-1]):
+            if _NAME.fullmatch(name) and _is_value(value):
+                return name.split("_")[0], value
+    return None
+
+
+def _written(value: str) -> set[str]:
+    r"""The ways a value is written, to tell `\sqrt{49}` from `7`: `\pm v` is v and -v."""
+    text = re.sub(r"\s+", "", value)
+    if not _PLUS_MINUS.search(text):
+        return {text.removeprefix("+")}
+    return {_PLUS_MINUS.sub(sign, text).removeprefix("+") for sign in "+-"}
+
+
+def _equation_steps(lines: list[str], reference_answer: str | None) -> int:
+    r"""All the roots together are one step, the answer, and one more when the same root is
+    written in two forms (`x=\sqrt{49}`, then `x=7`): more forms than the reference has roots.
+    Values of other names (`a=1, b=-5`) are one step of working. Any other equation is one step,
+    and a chain `a = b = c` counts as in the other formats."""
+    reference = [value for part in _parts(reference_answer or "") if (value := _named_value(part))]
+    names = {name for name, _ in reference}
+    roots = {form for _, value in reference for form in _written(value)}
+    forms: set[str] = set()
+    steps, other_names = 0, False
+    for part in (part for line in lines for part in _parts(line)):
+        found = _named_value(part)
+        if found is None:
+            steps += working_steps([part]) if len(EQUALS.findall(part)) > 1 else 1
+        elif names and found[0] and found[0] not in names:
+            other_names = True
+        else:
+            forms |= _written(found[1])
+    return steps + other_names + bool(forms) + (0 < len(roots) < len(forms))
+
+
+def gives_value(lines: list[str]) -> bool:
+    """Does an equation answer say what x is, anywhere?"""
+    return any(_named_value(part) for line in lines for part in _parts(line))
+
+
+def no_value_given(
+    verdict: Verdict, lines: list[str], *, answer_format: AnswerFormat, decided_by: DecidedBy
+) -> bool:
+    """An equation answer that is right so far but never says what x is: `x-1=0`, `x+1=0`
+    (demo-room.md §2 K item 2). Not when the LLM decided: SymPy could not read those lines, so
+    they may give x in a way this code does not know."""
+    return (
+        verdict == "correct"
+        and answer_format == "equation"
+        and decided_by == "sympy"
+        and not gives_value(lines)
+    )
+
+
+def working_steps(
+    lines: list[str],
+    answer_format: AnswerFormat | None = None,
+    reference_answer: str | None = None,
+) -> int:
     """Steps of working: each line, plus each `=` inside a line, since `extract_answer` keeps a
     chain `a = b` on one line. A leading `=` continues the line before, so it adds nothing more;
     a left side that only names the answer (`x =`, `f'(x) =`) adds nothing either; blank lines
-    count nothing (demo-room.md §2 I item 5)."""
+    count nothing (demo-room.md §2 I item 5). An ``equation`` is counted by item 7,
+    which looks at the roots of ``reference_answer`` when it is given."""
+    if answer_format == "equation":
+        return _equation_steps(lines, reference_answer)
     steps = 0
     for line in lines:
         text = line.strip()

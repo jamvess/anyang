@@ -22,7 +22,14 @@ from pydantic import BaseModel
 from app.ai.call_context import AICallContext
 from app.ai.gateway import AIProviderError, AISchemaError, Gateway, Image
 from app.auth import AuthContext, get_auth
-from app.domain.checker import CheckResult, ErrorType, working_missing, working_steps
+from app.domain.checker import (
+    CheckResult,
+    ErrorType,
+    gives_value,
+    no_value_given,
+    working_missing,
+    working_steps,
+)
 from app.domain.hint_ladder import Directive, attempt_outcome, decide_directive, unfinished
 from app.models.room import (
     DoneEvent,
@@ -71,6 +78,8 @@ UNREADABLE = "รูปนี้อ่านไม่ออก ลองถ่�
 NO_PENDING_PROBLEM = "ตอนนี้ยังไม่มีโจทย์ที่รอคำตอบ ส่งคำถามเป็นข้อความได้เลยนะ"
 # Before the next problem card of the local demo (demo-room.md §2 B item 2).
 NEXT_PROBLEM = "ข้อต่อไปนะ"
+# Every remembered result of a check starts with this.
+CHECK_PREFIX = "(ผลตรวจ)"
 # The remembered conversation line when a right answer has no working (demo-room.md §2 I).
 NO_WORKING_LINE = "(ผลตรวจ) ขาดวิธีทำ"
 # The remembered lines of the hint ladder (demo-room.md §2 K item 5).
@@ -292,10 +301,30 @@ async def _verdict_and_explanation(
     steps are counted on the ladder (§2 K item 4), or the problem's one attempt is recorded."""
     settings = get_settings().learning
     progress = await state.ladder(key, pending)
-    steps = working_steps(lines)
-    no_working = working_missing(
+    answer_format = pending.problem.answer_format
+    steps = working_steps(lines, answer_format, pending.problem.reference_answer)
+    steps_before: int | None = progress.steps_before if progress else 0
+    if progress is None and answer_format == "equation":  # no ladder (§2 K item 2)
+        steps_before = await state.steps_before(key, pending)
+    # A stale preview of an equation gets the full solution: asking for more would bring the
+    # ended problem back as the newest card (§2 K item 9).
+    stale = steps_before is None
+    no_value = not stale and no_value_given(
+        result.verdict, lines, answer_format=answer_format, decided_by=result.decided_by
+    )
+    if (
+        answer_format == "equation"
+        and result.verdict == "correct"
+        and not stale
+        and not gives_value(lines)
+        and await _asked_for_working(state, key)
+    ):
+        # The roots came with the message before: this one is their working (§2 K item 3).
+        no_value = False
+        steps += 1
+    no_working = not stale and working_missing(
         result.verdict,
-        steps + (progress.steps_before if progress else 0),  # §2 K item 3
+        steps + (steps_before or 0),  # §2 K item 3
         settings.checker,
     )
     directive = decide_directive(
@@ -303,6 +332,7 @@ async def _verdict_and_explanation(
         give_up=False,
         unfinished=unfinished(result.verdict, lines[-1]) if lines else False,
         no_working=no_working,
+        no_value=no_value,
         wrong_before=progress.wrong_before if progress else None,
         cfg=settings.tutoring,
     )
@@ -336,6 +366,17 @@ async def _verdict_and_explanation(
     ) as events:
         async for event in events:
             yield event
+
+
+async def _asked_for_working(state: RoomState, key: str) -> bool:
+    """Was the last check of this session "right, but no working"? Every other result is
+    remembered too, so it can only be about the problem that is still open."""
+    checks = [
+        text
+        for speaker, text in await state.conversation(key)
+        if speaker == TUTOR and text.startswith(CHECK_PREFIX)
+    ]
+    return checks[-1:] == [NO_WORKING_LINE]
 
 
 async def give_up_events(

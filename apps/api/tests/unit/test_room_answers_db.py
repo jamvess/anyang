@@ -16,7 +16,7 @@ Interfaces these tests expect (to be built by /implement-feature):
 
 import json
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -490,4 +490,173 @@ def test_TM06_a_typed_message_answers_503_when_the_open_problem_cannot_be_read(
     assert response.json() == room_api.DB_DOWN
     assert room.repo.messages[room.session_id] == []
     assert room.fake.requests == []
+    assert room.problems.attempts == []
+
+
+# --- equations (27 Dec · demo-room.md §2 I item 7, K item 2 · AC-55 to AC-57) ---------------------
+
+
+def equation_room(room: Room) -> ProblemRecord:
+    """``room`` with an equation to solve in place of the factoring problem."""
+    room.problems.ended.add(room.open.id)
+    problem = replace(
+        room.open,
+        id=uuid.uuid4(),
+        text="แก้สมการ $3x^{2}-3=0$",
+        reference_answer="x=1, x=-1",
+        solution_steps=["3x^{2}-3=0", "x^{2}=1", "x=1, x=-1"],
+        answer_format="equation",
+    )
+    room.problems.problems.append(problem)
+    return problem
+
+
+@pytest.mark.parametrize("room", [False, True], indirect=True, ids=["staging", "local"])
+@pytest.mark.parametrize("bare", [["x=1", "x=-1"], ["x=1, x=-1"]], ids=["two lines", "one line"])
+def test_AM04_PM02_bare_roots_are_asked_for_working(room: Room, bare: list[str]):
+    # AC-55
+    problem = equation_room(room)
+    room.script(
+        typed_answer=[typed(bare), typed(["3x^{2}-3=0", "x=1, x=-1"])],
+        check_answer=[classify("correct")] * 2,
+        explain_check=["ส่งวิธีทำมาด้วยนะ", "เก่งมาก"],
+        generate_problem=[generated()],
+    )
+
+    first = room.say("x=1, x=-1")
+
+    [asked] = room.requests("explain_check")
+    assert directive_of(asked) == "ask_working"
+    assert "working: missing" in asked.prompt
+    assert "verdict" not in names(first)
+    assert event(first, "problem")["problem_id"] == str(problem.id)
+    assert room.problems.attempts == []
+
+    second = room.say("3x^2-3=0, x=1, x=-1")
+
+    assert event(second, "verdict")["verdict"] == "correct"
+    assert len(room.problems.attempts) == 1
+
+
+@pytest.mark.parametrize("room", [False, True], indirect=True, ids=["staging", "local"])
+def test_AM05_PM02_an_equation_with_no_value_goes_on(room: Room):
+    # AC-56
+    problem = equation_room(room)
+    room.script(
+        typed_answer=[typed(["x-1=0", "x+1=0"]), typed(["x=1, x=-1"])],
+        check_answer=[classify("correct")] * 2,
+        explain_check=["เหลือหาค่า x", "เก่งมาก"],
+        generate_problem=[generated()],
+    )
+
+    first = room.say("x-1=0, x+1=0")
+
+    [asked] = room.requests("explain_check")
+    assert directive_of(asked) == "continue"
+    assert "x=1, x=-1" not in asked.prompt  # no answer while the problem is open (AM-13)
+    assert "verdict" not in names(first)
+    assert event(first, "problem")["problem_id"] == str(problem.id)
+    assert room.problems.attempts == []
+
+    second = room.say("x=1, x=-1")
+
+    assert event(second, "verdict")["verdict"] == "correct"
+    assert len(room.problems.attempts) == 1
+
+
+@local_room
+def test_AM04_wrong_bare_roots_are_wrong(room: Room):
+    # AC-57
+    equation_room(room)
+    room.script(
+        typed_answer=[typed(["x=1", "x=2"])],
+        check_answer=[classify("incorrect", "calculation", 2)],
+        explain_check=["ดูบรรทัดสอง"],
+    )
+
+    events = room.say("x=1, x=2")
+
+    assert event(events, "verdict")["verdict"] == "incorrect"
+    assert directive_of(room.requests("explain_check")[0]) == "hint_1"
+
+
+@local_room
+@pytest.mark.parametrize("local_confirm", [True, False], ids=["local", "staging"])
+@pytest.mark.parametrize("lines", [["x-1=0", "x+1=0"], ["x=1, x=-1"]], ids=["no value", "bare"])
+def test_TM06_a_stale_preview_of_an_equation_moves_nothing(
+    room: Room, tmp_path: Path, lines: list[str], local_confirm: bool
+):
+    # Added after /code-review (PR #213): it asked for more and brought the ended problem back.
+    app.dependency_overrides[get_local_upload_dir] = lambda: tmp_path
+    problem = equation_room(room)
+    room.script(
+        extract_answer=[
+            json.dumps({"lines": [{"latex": x, "confidence": 0.9} for x in lines], "notes": ""})
+        ],
+        check_answer=[classify("correct")],
+        explain_check=["เก่งมาก"],
+    )
+    ticket = room.client.post(
+        f"/sessions/{room.session_id}/uploads",
+        json={
+            "kind": "image",
+            "content_type": "image/jpeg",
+            "file_name": "a.jpg",
+            "size_bytes": len(JPEG),
+        },
+    ).json()
+    room.client.put(ticket["upload_url"], content=JPEG, headers={"Content-Type": "image/jpeg"})
+    room.client.post(f"/sessions/{room.session_id}/messages", json={"image_path": ticket["path"]})
+    room.problems.ended.add(problem.id)  # answered another way before the confirm
+    room.problems.problems.append(replace(problem, id=uuid.uuid4()))
+    app.dependency_overrides[get_local_mode] = lambda: local_confirm  # uploads are local only
+
+    events = parse_sse(
+        room.client.post(f"/sessions/{room.session_id}/ocr/confirm", json={"lines": lines}).text
+    )
+
+    assert directive_of(room.requests("explain_check")[0]) == "praise_and_show"
+    assert "problem" not in names(events)
+    assert room.problems.steps == {}
+
+
+@pytest.mark.parametrize("room", [False, True], indirect=True, ids=["staging", "local"])
+@pytest.mark.parametrize(
+    "working", [["3x^{2}-3=0", "x^{2}=1"], ["3x^{2}-3=0"]], ids=["two steps", "one step"]
+)
+def test_AM04_PM02_only_the_working_after_it_was_asked_for(room: Room, working: list[str]):
+    # AC-61: the roots were given in the message before
+    equation_room(room)
+    room.script(
+        typed_answer=[typed(["x=1, x=-1"]), typed(working)],
+        check_answer=[classify("correct")] * 2,
+        explain_check=["ส่งวิธีทำมาด้วยนะ", "เก่งมาก"],
+        generate_problem=[generated()],
+    )
+
+    room.say("x=1, x=-1")
+    second = room.say("3x^2-3=0")
+
+    assert [directive_of(r) for r in room.requests("explain_check")] == [
+        "ask_working",
+        "praise_and_show",
+    ]
+    assert event(second, "verdict")["verdict"] == "correct"
+    assert len(room.problems.attempts) == 1
+
+
+@pytest.mark.parametrize("room", [False, True], indirect=True, ids=["staging", "local"])
+def test_AM04_the_roots_again_are_still_no_working(room: Room):
+    # AC-61
+    equation_room(room)
+    room.script(
+        typed_answer=[typed(["x=1, x=-1"])] * 2,
+        check_answer=[classify("correct")] * 2,
+        explain_check=["ส่งวิธีทำมาด้วยนะ"] * 2,
+    )
+
+    room.say("x=1, x=-1")
+    room.say("x=1, x=-1")
+
+    assert [directive_of(r) for r in room.requests("explain_check")] == ["ask_working"] * 2
     assert room.problems.attempts == []

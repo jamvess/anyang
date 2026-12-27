@@ -177,6 +177,10 @@ class DemoRoomState(InMemoryRoomState):
             return None
         return self._ladder.get(_student(key), LadderProgress())
 
+    async def steps_before(self, key: str, pending: PendingProblem) -> int | None:
+        progress = await self.ladder(key, pending)
+        return progress.steps_before if progress else None
+
     async def note_try(
         self, key: str, pending: PendingProblem, *, wrong: bool = False, steps: int = 0
     ) -> None:
