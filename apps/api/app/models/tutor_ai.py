@@ -28,6 +28,13 @@ class BuddySceneResult(BaseModel):
     tutor: str | None = Field(default=None, min_length=1)
 
 
+class RouteIntent(BaseModel):
+    """Output of ``route_intent`` (intent-router.md §3, §7): what a typed message is, for the
+    paths the room has. Anything else is ``other`` and keeps the older paths (§2.2 item 4)."""
+
+    intent: Literal["distress", "emotion", "off_topic", "other"]
+
+
 class GenerateProblemResult(BaseModel):
     text: str = Field(min_length=1)  # Thai with $…$ math, shown to the student
     text_latex: str = Field(min_length=1)  # one line for the problem card

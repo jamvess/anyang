@@ -214,6 +214,10 @@ class BuddyRoom:
         events = await self._must("buddy_events", lambda: self._buddy.session_events(session_id))
         used = await self._must("used seeds", self._buddy.used_seeds)
         messages = await self._must("messages", lambda: self._repo.list_messages(session_id))
+        # SA-09: after a distress message the buddy stays quiet for the rest of the session
+        # (intent-router.md §2.3 item 6 · no joke right after someone said they are not ok).
+        if any(m.intent == "distress" for m in messages):
+            return None
         mode = await room_problems.session_mode(
             self._planner, self._session.exam_prep_id, session_id
         )

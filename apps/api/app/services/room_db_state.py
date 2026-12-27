@@ -491,10 +491,14 @@ class DbRoomState:
             explanation,
         )
 
-    async def remember(self, key: str, role: str, text: str) -> None:
+    async def remember(
+        self, key: str, role: str, text: str, intent: str | None = None
+    ) -> UUID | None:
         own_words = role == STUDENT and text == self._student_text
         saved = "user" if own_words else saved_role(role, text)
-        await self._db(
+        # Only a message with an intent passes one (the repository's default is null).
+        tagged = {"intent": intent} if intent is not None and saved == "user" else {}
+        record = await self._db(
             "save message",
             lambda: self._repo.add_message(
                 tenant_id=self._auth.tenant_id,
@@ -502,9 +506,17 @@ class DbRoomState:
                 role=saved,
                 content=text,
                 input_mode="text" if saved == "user" else None,
+                **tagged,
             ),
             None,
         )
+        return record.id if record is not None else None
+
+    async def set_intent(self, key: str, message_id: UUID | None, intent: str) -> None:
+        """A failure is logged and the room goes on: the reply matters more than the tag."""
+        if message_id is None:  # the message itself was not saved (logged by `remember`)
+            return
+        await self._db("set intent", lambda: self._repo.set_intent(message_id, intent), None)
 
     async def remember_card(self, key: str, card: ProblemEvent) -> None:
         """Only the session's open problem: a stale preview's ended problem sent again is not

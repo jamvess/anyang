@@ -147,7 +147,7 @@ migration ใหม่ `supabase/migrations/0019_buddy_events_insert.sql` (§10 
 
 ## 9. Out of scope
 
-- intent router (`emotion`, `off_topic`, `distress`) และข้อยกเว้นนอกเรื่อง · event `buddy` (§2.1.7)
+- intent router (`emotion`, `off_topic`, `distress`) และข้อยกเว้นนอกเรื่อง · event `buddy` (§2.1.7) · router และ distress ทำแล้ว (`tutor/intent-router.md` · 27 ธ.ค.) · เหลือฉาก 1 ประโยคของ `emotion` / `off_topic` (`buddy_scene` v2)
 - `teach_back` ของข้อความถัดไป (tutor ให้ feedback ไม่นับ mastery · §2.1.6)
 - คำสั่ง mute ("มีนเงียบก่อน") · อ่าน `buddy_muted` อย่างเดียว
 - ห้องเดโม่ในเครื่อง · หน้าเว็บ (ไม่ต้องแก้)

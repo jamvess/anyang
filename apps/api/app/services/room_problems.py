@@ -64,7 +64,7 @@ from app.models.room import (
 )
 from app.models.tutor_ai import GenerateProblemResult
 from app.services import room_stages
-from app.services.room_db import _save_tutor, save_problem_card
+from app.services.room_db import save_problem_card, save_tutor
 from app.services.room_opening import greeting_events, topic_lines
 from app.services.tutor_turn import Event, call_scope
 from app.settings import LearningConfig, get_settings
@@ -487,7 +487,7 @@ async def opening_events(
     # Saved once the greeting has been sent: a user who leaves before it ends is told a new mode
     # again at the next opening (planner-room.md §2.2 item 4 · TM-18).
     await save_decision(planner, session.id, prep.id, chosen)
-    ids = await _save_tutor(repo, auth, session, "".join(said))
+    ids = await save_tutor(repo, auth, session, "".join(said))
     if problem is not None:
         problem_card = ProblemEvent(
             problem_id=str(problem.id),
@@ -501,7 +501,7 @@ async def opening_events(
     elif chosen.topic is not None:
         line = get_settings().messages.room.no_problem
         yield "token", TokenEvent(speaker="tutor", text=line)
-        ids += await _save_tutor(repo, auth, session, line)  # what was sent is saved (§2.2)
+        ids += await save_tutor(repo, auth, session, line)  # what was sent is saved (§2.2)
     yield "done", DoneEvent(message_ids=ids)
 
 

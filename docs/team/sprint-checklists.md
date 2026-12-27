@@ -464,6 +464,7 @@
   - 26 ธ.ค. buddy เข้าห้องติวเสร็จ (PR #208 · spec `tutor/buddy-room.md`): หลังคำอธิบายของคำตอบที่จบโจทย์ code สร้าง state จาก DB → `buddy_decide` → `buddy_scene` v1 เขียนบทของ buddy (+ คำตอบของ tutor) → บันทึก `messages` + `buddy_events` (migration `0019` · Junior `db push`) · golden set 20/20 บน Vertex · หน้าเว็บไม่ต้องแก้ (token speaker buddy) · ทำโดย Jam (26 ธ.ค.) ช่วง solo · ยังไม่ทำ (งานถัดไป): intent router (`emotion`, `off_topic`, `distress`) และข้อยกเว้นนอกเรื่อง · คำสั่ง mute · สรรพนามของ tutor ในฉาก (`buddy_scene` v2)
 - [ ] grounding: คำถามนอก scope และไม่สอนวิธีที่ไม่มีในชีท (SM-10, SM-11) · STT + TTS (TM-06, TM-09, SM-06)
 - [ ] สัญญาณความเครียดรุนแรง (SA-09) · golden set ของ prompt ในห้องติว (explain_check, typed_answer, open_session)
+  - 27 ธ.ค. SA-09 เสร็จ (PR #209 · spec `tutor/intent-router.md`): ข้อความที่พิมพ์ในห้องบน DB ผ่าน intent router · วลี distress ใน `config/messages.yaml` (ไม่เรียก AI) + `route_intent` v1 (small · พร้อม `typed_answer` เมื่อมีโจทย์ค้าง) → ข้อความคงที่ `room.distress_reply` พร้อมสายด่วน 1323 · โจทย์ค้างยังค้าง · buddy เงียบทั้ง session · `messages.intent` + log ไม่มีข้อความผู้ใช้ · golden set `route_intent` 44/44 บน Vertex · ไม่มี migration · หน้าเว็บไม่ต้องแก้ · ทำโดย Jam (27 ธ.ค.) ช่วง solo · เหลือ: golden set ของ `explain_check`, `typed_answer`, `open_session` · ฉาก buddy 1 ประโยคของ `emotion` / `off_topic` (`buddy_scene` v2)
 - [ ] provider ที่ 2 ใน gateway (Claude) ให้สลับด้วย config (AI-02)
 
 ### Buffer · 28–31 ธ.ค. (เดิม 30 พ.ย.–4 ธ.ค.)

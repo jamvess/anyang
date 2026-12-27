@@ -7,6 +7,7 @@ built from it. Not a planner: no stage machine, no Verify of the same skill (spe
 """
 
 from dataclasses import dataclass
+from uuid import UUID
 
 from app import stubs
 from app.domain.bkt import (
@@ -187,13 +188,16 @@ class DemoRoomState(InMemoryRoomState):
             wrong_before=now.wrong_before + wrong, steps_before=now.steps_before + steps
         )
 
-    async def remember(self, key: str, role: str, text: str) -> None:
+    async def remember(
+        self, key: str, role: str, text: str, intent: str | None = None
+    ) -> UUID | None:
         turns = self._turns.setdefault(key, [])
         if role == STUDENT or not turns:
             turns.append([])
         turns[-1].append((role, text))
         keep = self._recent_turns or get_settings().learning.session.context_recent_turns
         del turns[:-keep]
+        return None  # the demo saves no message
 
     async def conversation(self, key: str) -> list[tuple[str, str]]:
         return [line for turn in self._turns.get(key, []) for line in turn]

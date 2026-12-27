@@ -203,12 +203,21 @@ class RoomState(Protocol):
         photo preview) moves nothing (self-review PR #115)."""
         ...
 
-    async def remember(self, key: str, role: str, text: str) -> None:
-        """Keep one line of the conversation (demo-room.md §2 E); written by the server only."""
+    async def remember(
+        self, key: str, role: str, text: str, intent: str | None = None
+    ) -> UUID | None:
+        """Keep one line of the conversation (demo-room.md §2 E); written by the server only.
+        ``intent`` goes with the student's own message (intent-router.md §2.5). The id of the
+        saved message, for `done.message_ids`; None when this state saves none."""
         ...
 
     async def conversation(self, key: str) -> list[tuple[str, str]]:
         """The recent turns, oldest first; empty when this state keeps none."""
+        ...
+
+    async def set_intent(self, key: str, message_id: UUID | None, intent: str) -> None:
+        """The router's intent of the student's message saved by `remember`
+        (intent-router.md §2.5); the states without a database keep none."""
         ...
 
     async def remember_card(self, key: str, card: ProblemEvent) -> None:
@@ -277,11 +286,16 @@ class InMemoryRoomState:
     async def next_problem(self, key: str, answered: PendingProblem) -> PendingProblem | None:
         return None  # p1 stays pending (photo-check-in-room.md §10 item 4)
 
-    async def remember(self, key: str, role: str, text: str) -> None:
+    async def remember(
+        self, key: str, role: str, text: str, intent: str | None = None
+    ) -> UUID | None:
         return None
 
     async def conversation(self, key: str) -> list[tuple[str, str]]:
         return []
+
+    async def set_intent(self, key: str, message_id: UUID | None, intent: str) -> None:
+        return None
 
     async def remember_card(self, key: str, card: ProblemEvent) -> None:
         return None

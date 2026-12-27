@@ -661,7 +661,14 @@ def _build_gateway() -> Gateway:
         # Every ingestion purpose too, so an upload reaches the scope with no real model
         # (ingestion.md §2.7 item 4 · found in #151), and persona with a token (self-review #178).
         # record=False: this provider lives as long as the process, so it keeps no history.
-        defaults = {"tutor_reply": reply, **stubs.fake_ingestion(), **stubs.fake_persona()}
+        # route_intent: every message is "other" (intent-router.md §2.2 item 4), so the room
+        # keeps its older paths; the distress phrases still work without a model.
+        defaults = {
+            "tutor_reply": reply,
+            "route_intent": '{"intent": "other"}',
+            **stubs.fake_ingestion(),
+            **stubs.fake_persona(),
+        }
         fake = FakeProvider({}, defaults=defaults, record=False)
         return Gateway(settings.ai, env.prompts_dir, fake, env.ai_model_override)
 

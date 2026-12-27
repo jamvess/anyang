@@ -103,7 +103,7 @@ def greeting_of(prep: PrepRecord, profile: ProfileFacts, today: date) -> str:
     )
 
 
-async def _save_tutor(
+async def save_tutor(
     repo: RoomRepository, auth: AuthContext, session: SessionRecord, text: str
 ) -> list[UUID]:
     """The id of the saved tutor message, or [] when it could not be saved (logged by
@@ -157,7 +157,7 @@ async def opening_events(
     """Spec §2.4: session → token (the greeting) → done. No progress_card and no problem."""
     yield "session", SessionEvent(session_id=session.id)
     yield "token", TokenEvent(speaker="tutor", text=greeting)
-    ids = await _save_tutor(repo, auth, session, greeting)
+    ids = await save_tutor(repo, auth, session, greeting)
     yield "done", DoneEvent(message_ids=ids)
 
 
@@ -188,7 +188,7 @@ async def reply_and_save(
             if name == "token" and isinstance(payload, TokenEvent):
                 said.append(payload.text)
             if name == "done":
-                ids = await _save_tutor(repo, auth, session, "".join(said))
+                ids = await save_tutor(repo, auth, session, "".join(said))
                 yield "done", DoneEvent(message_ids=ids)
             else:
                 yield name, payload

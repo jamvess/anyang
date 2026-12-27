@@ -147,7 +147,7 @@ TM-05 ให้ buddy พูดตามกฎของ code เท่านั�
 
 - ต่อเข้าห้องติว: อ่าน state จาก DB, บันทึก `buddy_events`, `tutor_reply` v3 เขียนทั้งฉาก (`@tutor:` / `@buddy:` · §2.1.6) + eval, แยก stream เป็น `token` speaker `buddy` · PR ถัดไป
 - migration policy insert ของ `buddy_events` (ใน `0001` มีแค่ select) · PR ถัดไป · Junior `db push`
-- intent router (`emotion`, `off_topic`, `distress`, `teach_back` ของข้อความถัดไป · `command` mute buddy) · domain รับ `intent` มาเป็น input
+- intent router (`emotion`, `off_topic`, `distress`, `teach_back` ของข้อความถัดไป · `command` mute buddy) · domain รับ `intent` มาเป็น input · `distress`, `emotion`, `off_topic` ถูกแยกแล้ว (`tutor/intent-router.md` · 27 ธ.ค.) แต่ห้องยังไม่ส่ง `emotion` / `off_topic` เข้า `buddy_decide` (`buddy_scene` v2)
 - `teach_back` ของข้อความถัดไปไม่นับ mastery (§2.1.6) · PR ถัดไป
 - หน้าเว็บ (May · S6)
 

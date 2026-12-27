@@ -23,7 +23,7 @@ from app.domain.room import SessionResult, session_result, topics_text, totals_t
 from app.models.room import DoneEvent, SessionEndEvent
 from app.models.tutor_ai import SessionSummaryResult
 from app.request_context import get_request_id
-from app.services.room_db import _save_tutor
+from app.services.room_db import save_tutor
 from app.services.tutor_turn import Event, call_scope
 from app.settings import get_settings
 
@@ -121,6 +121,6 @@ async def end_events(
         log.warning(
             "session summary not saved (request_id=%s, session_id=%s)", get_request_id(), session.id
         )
-    ids = await _save_tutor(repo, auth, session, text)  # PM-05: a chat message (api.md v1.9)
+    ids = await save_tutor(repo, auth, session, text)  # PM-05: a chat message (api.md v1.9)
     yield "session_end", SessionEndEvent(summary_lines=lines)
     yield "done", DoneEvent(message_ids=ids)
