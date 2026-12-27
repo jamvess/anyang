@@ -531,3 +531,45 @@ def test_AM04_a_root_ruled_out_without_being_written_stays_as_before() -> None:
 
     assert result.final_equal is True
     assert result.line_ok == [False, False]
+
+
+@pytest.mark.parametrize(
+    ("reference", "lines", "final_equal", "line_ok"),
+    [
+        # AC-42: the root was lost where the first case was written
+        ("x=0, x=2", ["x^{2}-2x=0", "x-2=0", "x=2"], False, [True, False, True]),
+        (TWO_ROOTS, [START, "x-1=0", "x=1"], False, [True, False, True]),
+        # AC-43: an equation still to be solved does not stand for the roots
+        (TWO_ROOTS, [START, "x=1", "x^{2}=1"], False, [True, False, True]),
+        (TWO_ROOTS, [START, "x=1", "x=-1", "x^{2}=1"], True, [True] * 4),
+        # AC-44: all roots written, then a conclusion
+        ("x=1", ["x^{2}=1", "x=1", "x=-1", "x=1"], True, [False, True, True, False]),
+        (TWO_ROOTS, [START, "x=1", "x=-1", "x=1"], False, [True, True, True, False]),
+        # AC-45: a root that is not in the reference
+        ("x=1", ["f'(x)=3x^{2}-3", "x=-1", "x=1"], False, [True, False, True]),
+    ],
+)
+def test_AM05_the_wrong_line_of_an_answer_in_cases(
+    reference: str, lines: list[str], final_equal: bool, line_ok: list[bool]
+) -> None:
+    result = evaluate_lines("equation", reference, lines)
+
+    assert result.final_equal is final_equal
+    assert result.line_ok == line_ok
+
+
+@pytest.mark.parametrize(
+    ("reference", "lines", "line_note"),
+    [
+        # AC-46
+        (TWO_ROOTS, [START, "x=1", "x=-1"], [None, "case", "case"]),
+        ("x=0, x=2", ["x^{2}-2x=0", "x-2=0", "x=2"], [None, "missing_root", "case"]),
+        ("x=1", ["f'(x)=3x^{2}-3", "x=-1", "x=1"], [None, "extra_root", "case"]),
+        (TWO_ROOTS, [START, "x=1", "x=-2"], [None, "case", None]),
+        (TWO_ROOTS, [START, TWO_ROOTS], []),
+    ],
+)
+def test_AM06_line_note_names_the_cases(
+    reference: str, lines: list[str], line_note: list[str | None]
+) -> None:
+    assert evaluate_lines("equation", reference, lines).line_note == line_note

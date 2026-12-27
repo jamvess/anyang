@@ -6,7 +6,7 @@ function: no AI call, no database. Spec: specs/features/check/merge-rules.md.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from app.settings import CheckerConfig
@@ -16,6 +16,8 @@ Verdict = Literal["correct", "correct_with_flaw", "incomplete", "incorrect"]
 ErrorType = Literal["calculation", "sign", "wrong_method", "concept", "prerequisite", "no_answer"]
 Method = Literal["doc", "other"]
 DecidedBy = Literal["sympy", "llm"]
+# Why a line of an answer in cases is right or wrong (sympy-service.md §2.4.1).
+LineNote = Literal["case", "missing_root", "extra_root"]
 
 # Code and SymPy do not guess (spec §10 decision 4).
 CERTAIN = 1.0
@@ -26,13 +28,15 @@ class SympyResult:
     """What the SymPy service (app/math) returns for one answer (spec §3, agreed with Junior).
 
     ``line_ok[i]`` says line i + 1 equals the line before it (line 1 is compared with the
-    problem). ``final_in_form`` is only set for ``factored``."""
+    problem). ``final_in_form`` is only set for ``factored``. ``line_note`` is only set for an
+    ``equation`` answer in cases; it words the facts for the classifier and decides nothing."""
 
     parsed: bool
     timed_out: bool
     final_equal: bool | None
     final_in_form: bool | None
     line_ok: list[bool]
+    line_note: list[LineNote | None] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

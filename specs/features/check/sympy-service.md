@@ -6,7 +6,7 @@
 | Requirements | AM-04, AM-05 |
 | Owner | Jam |
 | Reviewer | Junior |
-| Status | approved (Jam · 28 ต.ค. · §11 Junior OK 28 ต.ค.) · §2.4.1 approved (Jam · 27 ธ.ค. · §10 ข้อ 7) |
+| Status | approved (Jam · 28 ต.ค. · §11 Junior OK 28 ต.ค.) · §2.4.1 approved (Jam · 27 ธ.ค. · §10 ข้อ 7, 8) |
 | Related system spec | ai-orchestration.md §2.4.1, §2.4.2, §2.4.3 · `specs/features/check/merge-rules.md` §3 · architecture.md v1.2 (Math: worker pool + timeout) · `evals/README.md` "คู่มือ label ลายมือ · P1" |
 
 ## 1. Context
@@ -77,15 +77,19 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 | equation | equation | solution set(C) = solution set(P) (§2.4.3 "solution set ของแต่ละบรรทัดต้องเท่าเดิม") หรือ C เป็นกรณีหนึ่ง (§2.4.1) |
 | อื่นๆ | | ไม่รองรับ → ทั้งข้อ `parsed = false` (เช่น equation ใน `expression` format แบบ implicit dy/dx · §10 ข้อ 2) |
 
-#### 2.4.1 แยกกรณี (`equation` · เพิ่ม 27 ธ.ค. · §10 ข้อ 7)
+#### 2.4.1 แยกกรณี (`equation` · เพิ่ม 27 ธ.ค. · §10 ข้อ 7, 8)
 
 ผู้เรียนเขียนรากคนละบรรทัดได้ (`x=1` แล้ว `x=-1`) แต่ละบรรทัดจึงมีรากไม่ครบ
 
 - **บรรทัดหลัก** คือบรรทัดล่าสุดที่ไม่ใช่กรณี: เฉลย (ถ้ายังไม่มีบรรทัด), definition (ใช้ราก `E_P = 0`) หรือสมการ
 - บรรทัดที่ solution set **ไม่ว่าง และเป็นส่วนหนึ่ง (ไม่ครบ) ของบรรทัดหลัก** คือ **กรณี** → `line_ok = true` · เช่น `x=1`, `x-1=0` หลัง `x^{2}=1` · เทียบกับบรรทัดหลัก ไม่ใช่กับกรณีก่อนหน้า
-- บรรทัดที่ solution set เท่ากับบรรทัดหลัก → ถูก และปิดการแยกกรณี
+- บรรทัดที่ solution set เท่ากับบรรทัดหลัก → ถูก · ปิดการแยกกรณีเฉพาะเมื่อเขียนเป็น `x = ค่า` ครบทุกราก (`x=1, x=-1`) · สมการที่ยังไม่แก้ (`x^{2}=1`) ไม่ลบกรณีที่เขียนไว้
 - บรรทัดที่มีรากนอกบรรทัดหลัก → `line_ok = false` ปิดการแยกกรณี และเป็นบรรทัดหลักของบรรทัดถัดไป (เหมือนเดิม)
-- **จบด้วยการแยกกรณี:** คำตอบสุดท้าย = solution set รวมของกรณีที่เขียนเป็น `x = ค่า` · ไม่มีกรณีไหนเขียนแบบนั้นเลย → รวมทุกกรณี · รวมแล้วไม่ครบเท่าบรรทัดหลัก (ขาดราก) → `line_ok` ของบรรทัดสุดท้ายเป็น `false`
+- **จบด้วยการแยกกรณี:** คำตอบสุดท้าย = solution set รวมของกรณีที่เขียนเป็น `x = ค่า` · ไม่มีกรณีไหนเขียนแบบนั้นเลย → รวมทุกกรณี · 
+- **ขาดราก** (รวมแล้วไม่ครบเท่าบรรทัดหลัก) → `line_ok = false` ที่บรรทัดเดียว: ทุกกรณีมีรากชุดเดียวกัน แปลว่ารากหายตั้งแต่กรณีแรก (เช่น หาร x ทิ้ง) → บรรทัดของกรณีแรก · ไม่อย่างนั้น → บรรทัดของกรณีสุดท้าย
+- **ข้อสรุป:** เขียนกรณีแบบ `x = ค่า` ครบทุกรากแล้วเขียนอีกบรรทัดที่มีแค่บางราก → เริ่มนับกรณีใหม่จากบรรทัดนั้น (คำตอบสุดท้ายคือบรรทัดนั้น ไม่ใช่ทุกราก)
+- **รากเกิน:** จบแล้วรากครบบรรทัดหลัก ไม่มีบรรทัดไหนผิด แต่บรรทัดหลักมีรากที่ไม่อยู่ในเฉลย → `line_ok = false` ที่กรณีแรกที่มีรากนั้น
+- `line_note` บอกว่าบรรทัดไหนเป็นกรณี (`case`) ขาดราก (`missing_root`) หรือมีรากเกิน (`extra_root`) · ใช้เขียนข้อความให้ classifier (`check-answer-classifier.md` §2.3) ไม่ได้ใช้ตัดสิน
 
 ใช้เฉพาะ solution set ที่มีจำนวนจำกัด · ช่วงหรือเซตไม่จำกัดใช้กฎเดิม
 
@@ -112,7 +116,7 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 | Input `reference_answer` | `str` LaTeX จาก `problems.reference_answer` | `x(x-1)(x+1)` |
 | Input `lines` | `list[str]` LaTeX ที่ user ยืนยันแล้ว | `["x^{3}-x", "=x(x^{2}-1)"]` |
 | Input `timeout_s` (optional) | `float` · ไม่ส่ง = อ่านจาก settings | `2` |
-| Output `SympyResult` (dataclass เดิมใน `app/domain/checker.py`) | `parsed: bool` · `timed_out: bool` · `final_equal: bool \| None` · `final_in_form: bool \| None` · `line_ok: list[bool]` | `parsed=True, timed_out=False, final_equal=True, final_in_form=False, line_ok=[True, True]` |
+| Output `SympyResult` (dataclass เดิมใน `app/domain/checker.py`) | `parsed: bool` · `timed_out: bool` · `final_equal: bool \| None` · `final_in_form: bool \| None` · `line_ok: list[bool]` · `line_note: list["case" \| "missing_root" \| "extra_root" \| None]` ยาวเท่า `line_ok` เมื่อมีการแยกกรณี (§2.4.1) ไม่อย่างนั้นเป็น `[]` | `parsed=True, timed_out=False, final_equal=True, final_in_form=False, line_ok=[True, True]` |
 
 ลายเซ็น: `async def check_lines(*, answer_format, reference_answer, lines, timeout_s=None, pool=None) -> SympyResult`
 
@@ -160,7 +164,12 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 - **AC-38 (AM-05)** รากผิด: `3x^{2}-3=0` / `x=1` / `x=-2` → `[True, True, False]` · `3x^{2}-3=0` / `x=1` / `x=-1` / `x=2` → `[True, True, True, False]` · ทุกข้อ `final_equal=False`
 - **AC-39 (AM-04)** สรุปรวมหลังแยกกรณี: `3x^{2}-3=0` / `x=1` / `x=-1` / `x=1, x=-1` → `final_equal=True`, จริงทุกบรรทัด · ตอบครบแล้วตัดรากทิ้ง: `x=1, x=-1` / `x=1` → `[True, False]`, `final_equal=False`
 - **AC-40 (AM-05)** เฉลย `x=1`: `x^{2}=1` / `x=-1` / `x=1` → `final_equal=False` (ตอบสองราก แม้บรรทัดสุดท้ายตรงเฉลย) · เฉลย `x=2`: `x^{2}-2x=0` / `x=2` → `final_equal=True`, `line_ok=[False, False]` (เหมือนเดิม)
-- **AC-41 (AM-06)** hint `sign_flip_line` (`check-answer-classifier.md` §2.4) ใช้กฎเดียวกัน · เฉลย `x=2, x=3`: `x^{2}-5x+6=0` / `x-2=0` / `x+3=0` → บรรทัด 3 (กลับเป็น `x-3=0` แล้วเป็นกรณีที่ถูก) · `x^{2}-5x+6=0` / `x-2=0` (ขาดราก) → `None`
+- **AC-41 (AM-06)** hint `sign_flip_line` (`check-answer-classifier.md` §2.4) ใช้กฎเดียวกัน · เฉลย `x=2, x=3`: `x^{2}-5x+6=0` / `x-2=0` / `x+3=0` → บรรทัด 3 (กลับเป็น `x-3=0` แล้วเป็นกรณีที่ถูก) · `x^{2}-5x+6=0` / `x-2=0` (ขาดราก) → `None` · บรรทัดที่ผิดเพราะขาดรากหรือรากเกินไม่มี hint เสมอ
+- **AC-42 (AM-05)** รากหายตั้งแต่กรณีแรก · เฉลย `x=0, x=2`: `x^{2}-2x=0` / `x-2=0` / `x=2` → `final_equal=False`, `line_ok=[True, False, True]` · `3x^{2}-3=0` / `x-1=0` / `x=1` → `[True, False, True]` และ hint เป็น `None`
+- **AC-43 (AM-05)** สมการที่ยังไม่แก้ไม่ลบกรณี: `3x^{2}-3=0` / `x=1` / `x^{2}=1` → `final_equal=False`, `line_ok=[True, False, True]` · `3x^{2}-3=0` / `x=1` / `x=-1` / `x^{2}=1` → `final_equal=True`, จริงทุกบรรทัด
+- **AC-44 (AM-04, AM-05)** ข้อสรุป · เฉลย `x=1`: `x^{2}=1` / `x=1` / `x=-1` / `x=1` → `final_equal=True`, `line_ok=[False, True, True, False]` · เฉลย `x=1, x=-1`: `3x^{2}-3=0` / `x=1` / `x=-1` / `x=1` → `final_equal=False`, `[True, True, True, False]`
+- **AC-45 (AM-05)** รากเกิน · เฉลย `x=1`: `f'(x)=3x^{2}-3` / `x=-1` / `x=1` → `final_equal=False`, `line_ok=[True, False, True]`
+- **AC-46 (AM-06)** `line_note`: `3x^{2}-3=0` / `x=1` / `x=-1` → `[None, "case", "case"]` · AC-42 ข้อแรก → `[None, "missing_root", "case"]` · AC-45 → `[None, "extra_root", "case"]` · ไม่มีการแยกกรณี → `[]`
 
 **ตัดสินไม่ได้**
 
@@ -208,7 +217,7 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
 
 | Test | ระดับ | ครอบคลุม AC |
 |---|---|---|
-| `tests/unit/test_sympy_service.py` แบบ table-driven (`parametrize`) ใช้ ans_xxx จาก golden set เป็น fixture | unit | AC-1 ถึง AC-22, AC-25 ถึง AC-28, AC-30 ถึง AC-41 |
+| `tests/unit/test_sympy_service.py` แบบ table-driven (`parametrize`) ใช้ ans_xxx จาก golden set เป็น fixture | unit | AC-1 ถึง AC-22, AC-25 ถึง AC-28, AC-30 ถึง AC-46 |
 | `tests/unit/test_sympy_service_timeout.py` งานที่ค้าง + timeout เล็ก | unit | AC-23, AC-24, AC-29, AC-boundary |
 | รัน service กับ 50 ข้อใน `evals/answers/labels.jsonl` นับ parse ได้, timeout, `final_equal` ตรงกับ label (worklog ขั้น 7) | eval | ทั้งหมด (ตัวเลขตั้งต้นให้ P2) |
 
@@ -239,6 +248,8 @@ feature นี้คือส่วนแรก อยู่ใน `apps/api/app
    - (ก) ขาดราก → ผิดที่บรรทัดสุดท้าย (`incorrect` เหมือนเดิม) ไม่ใช่ `incomplete`
    - (ข) กรณีที่ยังไม่แก้จนได้ค่า (`x-1=0`) นับเป็นกรณีด้วย แต่คำตอบสุดท้ายนับเฉพาะ `x = ค่า` ถ้ามี
    - (ค) เขียนรากที่ควรตัดทิ้งไว้เป็นบรรทัดก่อนแล้วจบด้วยรากที่ถูก (AC-40) → ถือว่าตอบทั้งสองราก เพราะแยกไม่ออกจากการเขียนรากคนละบรรทัด
+8. **แก้ข้อ 7 หลัง self-review PR #212** (Jam ok · 27 ธ.ค.) · 5 กรณีที่กฎแรกให้ผลแย่กว่าก่อนมีการแยกกรณี: รากหายกลางทางแต่ชี้บรรทัดสุดท้าย (AC-42) · เขียนสมการเดิมซ้ำแล้วรากที่ขาดหายไปจากการตรวจ (AC-43) · เขียนครบแล้วสรุปเหลือรากเดียวกลายเป็นผิด (AC-44 · แยกออกจากข้อ 7 ค ได้เพราะรากนั้นเขียนซ้ำ) · รากเกินแต่ไม่บอกบรรทัด (AC-45) · classifier ได้ข้อความว่า "ไม่ต่อจากบรรทัดก่อน" ทั้งที่ขาดราก (AC-46)
+   - **ยังไม่แก้ (งานแยกใน checklist):** คำตอบที่ไม่มีบรรทัด `x = ค่า` เลย (`x-1=0` / `x+1=0` หรือสมการโจทย์เฉยๆ) ได้ `final_equal=True` · รากเปล่าๆ ไม่มีวิธีทำผ่าน `checker.min_working_lines`
 
 ## 11. Spec changes needed
 

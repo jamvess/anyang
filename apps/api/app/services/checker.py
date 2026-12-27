@@ -10,7 +10,14 @@ from dataclasses import dataclass
 
 from app import ai
 from app.ai.gateway import Gateway
-from app.domain.checker import AnswerFormat, CheckResult, LlmResult, SympyResult, merge_check
+from app.domain.checker import (
+    AnswerFormat,
+    CheckResult,
+    LineNote,
+    LlmResult,
+    SympyResult,
+    merge_check,
+)
 from app.math.sympy_service import SympyWorkerPool, check_lines, detect_sign_flip
 from app.models.check import CheckAnswerResult
 
@@ -49,6 +56,13 @@ def number_lines(lines: list[str]) -> str:
     return "\n".join(f"{n}. {line}" for n, line in enumerate(lines, start=1))
 
 
+_CASE_FACTS: dict[LineNote, str] = {
+    "case": "follows (one case: some of the roots, not all)",
+    "missing_root": "does NOT follow: from here on a root is missing",
+    "extra_root": "does NOT follow: it gives a root that is not in the reference",
+}
+
+
 def _yes_no(value: bool) -> str:
     return "yes" if value else "no"
 
@@ -64,8 +78,14 @@ def describe_sympy(answer_format: AnswerFormat, sympy: SympyResult) -> str:
     facts = ["decided: yes", f"final answer equals reference: {_yes_no(sympy.final_equal)}"]
     if answer_format == "factored" and sympy.final_in_form is not None:
         facts.append(f"final answer fully factored: {_yes_no(sympy.final_in_form)}")
-    for number, ok in enumerate(sympy.line_ok, start=1):
+    notes = sympy.line_note or [None] * len(sympy.line_ok)
+    for number, (ok, note) in enumerate(zip(sympy.line_ok, notes, strict=True), start=1):
+        if note:
+            facts.append(f"line {number}: {_CASE_FACTS[note]}")
+            continue
         before = "the reference" if number == 1 else f"line {number - 1}"
+        if number > 1 and notes[number - 2]:  # not compared with that one case (§2.4.1)
+            before = "the lines before it"
         verb = "follows" if ok else "does NOT follow"
         facts.append(f"line {number}: {verb} from {before}")
     return "\n".join(facts)
