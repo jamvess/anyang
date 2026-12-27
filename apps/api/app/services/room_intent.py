@@ -11,9 +11,12 @@ import logging
 from collections.abc import AsyncIterator
 from uuid import UUID
 
+from starlette.concurrency import run_in_threadpool
+
 from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
 from app.auth import AuthContext
+from app.db.errors import DbUnavailableError
 from app.db.room import RoomRepository, SessionRecord
 from app.domain.intent import SAVED_INTENTS, Intent
 from app.models.room import DoneEvent, TokenEvent
@@ -51,6 +54,19 @@ async def route_intent(
 def saved_intent(intent: Intent) -> str | None:
     """§2.5: the value of `messages.intent` for the user's message (`other` is null)."""
     return intent if intent in SAVED_INTENTS else None
+
+
+async def set_intent(
+    repo: RoomRepository, session: SessionRecord, message_id: UUID, intent: str
+) -> None:
+    """§2.5: the intent of a user message saved before the router answered. A failure is
+    logged and the room goes on: the reply matters more than the tag."""
+    try:
+        await run_in_threadpool(lambda: repo.set_intent(message_id, intent))
+    except DbUnavailableError:
+        log.warning(
+            "message intent not saved (request_id=%s, session_id=%s)", get_request_id(), session.id
+        )
 
 
 def distress_reply() -> str:

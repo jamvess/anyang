@@ -103,6 +103,11 @@ class RoomRepository(Protocol):
         (intent-router.md §2.5)."""
         ...
 
+    def set_intent(self, message_id: UUID, intent: str) -> None:
+        """The router's intent of a user message saved before the router answered
+        (intent-router.md §2.5 · self-review #209: the message is never held back by a model)."""
+        ...
+
     def profile_facts(self) -> ProfileFacts: ...
 
     def end_session(self, session_id: UUID, reason: str) -> bool:
@@ -283,6 +288,17 @@ class SupabaseRoomRepository:
         return self._run(
             "messages insert",
             lambda: _message(self._db.table("messages").insert(row).execute().data[0]),
+        )
+
+    def set_intent(self, message_id: UUID, intent: str) -> None:
+        self._run(
+            "messages intent",
+            lambda: (
+                self._db.table("messages")
+                .update({"intent": intent})
+                .eq("id", str(message_id))
+                .execute()
+            ),
         )
 
     def end_session(self, session_id: UUID, reason: str) -> bool:

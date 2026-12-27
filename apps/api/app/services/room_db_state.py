@@ -512,6 +512,12 @@ class DbRoomState:
         )
         return record.id if record is not None else None
 
+    async def set_intent(self, key: str, message_id: UUID | None, intent: str) -> None:
+        """A failure is logged and the room goes on: the reply matters more than the tag."""
+        if message_id is None:  # the message itself was not saved (logged by `remember`)
+            return
+        await self._db("set intent", lambda: self._repo.set_intent(message_id, intent), None)
+
     async def remember_card(self, key: str, card: ProblemEvent) -> None:
         """Only the session's open problem: a stale preview's ended problem sent again is not
         kept, or the last card after a reload would not be the one answers are checked

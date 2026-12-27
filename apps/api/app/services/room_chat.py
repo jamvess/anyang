@@ -7,8 +7,8 @@ the tutor replies, knowing the problem and the recent conversation. Everything h
 the SSE stream, so a failure ends in a reply, never in an HTTP error.
 
 On the database (``route=True``) `route_intent` runs with `typed_answer`: a distress message gets
-the fixed reply and the problem stays pending; another intent is saved with the message
-(intent-router.md §2.2 item 3, §2.3, §2.5).
+the fixed reply and the problem stays pending; another intent is set on the message, which is
+saved before either model is asked (intent-router.md §2.2 item 3, §2.3, §2.5 · self-review #209).
 """
 
 import asyncio
@@ -43,15 +43,18 @@ async def text_message_events(
     problem = pending.problem.text if pending else NO_PROBLEM
     # Earlier turns only: the message being answered goes in `message` (§2 E item 4).
     conversation = conversation_text(await state.conversation(key))
+    # Saved first: a client that leaves while the models think still has its message (TM-13).
+    saved = await state.remember(key, STUDENT, text)
 
     if local and pending:
         typed, intent = await _read(gateway, problem, conversation, text, call_context, route)
+        if (tag := room_intent.saved_intent(intent)) is not None:
+            await state.set_intent(key, saved, tag)
         if intent == "distress":  # wins over an answer and a give-up (intent-router.md AC-7, 8)
-            async with aclosing(_distress(state, key, text, call_context)) as care:
+            async with aclosing(_distress(state, key, call_context)) as care:
                 async for event in care:
                     yield event
             return
-        await state.remember(key, STUDENT, text, room_intent.saved_intent(intent))
         if typed is not None:
             # A photo preview still waiting for this problem would check it a second time.
             await state.take_preview(key)
@@ -65,8 +68,6 @@ async def text_message_events(
                 async for event in stream:
                     yield event
             return
-    else:
-        await state.remember(key, STUDENT, text)
 
     async def remember_reply(reply: str) -> AsyncIterator[Event]:
         # Only a finished reply is the tutor speaking (tutor_events calls this then).
@@ -100,10 +101,9 @@ async def _read(
 
 
 async def _distress(
-    state: RoomState, key: str, text: str, call_context: AICallContext | None
+    state: RoomState, key: str, call_context: AICallContext | None
 ) -> AsyncIterator[Event]:
     """intent-router.md §2.3: the fixed reply; nothing is checked, so the problem stays."""
-    await state.remember(key, STUDENT, text, "distress")
     room_intent.log_distress(
         room_intent.ROUTE_INTENT, call_context.session_id if call_context else None
     )

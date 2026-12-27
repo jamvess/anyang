@@ -18,7 +18,7 @@
 ### 2.1 ข้อความไหนผ่าน router
 
 1. ข้อความที่พิมพ์ (`POST /sessions/{id}/messages {text}`) ในห้องที่มี token ทุกข้อความ ทั้งมีและไม่มีโจทย์ค้าง · ข้อความจากเสียงมาเป็นข้อความพิมพ์อยู่แล้ว (ผู้ใช้กดส่งเอง · §2.2.5) จึงผ่านทางเดียวกัน
-   - `route_intent` เรียกเฉพาะห้องที่มี problem repository (token บน Supabase · มีเสมอบนเครื่องจริง) แบบเดียวกับคำขอดูความคืบหน้า (#206) · คำของ distress ใน config ตรวจทุกห้องที่มี token (ไม่มี AI call) · ไม่มีโจทย์ค้าง: `route_intent` มาก่อนบันทึกข้อความ ถ้า DB ล่มตอนบันทึกจึงเสีย call ของ small 1 ครั้งก่อน 503 (Jam 2026-12-26 · implement: test เดิม 3 ข้อของห้องที่ไม่มี problem repository นับ AI call ต่อข้อความ = 1)
+   - `route_intent` เรียกเฉพาะห้องที่มี problem repository (token บน Supabase · มีเสมอบนเครื่องจริง) แบบเดียวกับคำขอดูความคืบหน้า (#206) · คำของ distress ใน config ตรวจทุกห้องที่มี token (ไม่มี AI call) (Jam 2026-12-26 · implement: test เดิม 3 ข้อของห้องที่ไม่มี problem repository นับ AI call ต่อข้อความ = 1) · ข้อความ `user` บันทึก**ก่อน**เรียก model ทุกทาง (เช็ค session กับบันทึกในขั้นเดียวกัน · DB ล่ม = 503 ไม่มี AI call) แล้วค่อยใส่ intent ด้วย `set_intent` (update · RLS `tenant_rows`) · ใส่ไม่สำเร็จ → log แล้วไปต่อ (self-review #209 · Jam 2026-12-27: เดิมบันทึกหลัง model ทำให้ข้อความหายเมื่อ client ออกระหว่างรอ และอาจบันทึกลง session ที่จบระหว่างรอ)
 2. ไม่ผ่าน router: รูป (`photo`) และการยืนยันลายมือ (`ocr/confirm`) · ai-orchestration §2.2.5 Optimization
 3. ห้องเดโม่ (ไม่มี token · stub และ local) ไม่เปลี่ยน (§9)
 
@@ -64,7 +64,7 @@
 | Output (AI) | `RouteIntent {intent: "distress" \| "emotion" \| "off_topic" \| "other"}` | `{"intent": "emotion"}` |
 | Output (SSE, distress) | `token {speaker: "tutor", text}` → `done {message_ids}` | |
 | Output (DB) | `messages.intent` ของข้อความผู้ใช้ | `'distress'` |
-| Repository | `RoomRepository.add_message(..., intent: str \| None = None)` · `MessageRecord.intent` | |
+| Repository | `RoomRepository.add_message(..., intent: str \| None = None)` · `set_intent(message_id, intent)` (self-review #209) · `MessageRecord.intent` | |
 
 ## 4. Acceptance criteria
 

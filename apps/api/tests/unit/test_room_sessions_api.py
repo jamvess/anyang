@@ -15,7 +15,7 @@ Interfaces these tests expect (to be built by /implement-feature):
 
 import uuid
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -143,6 +143,13 @@ class FakeRoomRepo:
         )
         self.messages[session_id].append(record)
         return record
+
+    def set_intent(self, message_id: uuid.UUID, intent: str) -> None:
+        # intent-router.md §2.5 (Jam ok 27 Dec · self-review #209 · no assertion changed)
+        for rows in self.messages.values():
+            for i, row in enumerate(rows):
+                if row.id == message_id:
+                    rows[i] = replace(row, intent=intent)
 
     def profile_facts(self) -> ProfileFacts:
         self._touch()

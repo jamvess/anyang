@@ -430,3 +430,44 @@ def test_SA09_route_intent_reads_the_message_as_data(room: Room):
     assert problem and problem.group(1) == pending.text
     assert "<conversation>" in request.prompt
     assert pending.reference_answer not in request.prompt
+
+
+# --- the message is saved before any model (self-review #209 · TM-13) ----------------------------
+
+
+def saved_then(room: Room, text: str, reply: str):
+    """A scripted answer that first checks the user's message is in `messages` already."""
+
+    def answer(_request: Any) -> str:
+        assert any(m.role == "user" and m.content == text for m in saved(room)), "not saved yet"
+        return reply
+
+    return answer
+
+
+def test_TM13_a_pending_problem_saves_the_message_before_the_models(room: Room):
+    # spec §2.5 · self-review #209: a client that leaves while the models think keeps its message
+    text = "x^2-49 = (x-7)(x+7)"
+    room.script(
+        route_intent=[saved_then(room, text, intent("emotion"))],
+        typed_answer=[saved_then(room, text, typed(RIGHT))],
+    )
+
+    events = answer_right_with(room, text)
+
+    assert event(events, "verdict")["verdict"] == "correct"
+    assert [m.content for m in saved(room) if m.role == "user"] == [text]
+    assert user_row(room, text).intent == "emotion"
+
+
+def test_TM13_without_a_problem_the_message_is_saved_before_route_intent(room: Room):
+    # spec §2.5 · self-review #209: saved with the check of the session, the intent set after
+    no_pending(room)
+    text = "ไม่รู้จะอยู่ไปทำไมแล้ว"
+    room.script(route_intent=[saved_then(room, text, intent("distress"))])
+
+    events = room.say(text)
+
+    assert_care_reply(events, room)
+    assert [m.content for m in saved(room) if m.role == "user"] == [text]
+    assert user_row(room, text).intent == "distress"

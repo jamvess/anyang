@@ -215,6 +215,11 @@ class RoomState(Protocol):
         """The recent turns, oldest first; empty when this state keeps none."""
         ...
 
+    async def set_intent(self, key: str, message_id: UUID | None, intent: str) -> None:
+        """The router's intent of the student's message saved by `remember`
+        (intent-router.md §2.5); the states without a database keep none."""
+        ...
+
     async def remember_card(self, key: str, card: ProblemEvent) -> None:
         """Keep the problem card as sent, for the chat history (problem-card-history.md §6);
         the states without a database keep none (§6 item 5)."""
@@ -288,6 +293,9 @@ class InMemoryRoomState:
 
     async def conversation(self, key: str) -> list[tuple[str, str]]:
         return []
+
+    async def set_intent(self, key: str, message_id: UUID | None, intent: str) -> None:
+        return None
 
     async def remember_card(self, key: str, card: ProblemEvent) -> None:
         return None

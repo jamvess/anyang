@@ -76,3 +76,26 @@ def test_SA06_another_tenant_does_not_see_the_message_or_its_intent(
     )
 
     assert repo(world["b"]).list_messages(session) == []
+
+
+def test_SA09_SA06_the_owner_sets_the_intent_later_and_another_tenant_cannot(
+    world: dict[str, Any],
+) -> None:
+    # spec §2.5 · self-review #209: saved first, the router's intent set after
+    a: User = world["a"]
+    session: UUID = world["session"]
+    message = repo(a).add_message(
+        tenant_id=UUID(a.tenant_id),
+        session_id=session,
+        role="user",
+        content="ไม่รู้จะอยู่ไปทำไมแล้ว",
+        input_mode="text",
+    )
+
+    repo(world["b"]).set_intent(message.id, "emotion")  # RLS: no row of B's tenant matches
+    unchanged = {m.id: m for m in repo(a).list_messages(session)}[message.id]
+    repo(a).set_intent(message.id, "distress")
+    tagged = {m.id: m for m in repo(a).list_messages(session)}[message.id]
+
+    assert unchanged.intent is None
+    assert tagged.intent == "distress"

@@ -32,7 +32,13 @@ from app.clock import get_now
 from app.db.buddy import BuddyRepository, get_buddy_repository
 from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError
 from app.db.planner import PlannerRepository, get_room_planner_repository
-from app.db.room import PrepRecord, RoomRepository, SessionRecord, get_room_repository
+from app.db.room import (
+    MessageRecord,
+    PrepRecord,
+    RoomRepository,
+    SessionRecord,
+    get_room_repository,
+)
 from app.db.room_problems import ProblemRecord, ProblemRepository, get_problem_repository
 from app.domain.exam_prep import bangkok_today, days_left
 from app.domain.intent import Intent, shows_distress
@@ -248,6 +254,14 @@ _DISTRESS = _Distress()
 
 
 @dataclass(frozen=True)
+class _Chat:
+    """No open problem: the conversation before the message, and the saved message's id."""
+
+    conversation: str
+    message_id: UUID
+
+
+@dataclass(frozen=True)
 class _ProgressRequest:
     """A message that asks for progress (progress-mid-session.md §2.1): the session's topics,
     None when they could not be read (§2.6), and whether a problem is pending (§2.3)."""
@@ -276,10 +290,10 @@ def _save_user_text(
     session: SessionRecord,
     text: str,
     intent: str | None = None,
-) -> None:
+) -> MessageRecord:
     # Only a message with an intent passes one (intent-router.md §2.5 · the default is null).
     tagged = {"intent": intent} if intent is not None else {}
-    repo.add_message(
+    return repo.add_message(
         tenant_id=auth.tenant_id,
         session_id=session.id,
         role="user",
@@ -314,7 +328,7 @@ async def _send_and_save(
     asking = not distress and problems is not None and asks_progress(text, texts.progress_phrases)
 
     def check_and_save_user() -> (
-        tuple[SessionRecord, str | ProblemRecord | _ProgressRequest | _Distress] | JSONResponse
+        tuple[SessionRecord, _Chat | ProblemRecord | _ProgressRequest | _Distress] | JSONResponse
     ):
         session = _open_session(session_id, repo)
         if isinstance(session, JSONResponse):
@@ -334,9 +348,12 @@ async def _send_and_save(
             if open_problem is not None:
                 return session, open_problem
             conversation = room_db.conversation_of(repo.list_messages(session.id))
+            # Saved with the check of the session, before any model (AC-19 of
+            # room-sessions-db.md · self-review #209); the router's intent is set after.
+            saved = _save_user_text(repo, auth, session, text)
         except DbUnavailableError:
             return _db_unavailable()
-        return session, conversation
+        return session, _Chat(conversation, saved.id)
 
     checked = await run_in_threadpool(check_and_save_user)
     if isinstance(checked, JSONResponse):
@@ -377,29 +394,23 @@ async def _send_and_save(
         return _sse(
             text_message_events(gateway, state, key, text, True, state.call_context, route=True)
         )
-    assert isinstance(found, str)  # the conversation, when there is no open problem
-    # intent-router.md §2.2 item 3: no problem, so the router answers before the tutor; the
-    # message is saved with its intent, still before the stream (a failed save is 503). Only
-    # the room with its problems, like a progress request (§2.1 item 1 · Jam 2026-12-26): with
-    # a token on Supabase it always has them.
+    assert isinstance(found, _Chat)  # no open problem: the message is saved already
+    # intent-router.md §2.2 item 3: no problem, so the router answers before the tutor, and its
+    # intent is set on the saved message. Only the room with its problems, like a progress
+    # request (§2.1 item 1 · Jam 2026-12-26): with a token on Supabase it always has them.
     intent: Intent = "other"
     if problems is not None:
         call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
-        intent = await room_intent.route_intent(gateway, NO_PROBLEM, found, text, call_context)
-
-    def save_user() -> JSONResponse | None:
-        try:
-            _save_user_text(repo, auth, session, text, room_intent.saved_intent(intent))
-        except DbUnavailableError:
-            return _db_unavailable()
-        return None
-
-    failed = await run_in_threadpool(save_user)
-    if failed is not None:
-        return failed
+        intent = await room_intent.route_intent(
+            gateway, NO_PROBLEM, found.conversation, text, call_context
+        )
+    if (tag := room_intent.saved_intent(intent)) is not None:
+        await room_intent.set_intent(repo, session, found.message_id, tag)
     if intent == "distress":
         return _sse(room_intent.distress_events(repo, auth, session, room_intent.ROUTE_INTENT))
-    return _sse(room_db.reply_and_save(gateway, repo, auth, session, text, found, NO_PROBLEM))
+    return _sse(
+        room_db.reply_and_save(gateway, repo, auth, session, text, found.conversation, NO_PROBLEM)
+    )
 
 
 @router.get(
