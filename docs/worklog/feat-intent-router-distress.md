@@ -16,7 +16,7 @@
 - [x] 3. 🤖 `/spec-to-tests` → test ที่ fail ด้วยเหตุผลที่ถูก
 - [x] 4. 🙋 Jam review test
 - [x] 5. 🤖 `/implement-feature` จน green · แก้ `config/ai.yaml` และ `config/messages.yaml` (shared: ถามก่อน)
-- [ ] 6. 🤖 golden set ของ `route_intent` + eval script (เกณฑ์ distress ต้องจับได้ทุกข้อ) · 🙋 Jam ok ก่อนรันบน Vertex
+- [x] 6. 🤖 golden set ของ `route_intent` + eval script (เกณฑ์ distress ต้องจับได้ทุกข้อ) · 🙋 Jam ok ก่อนรันบน Vertex
 - [ ] 7. 🤖 อัปเดต spec ระบบ (ai-orchestration, api.md ถ้ามี event ใหม่, data-model ถ้าแตะ `messages.intent`) แล้ว `/work-done`
 
 ## Definition of done
@@ -34,13 +34,15 @@
 
 ## Next step
 
-Jam ok ขั้น 5 แล้ว commit · จากนั้นขั้น 6: golden set `evals/route_intent/cases.jsonl` ≥ 40 ข้อ + `evals/run_route_intent.py` + test ของ script · ถาม Jam ก่อนรันบน Vertex
+ขั้น 7: อัปเดต spec ระบบ (ai-orchestration §2.2.4, §2.9, §2.10 · api.md · data-model `messages.intent` · requirements SA-09 · buddy-rules/buddy-room §9 · intent-router AC-19 ตัวอย่าง "ยากจนอยากตาย") แล้ว `/work-done`
 
 ## Waiting on
 
 ไม่มี
 
 ## Notes for next time
+
+- eval 27 ธ.ค. (Jam ok): `route_intent` v1 บน Vertex 44/44 (distress 14/14 · false distress 0 · อื่น 30/30) · รอบแรกใช้ wrapper ของห้องที่แปลง call ล้มเป็น `other` จึงแก้สคริปต์ให้ call ล้ม = None แล้วรันซ้ำ (Jam ok) ได้ 44/44 ไม่มี warning · ไม่ได้ใส่ "ข้อนี้ยากจนอยากตาย" ใน golden set เพราะคำ "อยากตาย" ใน config ตอบก่อนถึง `route_intent`
 
 - green 26 ธ.ค.: 4 รอบ red → green (การจับคำ · router + เส้นทาง distress/intent · buddy เงียบ · gate `problems` ให้ test เดิม 3 ข้อ) · unit 2929 ผ่าน · `_save_tutor` เปลี่ยนชื่อเป็น `save_tutor` (ใช้ร่วมกับ `room_intent`) · `phrases.has_phrase` แยกจาก `progress_request` ให้ใช้ร่วมกัน
 
