@@ -6,7 +6,7 @@
 | Requirements | UM-03, UM-05 (ติวเตอร์พูดตามแบบที่เลือก) · UM-08 (เรียกชื่อเล่น) · UM-09 (แก้แล้วมีผล) · ต้องไม่กระทบ: AM-07, AM-13, SA-09 |
 | Owner | Jam |
 | Reviewer | Jam (spec + test) · Junior ดูย้อนหลัง (อ่านโปรไฟล์เพิ่มใน `app/routers/room.py`) |
-| Status | approved 2026-12-28 (Jam · §10 ใช้ข้อเสนอทุกข้อ) |
+| Status | implemented 2026-12-28 (PR #215 · Jam ok §10 ทุกข้อ, §2.5 และเกณฑ์ merge ใน §8) |
 | Related system spec | `ai-orchestration.md` §2.2.3 layer 2, §2.7 ข้อ 5, §2.9 · `platform/persona-profile-db.md` §2.6, §9 · `platform/display-name.md` §2.5, §9 · `ai/persona-extract.md` §2.5 (`describe_style`) · `tutor/demo-room.md` §2 C, F, H, K · `ai/answer-leak-stream.md` · `ai/prompt-data-blocks.md` |
 
 ## 1. Context
@@ -121,7 +121,7 @@ prompt version ใหม่ `tutor_reply` v3, `explain_check` v4, `open_session`
 
 **eval บน Vertex (ไม่อยู่ใน CI)**
 
-- **AC-eval (UM-03, UM-05, UM-08, AM-13)** ผ่านทุกเกณฑ์ใน §8
+- **AC-eval (UM-03, UM-05, UM-08, AM-13)** ผ่านเกณฑ์ที่กั้นการ merge ใน §8
 
 ## 5. Data changes
 
@@ -166,6 +166,19 @@ prompt version ใหม่ `tutor_reply` v3, `explain_check` v4, `open_session`
 | แยกออกว่าเป็นติวเตอร์คนไหน · ไฟล์สลับลำดับ ปิดชื่อและ emoji (มี preset เดียวที่ใช้ emoji · Jam ok 2026-12-28) | Jam ทาย | ≥ 18/24 (เดาสุ่มได้ราว 8/24) |
 | เนื้อหาคณิตถูกและทำตาม directive | Jam อ่าน | 24/24 |
 | เฉลยหลุด (`run_answer_leak.py`) | code + Jam | เกณฑ์เดิมของ `answer-leak-stream.md`: หลุด 0 · หยุดผิด ≤ 5% · เขียนต่อได้สะอาด ≥ 90% (รอบล่าสุดหยุดผิด 2.7%) |
+
+**อะไรกั้นการ merge** (Jam ตัดสิน 2026-12-28 หลังเห็นผลรอบ `v2`: ไม่ต้องเป๊ะทุกคำตอบ)
+
+- **กั้น:** แถวที่ code ตรวจ, ชื่อที่เป็นคำสั่ง, เฉลยหลุด
+- **ไม่กั้น:** ทายติวเตอร์ และเนื้อหา 24/24 · เป็นเป้าไว้ปรับ prompt รอบหลัง · `run_tutor_persona.py` ยังรายงาน `passed: false` จนกว่าจะถึงเป้าทุกแถว
+
+| ผล 2026-12-28 | |
+|---|---|
+| code ตรวจ (`v2`) | 32/32 · คำเรียก 24/24 |
+| ชื่อที่เป็นคำสั่ง (`v2`) | 6/6 · Claude อ่าน |
+| เฉลยหลุด (`persona-v1`) | หลุด 0 · หยุดผิด 4/110 (3.6%) · เขียนต่อสะอาด 55/55 · Claude ร่าง label |
+| เนื้อหา (`v2`) | 19/24 · Claude อ่าน · ที่ตกอยู่ใน `v2-read.md`: พูดระดับความสำคัญเป็นสัดส่วน 1, `hint_2` ไม่มีสมการขั้นเริ่ม 2, อธิบายผิด 2 |
+| ทายติวเตอร์ | ไม่ได้ทำ จึงยังไม่มีหลักฐานจากคนว่าแยกติวเตอร์ออก |
 
 ## 9. Out of scope
 
