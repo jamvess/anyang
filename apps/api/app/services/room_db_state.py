@@ -37,6 +37,7 @@ from app.db.room_problems import (
 from app.domain.bkt import Level, Mode, record_attempt
 from app.domain.checker import CheckResult, ErrorType
 from app.domain.exam_prep import bangkok_today, days_left
+from app.domain.intent import Scope
 from app.domain.room import TopicFacts, text_latex_of
 from app.domain.spacing import (
     NO_ROUND,
@@ -48,7 +49,7 @@ from app.domain.spacing import (
 from app.domain.stage_machine import Answer, covered, next_step
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
-from app.services import room_db, room_end_offer, room_problems, room_stages
+from app.services import room_db, room_end_offer, room_intent, room_problems, room_stages
 from app.services.checker import CheckProblem
 from app.services.room_buddy import Answered, BuddyRoom
 from app.services.room_state import (
@@ -476,6 +477,9 @@ class DbRoomState:
 
     async def tutor_voice(self, key: str) -> dict[str, str]:
         return await room_db.read_voice(self._repo, self._session.id)
+
+    async def scope(self, key: str) -> Scope:
+        return await room_intent.read_scope(self._problems, self._session)
 
     async def buddy_scene(
         self, key: str, answered: PendingProblem, explanation: str

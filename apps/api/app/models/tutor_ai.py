@@ -30,9 +30,10 @@ class BuddySceneResult(BaseModel):
 
 class RouteIntent(BaseModel):
     """Output of ``route_intent`` (intent-router.md §3, §7): what a typed message is, for the
-    paths the room has. Anything else is ``other`` and keeps the older paths (§2.2 item 4)."""
+    paths the room has; ``off_scope`` is a question outside the scope (off-scope-question.md
+    §2.2). Anything else is ``other`` and keeps the older paths (§2.2 item 4)."""
 
-    intent: Literal["distress", "emotion", "off_topic", "other"]
+    intent: Literal["distress", "emotion", "off_topic", "off_scope", "other"]
 
 
 class GenerateProblemResult(BaseModel):

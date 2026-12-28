@@ -38,7 +38,14 @@ from app.models.room import (
 )
 from app.request_context import get_request_id
 from app.services.room_state import conversation_text, saved_conversation
-from app.services.tutor_turn import NO_PROBLEM, Event, reply_events
+from app.services.tutor_turn import (
+    NO_PROBLEM,
+    OFF_SCOPE_REPLY,
+    TUTOR_REPLY,
+    Event,
+    off_scope_line,
+    reply_events,
+)
 from app.settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -197,15 +204,30 @@ async def reply_and_save(
     text: str,
     conversation: str,
     problem: str = NO_PROBLEM,
+    off_scope: bool = False,
 ) -> AsyncIterator[Event]:
     """Spec §2.7 items 5-7: tutor_reply with the saved conversation. ``problem`` is the open
     problem of the session without its answer (room-problems-db.md §2.4 · AM-13). A finished
-    reply, the degrade text included, is saved before `done`; a reply cut by `error` is not."""
+    reply, the degrade text included, is saved before `done`; a reply cut by `error` is not.
+    ``off_scope``: a short answer, then the fixed line of off-scope-question.md §2.4."""
     call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
     said: list[str] = []
     voice = await read_voice(repo, session.id)
+
+    async def fixed_line(_reply: str) -> AsyncIterator[Event]:
+        yield "token", TokenEvent(speaker="tutor", text=off_scope_line(problem != NO_PROBLEM))
+
     async with aclosing(
-        reply_events(gateway, text, call_context, problem, conversation, voice=voice)
+        reply_events(
+            gateway,
+            text,
+            call_context,
+            problem,
+            conversation,
+            tail=fixed_line if off_scope else None,
+            voice=voice,
+            purpose=OFF_SCOPE_REPLY if off_scope else TUTOR_REPLY,
+        )
     ) as events:
         async for name, payload in events:
             if name == "token" and isinstance(payload, TokenEvent):

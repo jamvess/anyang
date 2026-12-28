@@ -45,6 +45,10 @@ def call_scope(call_context: AICallContext | None) -> AbstractContextManager[obj
 # tutor_reply/v2 input when no problem is pending (demo-room.md §2 C item 1).
 NO_PROBLEM = "none"
 
+TUTOR_REPLY = "tutor_reply"
+# The short answer to a question outside the scope (off-scope-question.md §2.4 · SM-10).
+OFF_SCOPE_REPLY = "off_scope_reply"
+
 Event = tuple[str, BaseModel]
 
 
@@ -99,6 +103,13 @@ def answer_guard(problem: CheckProblem | ProblemRecord, lines: Sequence[str] = (
     return AnswerGuard(leak, (problem.text, *sent), fallback)
 
 
+def off_scope_line(pending: bool) -> str:
+    """off-scope-question.md §2.4 item 2: what code says after the short answer, whatever the
+    model wrote: outside the scope, it can be added, back to the old problem or topic."""
+    texts = get_settings().messages.room
+    return "\n\n" + (texts.off_scope_problem if pending else texts.off_scope_chat)
+
+
 def reply_events(
     gateway: Gateway,
     text: str,
@@ -108,16 +119,18 @@ def reply_events(
     tail: Tail | None = None,
     guard: AnswerGuard | None = None,
     voice: Mapping[str, str] | None = None,
+    purpose: str = TUTOR_REPLY,
 ) -> AsyncIterator[Event]:
     """The tutor's reply to a text message (``tutor_reply``), as ``tutor_events``. ``problem``
     is the pending problem without its reference (AM-13 · demo-room.md §2 C); ``conversation``
     the recent turns, already escaped (§2 E); left out, the prompt's default applies.
     ``guard`` goes with a pending problem (``answer_guard``); ``voice`` is the persona of the
-    room on the database (tutor-persona-prompts.md §2.2)."""
+    room on the database (tutor-persona-prompts.md §2.2). ``purpose`` is ``OFF_SCOPE_REPLY`` for
+    a question outside the scope, with the same inputs."""
     values = {**(voice or {}), "message": text, "problem": problem}
     if conversation is not None:
         values["conversation"] = conversation
-    return tutor_events(gateway, "tutor_reply", values, call_context, tail, guard)
+    return tutor_events(gateway, purpose, values, call_context, tail, guard)
 
 
 async def tutor_events(

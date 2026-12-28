@@ -13,7 +13,7 @@
 - [x] 2. 🙋 Jam ตัดสิน open questions (อะไรนับเป็นนอก scope · รู้ได้ยังไง · ผู้ใช้ตกลงแล้วเพิ่มหัวข้อยังไง · ถ้อยคำ) และ ok spec
 - [x] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 โค้ด + prompt version ใหม่ (`prompts/`, `config/ai.yaml` ไฟล์ shared · ถามก่อนแก้)
+- [x] 5. 🤖 โค้ด + prompt version ใหม่ (`prompts/`, `config/ai.yaml` ไฟล์ shared · ถามก่อนแก้)
 - [ ] 6. 🤖 golden set (คำถามในขอบเขต / นอกขอบเขต / ก้ำกึ่ง) · 🙋 Jam ok ก่อนรันบน Vertex และดูข้อที่ผิด
 - [ ] 7. 🤖 `api.md`, `ai-orchestration.md` §2.2.4 ถ้าพฤติกรรมเปลี่ยน (ไฟล์ shared · ถามก่อนแก้)
 - [ ] 8. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 5: โค้ด + prompt `route_intent/v2`, `off_scope_reply/v1` + `config/ai.yaml`, `config/messages.yaml` ให้ test เขียว
+ขั้น 6: เพิ่มข้อใน `evals/route_intent/cases.jsonl` (นอก scope ≥ 12 · ใน scope ≥ 10 · ก้ำกึ่ง ≥ 8) + แก้ `evals/run_route_intent.py` ให้ `evals/test_run_route_intent_scope.py` เขียว แล้ว**ถาม Jam ก่อนรันบน Vertex**
 
 ## Waiting on
 

@@ -3,14 +3,29 @@
 config/messages.yaml (`room.distress_phrases`)."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Literal
 
 from app.domain.phrases import has_phrase
 
 # What `route_intent` returns (§3); `other` keeps the room's older paths (§2.2 item 4).
-Intent = Literal["distress", "emotion", "off_topic", "other"]
+Intent = Literal["distress", "emotion", "off_topic", "off_scope", "other"]
 # The intents saved on the user's message (§2.5); `other` is saved as null.
-SAVED_INTENTS: frozenset[str] = frozenset({"distress", "emotion", "off_topic"})
+SAVED_INTENTS: frozenset[str] = frozenset({"distress", "emotion", "off_topic", "off_scope"})
+
+NO_TOPICS = "none"  # the prompts' word for "nothing"
+
+
+@dataclass(frozen=True)
+class Scope:
+    """The topic names of the exam prep as `route_intent` reads them, one per line
+    (off-scope-question.md §2.1); `none` when there are none or they could not be read."""
+
+    topics: str = NO_TOPICS
+    excluded: str = NO_TOPICS
+
+
+UNKNOWN_SCOPE = Scope()
 
 
 def shows_distress(text: str, phrases: Sequence[str]) -> bool:
