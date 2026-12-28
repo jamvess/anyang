@@ -10,7 +10,9 @@ from typing import Any
 
 import pytest
 
+from app.ai.gateway import AIProviderError
 from app.domain.tutor_words import TutorWords, emoji_allowed
+from app.services.tutor_turn import DEGRADE_TEXT, tutor_stream
 from tests.unit import test_tutor_persona_room as persona_room
 from tests.unit.test_room_answers_db import RIGHT_ROUND, Room
 from tests.unit.test_room_problems_api import OPEN, generated, requests, script
@@ -45,6 +47,9 @@ CUT = [
     ("เข้าใจไหมคะน้อง", "เข้าใจไหมน้อง"),
     ("ได้จ้ะ", "ได้"),
     ("แบบนี้ครับ:\n$$x$$", "แบบนี้:\n$$x$$"),
+    ("ลองดูนะคะเนื่องจากง่าย", "ลองดูนะเนื่องจากง่าย"),  # not คะเน
+    ("ข้อนี้นะคะเน้นสูตร", "ข้อนี้นะเน้นสูตร"),
+    ("เก่งมากคะยอดเยี่ยม", "เก่งมากยอดเยี่ยม"),  # not คะยั้นคะยอ
 ]
 KEPT = [
     "คะแนนข้อนี้",
@@ -52,6 +57,9 @@ KEPT = [
     "ลองคะเนดูก่อน",
     "คะนอง คะน้า คะมำ คะยั้นคะยอ",
     "แคะออกมา",
+    "ไปเล่นโยคะกัน",
+    "แม่คะนิ้ง คะนึงถึง",
+    "ข้อ 1 ได้ 25 คะแนน → ไปต่อ",
     "คิดต่อ จะได้คำตอบ ควรเช็ค",
     "ค",
     "ลองดูอีกที จ",
@@ -77,6 +85,9 @@ def test_UM03_gendered_endings_are_cut_however_the_reply_is_split(
         ("ลุย⚡️🚀", "ลุย⚡️", "ลุย"),  # with a variation selector
         ("ครู👩‍🏫 ดี👍🏽", "ครู👩‍🏫 ดี", "ครู ดี"),  # joined, and with a skin tone
         ("ไทย🇹🇭🎉", "ไทย🇹🇭", "ไทย"),
+        ("⏰ เหลือ 12 วัน 😀", "⏰ เหลือ 12 วัน ", " เหลือ 12 วัน "),
+        ("‼️ดู⬆️", "‼️ดู", "ดู"),
+        ("1️⃣ แยก 2️⃣ ตัด", "1 แยก 2 ตัด", "1 แยก 2 ตัด"),  # the number stays
         ("ไม่มี", "ไม่มี", "ไม่มี"),
     ],
 )
@@ -103,6 +114,56 @@ def test_UM03_emoji_follow_the_style_of_the_tutor(on: bool) -> None:
     assert emoji_allowed(voice_of({**SAVED, "emoji": on}, None, PRESET)) is on
     assert emoji_allowed({"message": "emoji: on"}) is False
     assert emoji_allowed({}) is False
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 99])
+@pytest.mark.parametrize("name", ["คุณครับ", "คะนิ้ง", "จ้ะจ๋า"])
+def test_UM08_a_name_the_user_chose_is_said_whole(name: str, size: int) -> None:
+    """§2.5 item 6: only the name is kept, not the ending after it."""
+    words = TutorWords(emoji=False, names=[name, "none"])
+    text = f"สวัสดี{name}ครับ ลองดูนะคะ"
+    chunks = [text[at : at + size] for at in range(0, len(text), size)]
+    said = "".join([*(words.feed(chunk) for chunk in chunks), words.flush()])
+    assert said == f"สวัสดี{name} ลองดูนะ"
+
+
+class OneReply:
+    """A gateway whose model writes ``chunks``."""
+
+    def __init__(self, *chunks: str) -> None:
+        self._chunks = chunks
+
+    async def stream(self, purpose: str, input: Any, guard: Any = None):
+        for chunk in self._chunks:
+            yield chunk
+
+
+async def streamed(*chunks: str, **inputs: str) -> str:
+    return "".join([c async for c in tutor_stream(OneReply(*chunks), "tutor_reply", inputs)])
+
+
+@pytest.mark.parametrize("math", ["$3🙂x^2$", "$3ครับx^2$", "$$3🙂x^2$$"])
+@pytest.mark.parametrize("split", [False, True])
+async def test_AM13_math_is_shown_as_the_guard_saw_it(math: str, split: bool) -> None:
+    """§2.5 item 5: the filter must not finish an answer the guard let through as not one."""
+    said = f"ได้ {math} ครับ"
+    assert await streamed(*(said if split else [said])) == f"ได้ {math} "
+
+
+async def test_UM03_two_formulas_do_not_run_together() -> None:
+    assert await streamed("ให้ $u=x$ครับ$v=2$ นะ") == "ให้ $u=x$ $v=2$ นะ"
+    assert await streamed("ให้ $u=x$", "🙂", "$v=2$") == "ให้ $u=x$ $v=2$"
+
+
+async def test_UM08_the_names_come_from_the_prompt_inputs() -> None:
+    assert await streamed("น้องคะนิ้งนะคะ", user_name="คะนิ้ง") == "น้องคะนิ้งนะ"
+
+
+@pytest.mark.parametrize("said", ["😊", "ครับ", " 😊 "])
+async def test_AI02_a_reply_with_nothing_left_counts_as_no_text(said: str) -> None:
+    """§2.5 item 7, as a stream with no text at all."""
+    with pytest.raises(AIProviderError):
+        await streamed(said)
 
 
 # --- in the room (AC-18) ------------------------------------------------------------------------
@@ -148,6 +209,15 @@ def test_UM03_the_greeting_is_shown_and_saved_without_them(signed_in, problems, 
 
     assert tokens(events) == SHOWN
     assert saved(repo) == [SHOWN]
+
+
+def test_UM03_an_empty_reply_becomes_the_degrade_text(room: Room) -> None:
+    room.script(typed_answer=[NOT_AN_ANSWER], tutor_reply=["😊"])
+
+    events = room.say("ขอบคุณ")
+
+    assert tokens(events) == DEGRADE_TEXT
+    assert saved(room.repo) == []
 
 
 def test_UM03_a_room_without_a_persona_shows_no_emoji(client, fake) -> None:

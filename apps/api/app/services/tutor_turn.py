@@ -13,9 +13,9 @@ from pydantic import BaseModel
 
 from app.ai.call_context import AICallContext, ai_call_context
 from app.ai.gateway import AIProviderError, Gateway
-from app.ai.guards import AnswerGuard
+from app.ai.guards import AnswerGuard, MathHold, Piece
 from app.db.room_problems import ProblemRecord
-from app.domain.tutor_words import TutorWords, emoji_allowed
+from app.domain.tutor_words import TutorWords, emoji_allowed, names_in
 from app.math.answer_leak import LeakProblem
 from app.models.room import DoneEvent, ErrorEvent, TokenEvent
 from app.services.checker import CheckProblem
@@ -52,14 +52,33 @@ async def tutor_stream(
     gateway: Gateway, purpose: str, input: dict[str, str], guard: AnswerGuard | None = None
 ) -> AsyncIterator[str]:
     """``gateway.stream`` as the student sees it: without the endings and the extra emoji the
-    prompts forbid (tutor-persona-prompts.md §2.5). After the guard, so it hides nothing from it."""
-    words = TutorWords(emoji_allowed(input))
+    prompts forbid (tutor-persona-prompts.md §2.5). Math is shown exactly as the guard checked
+    it: a sign taken out of it could make it the answer (AM-13). A reply with nothing left is no
+    text at all, a provider error as in the gateway."""
+    words, math = TutorWords(emoji_allowed(input), names_in(input)), MathHold()
+
+    def shown(pieces: Sequence[Piece]) -> str:
+        said = ""
+        for piece in pieces:
+            if piece.check is None:
+                said += words.feed(piece.text)
+            else:
+                said += words.flush() + piece.text
+                words.skip(piece.text)
+        return said
+
+    waiting, started = "", False  # blanks wait for the first word
     async with aclosing(gateway.stream(purpose, input, guard=guard)) as chunks:
         async for chunk in chunks:
-            if text := words.feed(chunk):
-                yield text
-    if text := words.flush():
-        yield text
+            waiting += shown(math.feed(chunk))
+            if waiting and (started or waiting.strip()):
+                yield waiting
+                waiting, started = "", True
+    waiting += shown(math.finish()) + words.flush()
+    if not started and not waiting.strip():
+        raise AIProviderError(f"{purpose}: nothing left to show")
+    if waiting:
+        yield waiting
 
 
 # What runs after the tutor finished without failing: it gets the full text and may add events

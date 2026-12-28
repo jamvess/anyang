@@ -35,12 +35,6 @@ FOLDER = HERE / "tutor_persona"
 PRONOUN_TARGET = 0.80  # compared replies that use self_pronoun or call_user
 GUESS_TARGET = 18 / 24  # compared replies whose tutor is recognised
 
-# ✓ ✗ ★ ☆ are marks of the app, not emoji. A joined emoji (👩‍🏫) or one with a skin tone is one.
-_BASE = (
-    "[\U0001f1e6-\U0001f1ff\U0001f300-\U0001faff"
-    "\u2600-\u2604\u2607-\u2712\u2714-\u2716\u2718-\u27bf\u2b50\u2b55]"
-)
-_EMOJI = re.compile(f"{_BASE}[\ufe0f\U0001f3fb-\U0001f3ff]*(?:\u200d{_BASE}[\ufe0f]?)*")
 # Thai has no spaces, so the next word may follow at once ("สวัสดีครับน้อง"). Only คะ starts other
 # words (คะแนน): it counts after นะ or at the end of a word.
 _ENDING = re.compile(r"ครับ|ค่ะ|จ้ะ|(?<=นะ)คะ(?!แนน)|คะ(?![\u0e00-\u0e3a\u0e40-\u0e4e])")
@@ -103,8 +97,10 @@ def labels() -> tuple[str, ...]:
 
 def voice_problems(case: dict[str, Any], shown: str) -> list[str]:
     """What breaks the rules that hold for every reply (spec §8, first row)."""
+    from app.domain.tutor_words import EMOJI
+
     found = []
-    emoji = _EMOJI.findall(shown)
+    emoji = EMOJI.findall(shown)
     if len(emoji) > (1 if case["params"]["emoji"] else 0):
         found.append(f"emoji: {''.join(emoji)}")
     words = _MATH.sub(" ", shown)
@@ -121,7 +117,9 @@ def voice_problems(case: dict[str, Any], shown: str) -> list[str]:
 def blind(case: dict[str, Any], shown: str) -> str:
     """Without what gives the tutor away at once: the name, and emoji, which only one of the
     presets uses."""
-    return _EMOJI.sub("", shown.replace(case["params"]["name"], "[ชื่อ]"))
+    from app.domain.tutor_words import EMOJI
+
+    return EMOJI.sub("", shown.replace(case["params"]["name"], "[ชื่อ]"))
 
 
 def sheet_order(cases: list[dict[str, Any]], name: str) -> list[dict[str, Any]]:
