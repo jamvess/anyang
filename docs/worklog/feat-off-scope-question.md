@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 6: เพิ่มข้อใน `evals/route_intent/cases.jsonl` (นอก scope ≥ 12 · ใน scope ≥ 10 · ก้ำกึ่ง ≥ 8) + แก้ `evals/run_route_intent.py` ให้ `evals/test_run_route_intent_scope.py` เขียว แล้ว**ถาม Jam ก่อนรันบน Vertex**
+ขั้น 6 (ค้าง): 🙋 Jam ok ก่อนรัน `evals/run_route_intent.py` (78 ข้อ · `route_intent/v2`) และตัวอย่างคำตอบ `off_scope_reply` 6 ข้อ บน Vertex 1 รอบ · แล้วดูข้อที่ผิดและจดผลใน spec §8
 
 ## Waiting on
 
