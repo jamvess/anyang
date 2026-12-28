@@ -32,10 +32,11 @@
 
 - 2026-12-28 · Jam ok spec · `call_user` เป็นหลัก ชื่อเล่นตอนทักและนานๆ ครั้ง · ไม่มีแถว = preset ตัวแรก · เฉลยครบทุกแบบ · เข้มงวดแค่น้ำเสียง · ห้าม ครับ/ค่ะ · เกณฑ์ทายติวเตอร์ ≥ 18/24 [C]
 - 2026-12-28 · Jam ok ให้ code ตัด ครับ/ค่ะ/คะ/จ้ะ และ emoji ที่เกิน (spec §2.5 · `domain/tutor_words.py`, `tutor_turn.tutor_stream`) เพราะ prompt อย่างเดียวไม่ถึง 100%
+- 2026-12-28 · Jam ok แก้คำทักปลอมใน test เดิม 2 ข้อของ `test_demo_room.py` จาก "สวัสดีครับ" เป็น "สวัสดี" (ขัดกับ spec §2.5)
 
 ## Next step
 
-ขั้น 7: 🙋 Jam เติมใบอ่าน `evals/tutor_persona/results/v2-read.md` แล้วรัน `run_tutor_persona.py --name v2 --score-only` · 🙋 Jam ตัดสิน test เดิม 2 ข้อใน `test_demo_room.py` (`test_TM15_tutor_greets_from_facts`, `test_TM10_greeting_is_remembered`) ที่ใช้ "สวัสดีครับ" เป็นข้อความปลอม จึงแดงจนกว่าจะแก้
+ขั้น 7: 🙋 Jam เติมใบอ่าน `evals/tutor_persona/results/v2-read.md` แล้วรัน `run_tutor_persona.py --name v2 --score-only`
 
 ## Waiting on
 

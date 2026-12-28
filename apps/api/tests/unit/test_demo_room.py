@@ -664,12 +664,12 @@ def test_TM13_no_active_session_locally(client, is_local):
 
 def test_TM15_tutor_greets_from_facts(client, local):
     # AC-20
-    fake, _ = local({"open_session": [["สวัสดีครับ ", "เหลือ 5 วัน"]]})
+    fake, _ = local({"open_session": [["สวัสดี ", "เหลือ 5 วัน"]]})
 
     events = parse_sse(client.post(OPEN_ROOM).text)
 
     assert names(events) == ["session", "progress_card", "token", "token", "problem", "done"]
-    assert [d["text"] for n, d in events if n == "token"] == ["สวัสดีครับ ", "เหลือ 5 วัน"]
+    assert [d["text"] for n, d in events if n == "token"] == ["สวัสดี ", "เหลือ 5 วัน"]
     assert event(events, "problem")["problem_id"] == P1.problem_id
     [request] = requests_for(fake, "open_session")
     card = event(events, "progress_card")
@@ -698,13 +698,13 @@ def test_TM15_room_still_opens_when_the_greeting_fails(client, local, script, to
 
 def test_TM10_greeting_is_remembered(client, local):
     # AC-22
-    fake, _ = local({"open_session": ["สวัสดีครับ วันนี้เริ่มที่แยกตัวประกอบ"], "tutor_reply": ["ok"]})
+    fake, _ = local({"open_session": ["สวัสดี วันนี้เริ่มที่แยกตัวประกอบ"], "tutor_reply": ["ok"]})
     client.post(OPEN_ROOM)
 
     say(client, "ครับ")
 
     seen = conversation_of(requests_for(fake, "tutor_reply")[0]).split("\n")
-    assert seen[0] == "ติวเตอร์: สวัสดีครับ วันนี้เริ่มที่แยกตัวประกอบ"
+    assert seen[0] == "ติวเตอร์: สวัสดี วันนี้เริ่มที่แยกตัวประกอบ"
 
 
 # --- G · typed answers are checked --------------------------------------------------------
