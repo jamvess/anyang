@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 ร่าง spec `specs/features/tutor/tutor-persona-prompts.md` (UM-03, UM-05, UM-08, UM-09) พร้อม open questions
-- [ ] 2. 🙋 Jam ตัดสิน open questions และ ok spec
+- [x] 1. 🤖 ร่าง spec `specs/features/tutor/tutor-persona-prompts.md` (UM-03, UM-05, UM-08, UM-09) พร้อม open questions
+- [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec
 - [ ] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 prompt version ใหม่ของ `tutor_reply`, `explain_check`, `open_session` + โค้ดที่ส่งบุคลิกและชื่อเล่น + `config/ai.yaml` (ไฟล์ shared · ถาม Jam ก่อนแก้)
@@ -28,11 +28,13 @@
 
 ## Decisions
 
-- 2026-12-28 · ไม่ทำใน branch นี้ (เสนอ รอ Jam ok แผน): `session_summary`, บรรทัดของติวเตอร์ในฉาก buddy (`buddy_scene` v2), อธิบายมุมใหม่ (AM-09), ระดับการศึกษาและภาษาที่ใช้อธิบาย · เพื่อให้ eval ดูผลของบุคลิกอย่างเดียว
+- 2026-12-28 · ไม่ทำใน branch นี้ (Jam ok แผน): `session_summary`, บรรทัดของติวเตอร์ในฉาก buddy (`buddy_scene` v2), อธิบายมุมใหม่ (AM-09), ระดับการศึกษาและภาษาที่ใช้อธิบาย · เพื่อให้ eval ดูผลของบุคลิกอย่างเดียว
+
+- 2026-12-28 · Jam ok spec · `call_user` เป็นหลัก ชื่อเล่นตอนทักและนานๆ ครั้ง · ไม่มีแถว = preset ตัวแรก · เฉลยครบทุกแบบ · เข้มงวดแค่น้ำเสียง · ห้าม ครับ/ค่ะ · เกณฑ์ทายติวเตอร์ ≥ 18/24 [C]
 
 ## Next step
 
-Jam ok แผน แล้วร่าง spec ข้อ 1
+เขียน test จาก AC ของ spec ให้แดง (ขั้น 3 · ไฟล์ตาม spec §8) แล้วให้ Jam review
 
 ## Waiting on
 
@@ -40,6 +42,7 @@ Jam ok แผน แล้วร่าง spec ข้อ 1
 
 ## Notes for next time
 
+- test ที่ review แล้วล็อกเลข version ของ prompt 3 จุด (`test_demo_room.py`, `test_progress_card_self_rating.py`) ต้องขอ Jam ก่อนแก้ (spec §11 ข้อ 4)
 - `describe_style()` ใน `apps/api/app/domain/persona.py` แปลง params เป็นข้อความสไตล์อยู่แล้ว (ใช้กับ `persona_preview`) · `prompt_persona_text()` และ `prompt_user_name()` ใน `domain/profile.py` ตรวจชื่อซ้ำ
 - ทางส่งข้อความในห้องยังไม่อ่านโปรไฟล์ (อ่านแค่ตอนเปิดและโหลดห้อง) จึงต้องอ่าน DB เพิ่มในแต่ละ turn
 - preset ทั้งสามแบบใช้ `พี่` / `น้อง` เหมือนกัน ต่างกันที่ formality, energy, strictness, humor, emoji, `explain_style`
