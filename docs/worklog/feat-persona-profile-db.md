@@ -10,9 +10,9 @@
 ## Plan
 
 - [x] 1. 🤖 ร่าง spec `specs/features/platform/persona-profile-db.md` · `GET`/`PUT` ของ `/me/tutor-profile`, `/me/buddy-profile` และ `PUT /me/profile` เมื่อมี token
-- [ ] 2. 🙋 Jam ตัดสิน open questions และ ok spec
-- [ ] 3. 🤖 เขียน test จาก acceptance criteria (unit ด้วย fake repo · integration กับ Supabase + RLS)
-- [ ] 4. 🙋 Jam review test
+- [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec
+- [x] 3. 🤖 เขียน test จาก acceptance criteria (unit ด้วย fake repo · integration กับ Supabase + RLS)
+- [x] 4. 🙋 Jam review test
 - [ ] 5. 🤖 repository + router จน test เขียว
 - [ ] 6. 🤖 อัปเดต `specs/system/api.md` (ไฟล์ shared · ถาม Jam ก่อนแก้) และ checklist
 - [ ] 7. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
@@ -30,13 +30,16 @@
 
 - 2026-12-28 · ไม่ทำใน branch นี้: Google OAuth (ต้องใช้ dashboard ของ Junior), หน้า S06 และหน้าตั้งค่า (May), ส่ง params ของติวเตอร์เข้า prompt (งาน prompt + eval ของ Jam แยก PR)
 
+- 2026-12-28 · Jam ok spec · แถวใหม่ทุก version · `{}` = ไม่เอาเพื่อน · `auto_read` ไม่บันทึก ตอบ `false` · ชื่อเล่นผิดกฎใน `PUT` ใช้ข้อความไทยของ `PATCH`
+- 2026-12-28 · log ตอนบันทึก persona ล้ม ไม่ใส่ข้อความ error ของ DB เพราะ Postgres อาจยกแถวที่มีคำบรรยายมาด้วย
+
 ## Next step
 
-ร่าง spec `specs/features/platform/persona-profile-db.md` ด้วย `/spec-feature`
+สร้าง `app/db/persona.py` แล้วต่อ router ให้ `tests/unit/test_persona_db_api.py` เขียว
 
 ## Waiting on
 
-- Jam: ok แผน
+ไม่มี
 
 ## Notes for next time
 
