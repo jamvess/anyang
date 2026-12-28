@@ -2,7 +2,7 @@
 (specs/features/platform/display-name.md §2.2, §2.5 · UM-08). Pure: no I/O.
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -21,6 +21,13 @@ def valid_nickname(value: str) -> str | None:
     except ValidationError:
         return None
     return name or None
+
+
+def prompt_persona_text(value: Any) -> str | None:
+    """A text of the persona params a prompt may use (`name`, `self_pronoun`, `call_user`…),
+    checked again whatever the database holds (ai-orchestration §2.7 item 5): RLS lets users
+    insert their own row without PUT. None = the prompt does not get it."""
+    return valid_nickname(value) if isinstance(value, str) else None
 
 
 def prompt_user_name(nickname: str | None) -> str | None:

@@ -8,6 +8,8 @@ export const roomStrings = {
   sessionEnded: "จบการติวรอบนี้แล้ว",
   newSession: "ติวรอบใหม่",
   you: "คุณ",
+  // Old buddy messages when the user has no buddy now: buddy_name is null (chat-room-ui.md §2).
+  buddy: "เพื่อนติว",
   inputLabel: "พิมพ์ตอบ",
   inputPlaceholder: "พิมพ์ตอบ...",
   attach: "แนบรูป",

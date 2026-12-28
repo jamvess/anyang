@@ -2,15 +2,16 @@
 "บัญชี").
 
 POST /personas/extract with a token calls persona_extract and persona_preview
-(specs/features/ai/persona-extract.md); without one it keeps the stub. GET and PATCH /me/profile
-with a token read and write the `profiles` row (specs/features/platform/display-name.md); without
-one they keep the stub. The rest are stubs until
-the profile tables are wired: they serve fixture data from app/stubs/ and send `X-Stub: true`,
-so May can wire S04-S06. Nothing is saved or deleted. Shapes and request rules are checked by
-tests/unit/test_persona_api_contract.py, which the real endpoints must also pass.
+(specs/features/ai/persona-extract.md). /me/profile, /me/tutor-profile and /me/buddy-profile with
+a token read and write the database (display-name.md and persona-profile-db.md in
+specs/features/platform/). Without a token they all keep the stub: fixture data from app/stubs/
+with `X-Stub: true`, nothing saved. GET /personas/presets and DELETE /me are stubs for everyone.
+Shapes and request rules are checked by tests/unit/test_persona_api_contract.py, which the real
+endpoints must also pass.
 """
 
 import logging
+from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
@@ -21,6 +22,7 @@ from app.ai.call_context import ai_call_context
 from app.ai.gateway import AIProviderError, AISchemaError, Gateway, get_gateway
 from app.auth import AuthContext, get_auth
 from app.db.errors import DB_DOWN_MESSAGE, DbUnavailableError, unavailable
+from app.db.persona import PersonaRecord, PersonaRepository, get_persona_repository
 from app.db.profile import ProfileRecord, ProfileRepository, get_profile_repository
 from app.domain.profile import setup_step
 from app.models.error import (
@@ -42,6 +44,7 @@ from app.models.persona import (
     TutorProfileRequest,
 )
 from app.rate_limit import RATE_LIMITED_DOCS, chat_rate_limit
+from app.request_context import get_request_id
 from app.services.persona import UnknownPresetError, base_params, draft_persona
 
 log = logging.getLogger(__name__)
@@ -50,8 +53,10 @@ router = APIRouter(tags=["persona"])
 # persona-extract.md §2.6 (UC-01 E5): the web offers "ลองใหม่" and "ใช้แบบสำเร็จรูป".
 PERSONA_UNAVAILABLE = "ตอนนี้แปลงคำบรรยายไม่ได้ ลองใหม่ หรือใช้แบบสำเร็จรูปที่เลือกไว้"
 
+_DB_DOWN = unavailable_docs("db_unavailable")
 _NOT_SET: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "not_found: not set yet"},
+    **_DB_DOWN,
 }
 _INVALID: dict[int | str, dict[str, Any]] = {
     422: {"model": ErrorResponse, "description": "Invalid body"},
@@ -59,6 +64,8 @@ _INVALID: dict[int | str, dict[str, Any]] = {
 _INVALID_OR_TOO_LONG: dict[int | str, dict[str, Any]] = {
     422: {"model": ErrorResponse, "description": "Invalid body or message_too_long"},
 }
+
+PersonaRepo = Annotated[PersonaRepository | None, Depends(get_persona_repository)]
 
 _STUB_VERSION = 2  # one edit after the first save; the fixture's version is never counted up
 
@@ -113,61 +120,114 @@ async def extract_persona(
         return error_response(503, "persona_unavailable", PERSONA_UNAVAILABLE)
 
 
-@router.get("/me/tutor-profile", responses=_NOT_SET)
-async def get_tutor_profile(response: Response) -> TutorProfile:
+# persona-profile-db.md §2.3 item 2, §2.4 item 4.
+NO_PERSONA = "ยังไม่ได้เลือกคนที่จะติวด้วย"
+
+
+def _tutor_of(record: PersonaRecord) -> TutorProfile:
+    return TutorProfile.model_validate(
+        {"params": record.params, "description": record.description, "version": record.version}
+    )
+
+
+def _buddy_of(record: PersonaRecord) -> BuddyProfile:
+    return BuddyProfile.model_validate(
+        {
+            "enabled": record.enabled,
+            "params": None if record.params == {} else record.params,  # §2.4 item 2
+            "description": record.description,
+            "version": record.version,
+        }
+    )
+
+
+def _persona(
+    query: Callable[[], PersonaRecord | None], shape: Callable[[PersonaRecord], Any]
+) -> Any:
+    """The saved persona, 404 before one is chosen, or 503 when the database fails or its row has
+    another shape (persona-profile-db.md §2.7). The log never gets the row: it holds the
+    user's description."""
+    try:
+        record = query()
+    except DbUnavailableError:
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+    if record is None:
+        return error_response(404, "not_found", NO_PERSONA)
+    try:
+        return shape(record)
+    except ValidationError as error:
+        fields = [".".join(map(str, e["loc"])) for e in error.errors()]
+        log.warning("persona row shape (request_id=%s): %s", get_request_id(), fields)
+        return error_response(503, "db_unavailable", DB_DOWN_MESSAGE)
+
+
+@router.get("/me/tutor-profile", response_model=TutorProfile, responses=_NOT_SET)
+def get_tutor_profile(response: Response, repo: PersonaRepo) -> Any:
     """The user's tutor persona (UM-09); 404 before S04.
 
-    stub — always พี่ตาล, the tutor of the room fixture
+    without a token: stub — always พี่ตาล, the tutor of the room fixture
     """
-    response.headers.update(stubs.HEADERS)
-    return TutorProfile.model_validate(stubs.personas()["tutor_profile"])
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return TutorProfile.model_validate(stubs.personas()["tutor_profile"])
+    return _persona(repo.tutor, _tutor_of)
 
 
 @router.put(
     "/me/tutor-profile",
     response_model=TutorProfile,  # errors return a JSONResponse, so the return type is Any
-    responses=_INVALID_OR_TOO_LONG,
+    responses={**_INVALID_OR_TOO_LONG, **_DB_DOWN},
 )
-async def put_tutor_profile(body: TutorProfileRequest, response: Response) -> Any:
-    """Save the tutor persona; it applies from the next turn (UM-03, UM-05, UM-09).
+def put_tutor_profile(body: TutorProfileRequest, response: Response, repo: PersonaRepo) -> Any:
+    """Save the tutor persona as a new version (UM-03, UM-05, UM-09).
 
-    stub — answers with what was sent; nothing is saved
+    without a token: stub — answers with what was sent; nothing is saved
     """
+    error = stubs.error if repo is None else error_response
     if too_long := too_long_message(body.description):
-        return stubs.error(422, "message_too_long", too_long)
-    response.headers.update(stubs.HEADERS)
-    return TutorProfile(params=body.params, description=body.description, version=_STUB_VERSION)
+        return error(422, "message_too_long", too_long)
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return TutorProfile(params=body.params, description=body.description, version=_STUB_VERSION)
+    return _persona(lambda: repo.save_tutor(body.params.model_dump(), body.description), _tutor_of)
 
 
-@router.get("/me/buddy-profile", responses=_NOT_SET)
-async def get_buddy_profile(response: Response) -> BuddyProfile:
+@router.get("/me/buddy-profile", response_model=BuddyProfile, responses=_NOT_SET)
+def get_buddy_profile(response: Response, repo: PersonaRepo) -> Any:
     """The user's buddy persona, or that there is no buddy (UM-09); 404 before S04.
 
-    stub — always มีน, the buddy of the room fixture
+    without a token: stub — always มีน, the buddy of the room fixture
     """
-    response.headers.update(stubs.HEADERS)
-    return BuddyProfile.model_validate(stubs.personas()["buddy_profile"])
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return BuddyProfile.model_validate(stubs.personas()["buddy_profile"])
+    return _persona(repo.buddy, _buddy_of)
 
 
 @router.put(
     "/me/buddy-profile",
     response_model=BuddyProfile,  # errors return a JSONResponse, so the return type is Any
-    responses=_INVALID_OR_TOO_LONG,
+    responses={**_INVALID_OR_TOO_LONG, **_DB_DOWN},
 )
-async def put_buddy_profile(body: BuddyProfileRequest, response: Response) -> Any:
-    """Save the buddy persona, or no buddy with enabled false (UM-04, UM-05, UM-09).
+def put_buddy_profile(body: BuddyProfileRequest, response: Response, repo: PersonaRepo) -> Any:
+    """Save the buddy persona as a new version, or no buddy with enabled false (UM-04, UM-05,
+    UM-09). It applies from the next turn.
 
-    stub — answers with what was sent; nothing is saved
+    without a token: stub — answers with what was sent; nothing is saved
     """
+    error = stubs.error if repo is None else error_response
     if too_long := too_long_message(body.description):
-        return stubs.error(422, "message_too_long", too_long)
-    response.headers.update(stubs.HEADERS)
-    return BuddyProfile(
-        enabled=body.enabled,
-        params=body.params,
-        description=body.description,
-        version=_STUB_VERSION,
-    )
+        return error(422, "message_too_long", too_long)
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return BuddyProfile(
+            enabled=body.enabled,
+            params=body.params,
+            description=body.description,
+            version=_STUB_VERSION,
+        )
+    params = body.params.model_dump() if body.params else {}  # §2.4 item 2
+    return _persona(lambda: repo.save_buddy(body.enabled, params, body.description), _buddy_of)
 
 
 # display-name.md §2.2 item 1: the row comes from the signup trigger and is never created here.
@@ -248,14 +308,23 @@ def patch_profile(
     return _answer(lambda: repo.update(body.changes()))
 
 
-@router.put("/me/profile", responses=_INVALID)
-async def put_profile(body: ProfileRequest, response: Response) -> Profile:
-    """Save the profile of S06 or the settings page (UM-08, UM-09).
+# PUT leaves 404 out of its OpenAPI docs like GET does, for the same reviewed test.
+@router.put("/me/profile", response_model=Profile, responses={**_INVALID, **_DB_DOWN})
+def put_profile(
+    body: ProfileRequest,
+    response: Response,
+    repo: Annotated[ProfileRepository | None, Depends(get_profile_repository)],
+) -> Any:
+    """Save the profile of S06 (UM-08). auto_read has no column yet: it is not saved, and the
+    answer is always false (persona-profile-db.md §2.5 item 2). A refused nickname is 422 with
+    a Thai message the web shows as it is.
 
-    stub — answers with what was sent; nothing is saved
+    without a token: stub — answers with what was sent; nothing is saved
     """
-    response.headers.update(stubs.HEADERS)
-    return Profile(**body.model_dump(), setup_step="done")
+    if repo is None:
+        response.headers.update(stubs.HEADERS)
+        return Profile(**body.model_dump(), setup_step="done")
+    return _answer(lambda: repo.update(body.model_dump(exclude={"auto_read"})))
 
 
 @router.delete("/me", status_code=204)

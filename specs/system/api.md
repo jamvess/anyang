@@ -1,4 +1,4 @@
-# API (v1.32)
+# API (v1.33)
 
 Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้างอัตโนมัติที่ `/docs` · frontend generate types จาก `/openapi.json`
 
@@ -62,15 +62,20 @@ Backend: FastAPI ที่ Cloud Run · เอกสาร OpenAPI สร้า�
 
 - **`PUT /me/profile`** · body ทุก field ยกเว้น `setup_step` · `nickname` ใช้กฎเดียวกับ `name` ของ persona เพราะเข้า prompt ทุก turn (§2.2) · `education_level` ไม่เป็น null · error `422 validation_error`
 - **v1.26 · ดาวเป็นความแม่น 1–5 + ให้ดาวตัวเอง** (Junior 2026-12-01 · `specs/features/planner/self-rating-stars.md` · PR #185 · **breaking: deploy คู่กับหน้าเว็บของ May**): `PUT /exam-preps/{prep_id}/topics/{topic_id}/self-rating` body `{stars}` (จำนวนเต็ม 1–5 · strict: `"3"`, `2.5` → `422 validation_error`) → `200 ProgressTopic` · เขียนแค่ `topic_progress.self_rating`, `self_rated_at` และล้าง `self_checked_at` (ไม่มีแถว → สร้างแถวเริ่มต้น) · prep ไม่ใช่ของผู้ใช้หรือหัวข้อไม่อยู่ใน prep → `404 not_found` · หัวข้อที่ตัดออก → `409 topic_excluded` · DB ล่ม → `503 db_unavailable` · `progress_card` และ `GET /exam-preps/{id}/progress`: `topics[].stars` → `mastery_stars` + `importance` · เพิ่ม `self_readiness`
-- **v1.25 · `GET /me/profile` ที่มี token อ่าน DB จริง** (Junior 2026-11-28 · `specs/features/platform/display-name.md`): `nickname` คืนตามที่เก็บ ไม่กรอง · `auto_read` เป็น `false` จนกว่าจะมีคอลัมน์ (ข้อ 1) · ไม่มีแถว `profiles` → `404 not_found` (ไม่สร้างแถวเอง) · DB ล่ม → `503 db_unavailable` · ไม่มี token → stub เดิม (`X-Stub`) · `PUT` ยังเป็น stub
+- **v1.25 · `GET /me/profile` ที่มี token อ่าน DB จริง** (Junior 2026-11-28 · `specs/features/platform/display-name.md`): `nickname` คืนตามที่เก็บ ไม่กรอง · `auto_read` เป็น `false` จนกว่าจะมีคอลัมน์ (ข้อ 1) · ไม่มีแถว `profiles` → `404 not_found` (ไม่สร้างแถวเอง) · DB ล่ม → `503 db_unavailable` · ไม่มี token → stub เดิม (`X-Stub`) · `PUT` ยังเป็น stub (v1.33 ใช้ DB จริงแล้ว)
 - **v1.25 · `PATCH /me/profile`** · body มีเฉพาะ field ที่จะแก้ · ตอนนี้รับแค่ `{nickname: string | null}` (ภาษาเพิ่มเป็น field ของ `PATCH` นี้ทีหลัง) · `nickname` ตัดช่องว่างหัวท้าย · ว่างหรือ `null` → เก็บ `null` (ลบชื่อ ห้องติวกลับไปเรียก "คุณ") · ไม่ว่าง → กฎเดียวกับ `PUT` · ผิดกฎ → `422 validation_error` ที่ `message` เป็นข้อความไทยให้หน้าเว็บแสดงได้เลย "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)" (`{max}` = `guards.max_persona_text_chars`) · field อื่น, `{}` หรือผิดชนิด → `422 validation_error` · response `Profile` ของแถวหลังแก้ · ไม่มีแถว → `404 not_found` · `503 db_unavailable` · ไม่มี token → stub ที่คืน fixture ทับด้วย field ที่ส่ง (`X-Stub`)
+- **v1.33 · persona และ `PUT /me/profile` ที่มี token ใช้ DB จริง** (Jam ช่วง solo 2026-12-28 · `specs/features/platform/persona-profile-db.md` · Junior, May ดูย้อนหลัง · ไม่เปลี่ยน schema · ไม่มี migration) · ไม่มี token → stub เดิม (`X-Stub`) · DB ล่ม หรือแถวมีรูปร่างผิด → `503 db_unavailable`
+  - `PUT /me/tutor-profile`, `PUT /me/buddy-profile`: เพิ่มแถวใหม่ทุกครั้ง `version` = ล่าสุด + 1 (เริ่มที่ 1) · `GET` อ่านแถว `version` สูงสุด เท่ากันเอา `created_at` ล่าสุด · ยังไม่มีแถว → `404 not_found`
+  - `PUT /me/buddy-profile` ที่ `params: null` เก็บเป็น `{}` และ `GET` ตอบ `params: null` · ต่างจาก `404` ซึ่งแปลว่ายังไม่ได้เลือก
+  - `PUT /me/profile`: บันทึก `nickname`, `education_level`, `explain_language` · `auto_read` ต้องส่งแต่ไม่ถูกบันทึก และตอบ `false` เสมอจนกว่าจะมีคอลัมน์ (ข้อ 1) · `nickname` ผิด whitelist หรือยาวเกิน → `422 validation_error` ข้อความไทยเดียวกับ `PATCH` (ทาง stub ด้วย) · ไม่มีแถว `profiles` → `404 not_found`
+  - ห้องติวใช้ชื่อของติวเตอร์ และ `enabled`, `frequency`, `personality`, ชื่อของ buddy · ค่าอื่นของติวเตอร์ยังไม่เข้า prompt
 
 **รอตัดสิน (v1.12 · Junior)** · ข้อเสนอเขียนโดย Jam ช่วง solo 2026-11-04 (PR #107) · stub ทำตามข้อเสนอนี้ไปก่อน ถ้าเปลี่ยนให้แก้ api.md + stub + test ใน PR ใหม่
 
 1. **`auto_read`:** ยังไม่มีคอลัมน์ · ข้อเสนอคือ migration `profiles.auto_read boolean not null default false` · สวิตช์อยู่ใน S05 แต่บันทึกกับ `PUT /me/profile` ใน S06 ถ้าปิดเว็บก่อนค่าจะหาย
 2. **ค่าเริ่มต้นของภาษา** (UC-01 คำถามเปิด 2): DB เป็น `'th'` แต่หน้าจอเลือก "ไทย + ศัพท์อังกฤษ" ไว้ให้ · ข้อเสนอคือ migration เปลี่ยนเป็น `'th_en'` + เพิ่ม check
-3. **`buddy_profiles.params` ห้าม null:** ปิดเพื่อนติวแล้วเก็บเป็น `{}` ไหม · API ส่ง `params: null`
-4. **แถวของ persona:** `tutor_profiles` และ `buddy_profiles` ไม่มี unique ต่อ user · แก้แล้วเพิ่มแถวเป็น version ใหม่ หรือทับแถวเดิม
+3. **(ตัดสินแล้ว v1.33 · Jam ช่วง solo 2026-12-28 · Junior ดูย้อนหลัง: เก็บ `{}`)** **`buddy_profiles.params` ห้าม null:** ปิดเพื่อนติวแล้วเก็บเป็น `{}` ไหม · API ส่ง `params: null`
+4. **(ตัดสินแล้ว v1.33 · Jam ช่วง solo 2026-12-28 · Junior ดูย้อนหลัง: เพิ่มแถวเป็น version ใหม่)** **แถวของ persona:** `tutor_profiles` และ `buddy_profiles` ไม่มี unique ต่อ user · แก้แล้วเพิ่มแถวเป็น version ใหม่ หรือทับแถวเดิม
 5. **`voice_id` และ preset:** รายการเสียงที่อนุญาตและ params ของ preset เก็บที่ไหน (config หรือตาราง) · stub ใช้ค่าชั่วคราวและตรวจแค่ `th-TH-`
 6. **การลบ:** `DELETE /me` ต้องลบ `auth.users` ด้วย service role และลบไฟล์ใน Storage · ทำให้จบใน request หรือเป็น job · `DELETE /exam-preps/{id}` ลบได้แม้มี session เปิดอยู่ไหม
 7. **error code ใหม่:** `persona_unavailable` · ใช้ซ้ำ: `message_too_long`, `rate_limited`

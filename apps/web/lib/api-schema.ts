@@ -651,14 +651,14 @@ export interface paths {
          * Get Tutor Profile
          * @description The user's tutor persona (UM-09); 404 before S04.
          *
-         *     stub — always พี่ตาล, the tutor of the room fixture
+         *     without a token: stub — always พี่ตาล, the tutor of the room fixture
          */
         get: operations["get_tutor_profile_me_tutor_profile_get"];
         /**
          * Put Tutor Profile
-         * @description Save the tutor persona; it applies from the next turn (UM-03, UM-05, UM-09).
+         * @description Save the tutor persona as a new version (UM-03, UM-05, UM-09).
          *
-         *     stub — answers with what was sent; nothing is saved
+         *     without a token: stub — answers with what was sent; nothing is saved
          */
         put: operations["put_tutor_profile_me_tutor_profile_put"];
         post?: never;
@@ -679,14 +679,15 @@ export interface paths {
          * Get Buddy Profile
          * @description The user's buddy persona, or that there is no buddy (UM-09); 404 before S04.
          *
-         *     stub — always มีน, the buddy of the room fixture
+         *     without a token: stub — always มีน, the buddy of the room fixture
          */
         get: operations["get_buddy_profile_me_buddy_profile_get"];
         /**
          * Put Buddy Profile
-         * @description Save the buddy persona, or no buddy with enabled false (UM-04, UM-05, UM-09).
+         * @description Save the buddy persona as a new version, or no buddy with enabled false (UM-04, UM-05,
+         *     UM-09). It applies from the next turn.
          *
-         *     stub — answers with what was sent; nothing is saved
+         *     without a token: stub — answers with what was sent; nothing is saved
          */
         put: operations["put_buddy_profile_me_buddy_profile_put"];
         post?: never;
@@ -713,9 +714,11 @@ export interface paths {
         get: operations["get_profile_me_profile_get"];
         /**
          * Put Profile
-         * @description Save the profile of S06 or the settings page (UM-08, UM-09).
+         * @description Save the profile of S06 (UM-08). auto_read has no column yet: it is not saved, and the
+         *     answer is always false (persona-profile-db.md §2.5 item 2). A refused nickname is 422 with
+         *     a Thai message the web shows as it is.
          *
-         *     stub — answers with what was sent; nothing is saved
+         *     without a token: stub — answers with what was sent; nothing is saved
          */
         put: operations["put_profile_me_profile_put"];
         post?: never;
@@ -3552,7 +3555,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3603,7 +3606,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3650,7 +3653,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3701,7 +3704,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3790,7 +3793,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Supabase Auth could not be reached */
+            /** @description db_unavailable, or auth_unavailable (Supabase Auth unreachable) */
             503: {
                 headers: {
                     [name: string]: unknown;

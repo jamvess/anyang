@@ -10,6 +10,7 @@ it is stored in `description_raw` and never reaches a prompt.
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
+    AfterValidator,
     ConfigDict,
     Field,
     StrictBool,
@@ -18,6 +19,7 @@ from pydantic import (
     StringConstraints,
     TypeAdapter,
     ValidationError,
+    ValidatorFunctionWrapHandler,
     field_validator,
     model_validator,
 )
@@ -145,11 +147,22 @@ class PersonaDraft(ApiModel):
 # --- persona profiles ---------------------------------------------------------------
 
 
+def _no_nul(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("description may hold no NUL character")
+    return value
+
+
+# Kept as sent, but a Postgres text column cannot hold U+0000: the user's error, not a 503
+# (persona-profile-db.md §2.3 item 4).
+Description = Annotated[str, AfterValidator(_no_nul)]
+
+
 class TutorProfileRequest(ApiModel):
     """Body of PUT /me/tutor-profile. `description` is null for a preset."""
 
     params: TutorParams
-    description: str | None
+    description: Description | None
 
 
 class TutorProfile(TutorProfileRequest):
@@ -164,7 +177,7 @@ class BuddyProfileRequest(ApiModel):
 
     enabled: StrictBool
     params: BuddyParams | None
-    description: str | None
+    description: Description | None
 
     @model_validator(mode="after")
     def _on_needs_params(self) -> Self:
@@ -184,6 +197,14 @@ class BuddyProfile(BuddyProfileRequest):
 EducationLevel = Literal["lower_secondary", "upper_secondary", "university", "other"]
 ExplainLanguage = Literal["th_en", "th", "en"]  # ไทย + ศัพท์อังกฤษ / ไทยล้วน / English
 
+# display-name.md §2.3 item 1b: the web does not check the name itself and shows this as it is.
+NICKNAME_RULES = "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)"
+
+
+def _nickname_error() -> PydanticCustomError:
+    cap = get_settings().ai.guards.max_persona_text_chars
+    return PydanticCustomError(USER_MESSAGE, NICKNAME_RULES.format(max=cap))
+
 
 class ProfileRequest(ApiModel):
     """Body of PUT /me/profile."""
@@ -191,11 +212,23 @@ class ProfileRequest(ApiModel):
     nickname: PersonaText  # reaches the prompt like the persona params
     education_level: EducationLevel
     explain_language: ExplainLanguage
-    auto_read: StrictBool  # TM-09; has no column yet (api.md รอตัดสิน v1.12 ข้อ 1)
+    # TM-09; has no column yet (api.md รอตัดสิน v1.12 ข้อ 1): accepted, not saved
+    # (persona-profile-db.md §2.5 item 2).
+    auto_read: StrictBool
+
+    @field_validator("nickname", mode="wrap")
+    @classmethod
+    def _nickname_message(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> str:
+        """The Thai message of PATCH for a name that breaks the rules (§2.5 item 4). A blank
+        name or another type keeps the plain error: PUT needs a name."""
+        try:
+            return handler(value)
+        except ValidationError:
+            if isinstance(value, str) and value.strip():
+                raise _nickname_error() from None
+            raise
 
 
-# display-name.md §2.3 item 1b: the web does not check the name itself and shows this as it is.
-NICKNAME_RULES = "ชื่อใช้ได้แค่ตัวอักษรไทย อังกฤษ ตัวเลข และช่องว่าง ยาวไม่เกิน {max} ตัว (นับสระและวรรณยุกต์ด้วย)"
 _PERSONA_TEXT_ADAPTER = TypeAdapter(PersonaText)
 
 
@@ -213,8 +246,7 @@ class ProfilePatch(ApiModel):
         try:
             return _PERSONA_TEXT_ADAPTER.validate_python(value)
         except ValidationError:
-            cap = get_settings().ai.guards.max_persona_text_chars
-            raise PydanticCustomError(USER_MESSAGE, NICKNAME_RULES.format(max=cap)) from None
+            raise _nickname_error() from None
 
     @model_validator(mode="after")
     def _not_empty(self) -> Self:
