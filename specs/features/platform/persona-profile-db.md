@@ -6,7 +6,7 @@
 | Requirements | UM-03, UM-04, UM-05 (บันทึกคนที่เลือก) · UM-08 (ชื่อเล่น ระดับการศึกษา ภาษา) · UM-09 (อ่านกลับและแก้ทีหลัง · ฝั่ง API) · SA-06 |
 | Owner | Jam ช่วง solo (งานของ Junior) |
 | Reviewer | Jam (spec + test) · Junior ดูย้อนหลัง (DB, API) · May ดูย้อนหลัง (S04, S05, S06 เรียก API นี้) |
-| Status | approved 2026-12-28 (Jam · §10 ใช้ข้อเสนอทุกข้อ) |
+| Status | implemented 2026-12-28 (PR #214) · approved 2026-12-28 (Jam · §10 ใช้ข้อเสนอทุกข้อ) |
 | Related system spec | `api.md` "Persona และโปรไฟล์ (v1.12)" และรอตัดสิน v1.12 ข้อ 1, 3, 4 · `ai-orchestration.md` §2.7 · `0001_init.sql` `profiles`, `tutor_profiles`, `buddy_profiles`, policy `owner_rows` · `display-name.md` (`GET`/`PATCH /me/profile`) · `onboarding-crew.md` §2.1 ข้อ 4, §2.2 (ลำดับ `PUT` ของหน้าเว็บ) · `tutor/room-sessions-db.md` §2 ข้อ 5 · `tutor/buddy-room.md` §2.2 · UC-01 ขั้น 7–8, A2, E6 |
 
 ## 1. Context
