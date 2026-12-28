@@ -242,6 +242,8 @@ OUTSIDE_BY_PROMPT = {
     "answer_leak_retry/v1": set(),  # answer-leak-stream.md §2.3 (Jam ok 27 Dec)
     "buddy_scene/v1": set(),
     "route_intent/v1": set(),  # intent-router.md AC-17 (Jam ok 26 Dec)
+    "route_intent/v2": set(),  # off-scope-question.md AC-18
+    "off_scope_reply/v1": set(),  # off-scope-question.md AC-18
     "check_answer/v1": {"reference_answer", "answer_format", "sympy_result", "hints"},
     "check_answer/v2": {"answer_format", "sympy_result", "hints"},
     "classify_material/v1": {"file_name"},
