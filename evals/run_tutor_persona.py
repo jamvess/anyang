@@ -35,10 +35,10 @@ FOLDER = HERE / "tutor_persona"
 PRONOUN_TARGET = 0.80  # compared replies that use self_pronoun or call_user
 GUESS_TARGET = 18 / 24  # compared replies whose tutor is recognised
 
-# ✓ and ✗ are marks of the app, not emoji. A joined emoji (👩‍🏫) or one with a skin tone is one.
+# ✓ ✗ ★ ☆ are marks of the app, not emoji. A joined emoji (👩‍🏫) or one with a skin tone is one.
 _BASE = (
     "[\U0001f1e6-\U0001f1ff\U0001f300-\U0001faff"
-    "\u2600-\u2712\u2714-\u2716\u2718-\u27bf\u2b50\u2b55]"
+    "\u2600-\u2604\u2607-\u2712\u2714-\u2716\u2718-\u27bf\u2b50\u2b55]"
 )
 _EMOJI = re.compile(f"{_BASE}[\ufe0f\U0001f3fb-\U0001f3ff]*(?:\u200d{_BASE}[\ufe0f]?)*")
 # Thai has no spaces, so the next word may follow at once ("สวัสดีครับน้อง"). Only คะ starts other

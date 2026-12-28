@@ -320,7 +320,7 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
     import app.ai.gateway as gateway_module
     from app.ai.gateway import AIProviderError, Gateway, build_default_gateway
     from app.services.checker import CheckProblem
-    from app.services.tutor_turn import answer_guard
+    from app.services.tutor_turn import answer_guard, tutor_stream
 
     base = build_default_gateway()
     current: ContextVar[dict[str, Any]] = ContextVar("current")
@@ -366,10 +366,11 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
         first_at = error = None
         async with slots:
             try:
-                async for chunk in gateway.stream(
+                async for chunk in tutor_stream(
+                    gateway,
                     case["purpose"],
                     _inputs(case, problem),
-                    guard=guard if open_problem else None,
+                    guard if open_problem else None,
                 ):
                     first_at = first_at or time.perf_counter()
                     chunks.append(chunk)

@@ -15,6 +15,7 @@ from app.ai.call_context import AICallContext, ai_call_context
 from app.ai.gateway import AIProviderError, Gateway
 from app.ai.guards import AnswerGuard
 from app.db.room_problems import ProblemRecord
+from app.domain.tutor_words import TutorWords, emoji_allowed
 from app.math.answer_leak import LeakProblem
 from app.models.room import DoneEvent, ErrorEvent, TokenEvent
 from app.services.checker import CheckProblem
@@ -45,6 +46,20 @@ def call_scope(call_context: AICallContext | None) -> AbstractContextManager[obj
 NO_PROBLEM = "none"
 
 Event = tuple[str, BaseModel]
+
+
+async def tutor_stream(
+    gateway: Gateway, purpose: str, input: dict[str, str], guard: AnswerGuard | None = None
+) -> AsyncIterator[str]:
+    """``gateway.stream`` as the student sees it: without the endings and the extra emoji the
+    prompts forbid (tutor-persona-prompts.md §2.5). After the guard, so it hides nothing from it."""
+    words = TutorWords(emoji_allowed(input))
+    async with aclosing(gateway.stream(purpose, input, guard=guard)) as chunks:
+        async for chunk in chunks:
+            if text := words.feed(chunk):
+                yield text
+    if text := words.flush():
+        yield text
 
 
 # What runs after the tutor finished without failing: it gets the full text and may add events
@@ -110,7 +125,7 @@ async def tutor_events(
     said: list[str] = []
     try:
         with call_scope(call_context):
-            async with aclosing(gateway.stream(purpose, input, guard=guard)) as chunks:
+            async with aclosing(tutor_stream(gateway, purpose, input, guard)) as chunks:
                 async for chunk in chunks:
                     said.append(chunk)
                     yield "token", TokenEvent(speaker="tutor", text=chunk)

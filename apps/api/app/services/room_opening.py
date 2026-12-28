@@ -18,7 +18,7 @@ from app.domain.room import LEVEL_NAMES, importance_text
 from app.models.room import EVENT_MODELS, ProgressCardEvent, TokenEvent
 from app.services.photo_check import problem_event, problem_line
 from app.services.room_state import TUTOR, PendingProblem, RoomState
-from app.services.tutor_turn import answer_guard, call_scope
+from app.services.tutor_turn import answer_guard, call_scope, tutor_stream
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ async def greeting_events(
     ``guard`` keeps the answer of the first problem out of it (``answer_guard`` · AM-13)."""
     try:
         with call_scope(call_context):
-            async with aclosing(gateway.stream("open_session", facts, guard=guard)) as chunks:
+            async with aclosing(tutor_stream(gateway, "open_session", facts, guard)) as chunks:
                 async for chunk in chunks:
                     said.append(chunk)
                     yield "token", TokenEvent(speaker="tutor", text=chunk)
