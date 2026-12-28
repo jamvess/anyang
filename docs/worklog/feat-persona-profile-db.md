@@ -9,7 +9,7 @@
 
 ## Plan
 
-- [ ] 1. 🤖 ร่าง spec `specs/features/platform/persona-profile-db.md` · `GET`/`PUT` ของ `/me/tutor-profile`, `/me/buddy-profile` และ `PUT /me/profile` เมื่อมี token
+- [x] 1. 🤖 ร่าง spec `specs/features/platform/persona-profile-db.md` · `GET`/`PUT` ของ `/me/tutor-profile`, `/me/buddy-profile` และ `PUT /me/profile` เมื่อมี token
 - [ ] 2. 🙋 Jam ตัดสิน open questions และ ok spec
 - [ ] 3. 🤖 เขียน test จาก acceptance criteria (unit ด้วย fake repo · integration กับ Supabase + RLS)
 - [ ] 4. 🙋 Jam review test
