@@ -41,8 +41,9 @@ _BASE = (
     "\u2600-\u2712\u2714-\u2716\u2718-\u27bf\u2b50\u2b55]"
 )
 _EMOJI = re.compile(f"{_BASE}[\ufe0f\U0001f3fb-\U0001f3ff]*(?:\u200d{_BASE}[\ufe0f]?)*")
-# At the end of a word only: คะแนน is not คะ.
-_ENDING = re.compile(r"(?:ครับ|ค่ะ|คะ|จ้ะ)(?![\u0e00-\u0e2f\u0e30-\u0e3a\u0e40-\u0e4e])")
+# Thai has no spaces, so the next word may follow at once ("สวัสดีครับน้อง"). Only คะ starts other
+# words (คะแนน): it counts after นะ or at the end of a word.
+_ENDING = re.compile(r"ครับ|ค่ะ|จ้ะ|(?<=นะ)คะ(?!แนน)|คะ(?![\u0e00-\u0e3a\u0e40-\u0e4e])")
 _MATH = re.compile(r"\$\$.+?\$\$|\$.+?\$", re.DOTALL)
 # Labels every prompt forbids, on top of the verdicts and directives of the code.
 _MORE_LABELS = ("hint", "directive", "verdict", "concept", "error_type")

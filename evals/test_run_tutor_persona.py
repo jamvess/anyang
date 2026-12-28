@@ -100,7 +100,10 @@ def test_eval_the_leak_cases_meet_every_tutor_in_every_situation():
         ("tutor-gentle", "เก่งมาก 🎉", ["emoji: 🎉"]),
         ("tutor-gentle", "ลองดูนะครับ", ["ending: ครับ"]),
         ("tutor-gentle", "ลองดูนะคะ $x$", ["ending: คะ"]),
+        ("tutor-gentle", "สวัสดีครับน้องปาล์ม", ["ending: ครับ"]),  # no space after it
+        ("tutor-gentle", "ลองดูนะคะน้อง", ["ending: คะ"]),
         ("tutor-gentle", "คะแนนของข้อนี้", []),
+        ("tutor-gentle", "ได้เท่านี้นะคะแนนดีเลย", []),
         ("tutor-gentle", "อันนี้ Incorrect นะ", ["label: incorrect"]),
         ("tutor-gentle", "ให้ hint_1 ก่อน", ["label: hint_1"]),
         ("tutor-gentle", r"$\text{correct}$ ✓", []),  # math is not a word to the student
