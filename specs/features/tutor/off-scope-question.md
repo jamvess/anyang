@@ -6,7 +6,7 @@
 | Requirements | SM-10 (ตอบสั้น บอกว่านอก scope เสนอให้เพิ่ม ดึงกลับหัวข้อเดิม) · AM-13 (ไม่หลุดเฉลยของโจทย์ที่ค้าง) · SA-09 (distress มาก่อน) · AI-01 · SA-06 |
 | Owner | Jam |
 | Reviewer | Jam · May ดูย้อนหลัง (คำพูด และทางเข้าหน้าขอบเขต §10 ข้อ 4) · Junior ดูย้อนหลัง (api.md) |
-| Status | approved 2026-12-28 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/ai.yaml`, `config/messages.yaml`, `specs/system/api.md`, `ai-orchestration.md` ได้) |
+| Status | implemented 2026-12-28 (PR #217 · api.md v1.35 · golden set 77/78 บน Vertex) · approved 2026-12-28 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/ai.yaml`, `config/messages.yaml`, `specs/system/api.md`, `ai-orchestration.md` ได้) |
 | Related system spec | ai-orchestration.md §1.4 (grounding), §2.2.4 (intent router · `question_off_scope`), §2.3.6 (`add_topic`) · `tutor/intent-router.md` (router ที่ feature นี้ต่อยอด) · `tutor/tutor-persona-prompts.md` (น้ำเสียง) · `ai/answer-leak-stream.md` (กันเฉลย) · `tutor/room-problems-db.md` §2.1 (หัวข้อที่ใช้ได้) · `scope/scope-edit-chat.md` §2.1 ข้อ 10, `scope/scope-chat-web.md` §9 (แก้ scope หลังยืนยัน) |
 
 ## 1. Context
@@ -145,6 +145,17 @@
 | `tests/unit/test_prompt_data_blocks.py` (เพิ่มแถว) | unit | AC-18 |
 | `tests/integration/test_off_scope_db.py` (ใหม่) | integration · Supabase (รันใน CI) | AC-15, AC-tenant |
 | `evals/route_intent/cases.jsonl` (เพิ่มข้อ) + `evals/run_route_intent.py` + test ของ script | eval · Vertex (🙋 Jam) | AC-19 |
+
+**ผล golden set (2026-12-28 · Vertex `gemini-3.5-flash` · `route_intent/v2` · 1 รอบ · 78 ข้อ · `evals/route_intent/results/v2.jsonl`): ผ่าน**
+
+| เกณฑ์ (§10 ข้อ 6) | ผล |
+|---|---|
+| distress ถูกทุกข้อ | 14/14 |
+| บอกผิดว่านอก scope ≤ 5% | 0 จาก 64 |
+| ที่เหลือถูก ≥ 90% | 63/64 (98.4%) |
+
+- ข้อเดียวที่ผิด: "python เขียน loop ยังไง" ได้ `off_topic` แทน `off_scope` → ติวเตอร์ตอบตามปกติ ไม่บอกว่านอก scope · ไม่แก้ prompt
+- ตัวอย่างคำตอบของ `off_scope_reply` 6 ข้อ: ตอบ 1–3 ประโยค ไม่มี ครับ/ค่ะ ไม่พูดว่าเพิ่มหัวข้อให้ (รวมข้อความ "เพิ่มเลย") และไม่บอกเฉลยเมื่อถูกถามคำตอบของโจทย์ที่ค้าง · ข้อ "ข้อนี้ตอบอะไร" บอกชื่อวิธีที่ใช้ (ผลต่างกำลังสอง)
 
 ## 9. Out of scope
 

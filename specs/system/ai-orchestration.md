@@ -1,4 +1,6 @@
-# AI Orchestration Design (v1.15)
+# AI Orchestration Design (v1.16)
+
+**v1.16 (28 ธ.ค. 2569 · Jam ช่วง solo):** คำถามนอก scope (§2.2.4 `question_off_scope` · SM-10): `route_intent` v2 เทียบข้อความกับ**ชื่อหัวข้อ**ของ scope แทน vector search ในเอกสาร (ยังไม่มีฟังก์ชันค้นและ threshold ที่มีที่มา) · AI เขียนเฉพาะคำตอบสั้นด้วย `off_scope_reply` แล้ว code ต่อข้อความคงที่: นอก scope เพิ่มได้ กลับเรื่องเดิม · การเพิ่มหัวข้อทำที่หน้าขอบเขต ไม่ใช่ในห้องติว (`specs/features/tutor/off-scope-question.md`)
 
 **v1.15 (28 ธ.ค. 2569 · Jam ช่วง solo):** บุคลิกของติวเตอร์และชื่อเล่นเข้า prompt ของ `tutor_reply` v3, `explain_check` v4, `open_session` v4 (§2.2.3 layer 2, §2.7 ข้อ 5) · เปลี่ยนแค่วิธีพูด ไม่เปลี่ยนคำตัดสินหรือการใบ้ (`specs/features/tutor/tutor-persona-prompts.md` · UM-03, UM-05, UM-08, UM-09)
 
@@ -348,14 +350,14 @@ A5: `pages` เป็นช่วง `"start-end"` ตามป้าย `[p.N]`
 |---|---|
 | `answer` | ส่งเข้า answer checker (2.4) |
 | `question_on_topic` | ตอบจาก grounding แล้วกลับมาที่โจทย์ที่ค้างอยู่ |
-| `question_off_scope` | vector search ไม่พบในเอกสาร บอกว่านอกชีท ตอบสั้น ถามว่าอยากเพิ่มเป็นหัวข้อไหม แล้วดึงกลับ (SM-10) · ถ้าตกลง บันทึกเป็น `add_topic` ใน draft ใหม่ของ scope (2.3.6) มีผลตั้งแต่ session ถัดไป เพราะ scope ไม่เปลี่ยนกลาง session (2.2.2) |
+| `question_off_scope` | (v1.16) `route_intent` เทียบกับชื่อหัวข้อของ scope: ไม่ตรงหัวข้อใดและไม่ใช่พื้นฐานที่ต้องใช้ → ตอบสั้น บอกว่านอกขอบเขต บอกว่าเพิ่มเป็นหัวข้อได้ที่หน้าขอบเขต แล้วดึงกลับ (SM-10) · ไม่แน่ใจ = ไม่บอกว่านอก · ผู้ใช้เพิ่มเอง บันทึกเป็น `add_topic` ใน draft ใหม่ของ scope (2.3.6) มีผลตั้งแต่ session ถัดไป เพราะ scope ไม่เปลี่ยนกลาง session (2.2.2) |
 | `command` | เปลี่ยนเรื่อง, พอแค่นี้, ขอยากขึ้น, ดูความคืบหน้า, mute buddy: planner ปรับตาม |
 | `dispute` | user แย้งผลตรวจ (2.4.7) |
 | `teach_back` | user อธิบายให้ buddy ฟัง (2.1) tutor ให้ feedback สั้นๆ ไม่นับเข้า mastery |
 | `off_topic` / `emotion` | buddy ตอบ 1 ประโยค (2.1.7) แล้ว tutor ดึงกลับ |
 | `distress` | ตอบด้วย template ที่ดูแลความรู้สึก พร้อมสายด่วนสุขภาพจิต 1323 (2.9) |
 
-ที่ทำแล้ว (v1.13 · `tutor/intent-router.md`): (1) วลี distress ใน `config/messages.yaml` → code ตอบทันทีไม่เรียก AI (2) `route_intent` v1 คืนแค่ `distress`, `emotion`, `off_topic`, `other` · มีโจทย์ค้างเรียกพร้อม `typed_answer` (ไม่ช้าขึ้น) · ไม่มีโจทย์ค้างเรียกก่อน `tutor_reply` · ล้ม = `other` · intent ที่เหลือในตารางยังไปทางเดิม (`other`) · คำขอดูความคืบหน้าเป็นวลีใน config (`progress-mid-session.md`)
+ที่ทำแล้ว (v1.13 · `tutor/intent-router.md`): (1) วลี distress ใน `config/messages.yaml` → code ตอบทันทีไม่เรียก AI (2) `route_intent` v2 คืน `distress`, `emotion`, `off_topic`, `off_scope` (v1.16), `other` · มีโจทย์ค้างเรียกพร้อม `typed_answer` (ไม่ช้าขึ้น) · ไม่มีโจทย์ค้างเรียกก่อน `tutor_reply` · ล้ม = `other` · intent ที่เหลือในตารางยังไปทางเดิม (`other`) · คำขอดูความคืบหน้าเป็นวลีใน config (`progress-mid-session.md`)
 
 ### 2.2.5 Input หลายช่องทาง
 
@@ -404,6 +406,7 @@ A5: `pages` เป็นช่วง `"start-end"` ตามป้าย `[p.N]`
 | `tutor_reply` | main | ทุก turn (stream) รวมฉาก buddy ถ้ามี |
 | `explain_check` | main | หลัง `verdict` ของคำตอบจากรูป: อธิบายผลตรวจทันทีตาม §2.2.4 (stream · AM-07 · `specs/features/check/photo-check-in-room.md` · v1.7) |
 | `open_session` | main | เปิด session: ทัก 2–3 ประโยคจาก facts ของ code (directive `open_session` §2.2.2 · TM-15 · stream · v1.8) |
+| `off_scope_reply` | main | `route_intent` คืน `off_scope` และข้อความไม่ใช่คำตอบหรือขอเฉลย: คำตอบสั้น stream แทน `tutor_reply` (v1.16) |
 | `typed_answer` | small | ข้อความพิมพ์ขณะมีโจทย์ค้าง: เป็นคำตอบไหม + LaTeX รายบรรทัด · **ชั่วคราว**แทน `route_intent` + `normalize_math` เพื่อไม่ให้ช้า 2 call (demo-room.md §2 G · v1.8) |
 | `update_running_summary` | small | ทุก 8 turns (`session.context_recent_turns`) ทำเบื้องหลังหลังตอบ user แล้ว |
 
@@ -817,7 +820,7 @@ Auto-read: client ขอ TTS ทีละประโยคที่ stream จ�
 | A6 | `merge_topics` | 2.3 | main | หัวข้อกลาง + ลำดับ + prereqs + skills + common_mistakes |
 | A7 | `map_questions` | 2.3 | small | topic_id, skill_id, trap ต่อข้อ |
 | A8 | `scope_edit` | 2.3 | mid | reply + actions |
-| T1 | `route_intent` | 2.2 | small | intent (9 ประเภท ตาม 2.2.4 · v1 คืน 4: distress, emotion, off_topic, other) |
+| T1 | `route_intent` | 2.2 | small | intent (9 ประเภท ตาม 2.2.4 · v2 คืน 5: distress, emotion, off_topic, off_scope, other) |
 | T2 | `extract_answer` | 2.2 | vision | คำตอบรายบรรทัด LaTeX + confidence |
 | T3 | `normalize_math` | 2.4 | small | LaTeX รายบรรทัด |
 | T4 | `check_answer` | 2.4 | mid | error_type, evidence, method (+ verdict ถ้าไม่มี SymPy) |

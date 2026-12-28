@@ -138,7 +138,7 @@
 ## 9. Out of scope
 
 - ข้อยกเว้นนอกเรื่องของ buddy (`emotion` → `encourage`, `off_topic` → ฉาก `off_topic`) และ `buddy_scene` v2 (§10 ข้อ 6 (ข))
-- intent อื่นของตาราง §2.2.4: `question_on_topic`, `question_off_scope` (SM-10), `command` (เปลี่ยนเรื่อง, พอแค่นี้, mute buddy), `dispute`, `teach_back` · router คืน `other` ไปก่อน
+- intent อื่นของตาราง §2.2.4: `question_on_topic`, `question_off_scope` (SM-10 · ทำแล้วที่ `off-scope-question.md`: intent `off_scope`, prompt v2), `command` (เปลี่ยนเรื่อง, พอแค่นี้, mute buddy), `dispute`, `teach_back` · router คืน `other` ไปก่อน
 - รวม `typed_answer` เข้ากับ `route_intent` เป็น call เดียว (§10 ข้อ 2 ทางเลือก (ค))
 - ห้องเดโม่ (stub และ local) · หน้าเว็บ (ไม่ต้องแก้)
 - แจ้งเตือนคนอื่น (อาจารย์ ผู้ดูแล) เมื่อพบ distress · หน้า dashboard ของ distress

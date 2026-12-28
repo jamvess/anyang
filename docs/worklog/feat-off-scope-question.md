@@ -14,8 +14,8 @@
 - [x] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
 - [x] 4. 🙋 Jam review test
 - [x] 5. 🤖 โค้ด + prompt version ใหม่ (`prompts/`, `config/ai.yaml` ไฟล์ shared · ถามก่อนแก้)
-- [ ] 6. 🤖 golden set (คำถามในขอบเขต / นอกขอบเขต / ก้ำกึ่ง) · 🙋 Jam ok ก่อนรันบน Vertex และดูข้อที่ผิด
-- [ ] 7. 🤖 `api.md`, `ai-orchestration.md` §2.2.4 ถ้าพฤติกรรมเปลี่ยน (ไฟล์ shared · ถามก่อนแก้)
+- [x] 6. 🤖 golden set (คำถามในขอบเขต / นอกขอบเขต / ก้ำกึ่ง) · 🙋 Jam ok ก่อนรันบน Vertex และดูข้อที่ผิด
+- [x] 7. 🤖 `api.md`, `ai-orchestration.md` §2.2.4 ถ้าพฤติกรรมเปลี่ยน (ไฟล์ shared · ถามก่อนแก้)
 - [ ] 8. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
 
 ## Definition of done
@@ -30,10 +30,11 @@
 - 2026-12-28 · Jam เลือก SM-10 ก่อน · SM-11 (ไม่สอนวิธีที่ไม่มีในชีท) เป็น PR ของตัวเอง
 - 2026-12-28 · Jam ok §10 ทั้ง 6 ข้อตามข้อเสนอ (ก) และให้แก้ไฟล์ shared 4 ไฟล์ · ทางเข้าหน้าขอบเขตหลังยืนยันบนเว็บเป็น PR ถัดไปทันที (ก่อน SM-11)
 - 2026-12-28 · Jam ok test ทั้งชุด และให้แก้ `test_ai_gateway.py` 4 จุด (ระบุ prompt v1 ของ config ที่ยืมมา · ไม่แตะสิ่งที่ตรวจ)
+- 2026-12-28 · golden set รอบเดียวผ่าน (77/78 · ไม่มีข้อใดถูกบอกผิดว่านอก scope) · ข้อที่ผิด (python) ไม่แก้ prompt
 
 ## Next step
 
-ขั้น 6 (ค้าง): 🙋 Jam ok ก่อนรัน `evals/run_route_intent.py` (78 ข้อ · `route_intent/v2`) และตัวอย่างคำตอบ `off_scope_reply` 6 ข้อ บน Vertex 1 รอบ · แล้วดูข้อที่ผิดและจดผลใน spec §8
+ขั้น 8: `/work-done` แล้วทำทางเข้าหน้าขอบเขตหลังยืนยันบนเว็บเป็น PR ถัดไป
 
 ## Waiting on
 
