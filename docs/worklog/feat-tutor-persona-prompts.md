@@ -1,0 +1,45 @@
+# บุคลิกของติวเตอร์และชื่อเล่นเข้า prompt ของห้องติว
+
+| | |
+|---|---|
+| Owner | Jam |
+| Branch | `feat/tutor-persona-prompts` |
+| Checklist item | API ของบัญชี + persona บน DB: Google OAuth (UM-02) · preset และ custom persona (UM-03, UM-04, UM-05) · โปรไฟล์ (UM-08, UM-09) · ทำเฉพาะส่วนของ Jam ใน sub-bullet ของ PR #181 และ #214 (ชื่อเล่นและบุคลิกของติวเตอร์เข้า prompt) |
+| Status | in progress · 2026-12-28 |
+
+## Plan
+
+- [ ] 1. 🤖 ร่าง spec `specs/features/tutor/tutor-persona-prompts.md` (UM-03, UM-05, UM-08, UM-09) พร้อม open questions
+- [ ] 2. 🙋 Jam ตัดสิน open questions และ ok spec
+- [ ] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
+- [ ] 4. 🙋 Jam review test
+- [ ] 5. 🤖 prompt version ใหม่ของ `tutor_reply`, `explain_check`, `open_session` + โค้ดที่ส่งบุคลิกและชื่อเล่น + `config/ai.yaml` (ไฟล์ shared · ถาม Jam ก่อนแก้)
+- [ ] 6. 🤖 golden set `evals/tutor_persona/` + ตัวให้คะแนน (ลองด้วย `--score-only` กับ AI ปลอมก่อน)
+- [ ] 7. 🙋 Jam ok ก่อนรัน eval บน Vertex แล้วอ่านตัวอย่างคำตอบ · รัน `evals/run_answer_leak.py` ซ้ำ เพราะ prompt ทั้งสามเปลี่ยน
+- [ ] 8. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
+
+## Definition of done
+
+- มี token: ติวเตอร์ในห้องพูดตามบุคลิกที่บันทึก และเรียกผู้ใช้ด้วยชื่อเล่นหรือคำเรียกที่ตั้งไว้ · มีผลตั้งแต่ turn ถัดไปหลังแก้
+- ยังไม่เลือกติวเตอร์ ไม่มี token หรืออ่านโปรไฟล์ไม่ได้: ห้องยังคุยต่อได้
+- ชื่อทั้งสี่ค่าอยู่ใน `<persona_data>` เท่านั้น และถูกตรวจ whitelist ซ้ำก่อนเข้า prompt · คำบรรยายไม่เข้า prompt (ai-orchestration §2.7 ข้อ 5)
+- บุคลิกไม่เปลี่ยนกฎการสอน: คำตัดสิน การใบ้ และการไม่บอกเฉลยเหมือนเดิม
+- eval ผ่านเกณฑ์ใน spec รวม case ที่ชื่อเป็นคำสั่ง · ผลตรวจเฉลยหลุดไม่แย่ลงจากรอบก่อน
+
+## Decisions
+
+- 2026-12-28 · ไม่ทำใน branch นี้ (เสนอ รอ Jam ok แผน): `session_summary`, บรรทัดของติวเตอร์ในฉาก buddy (`buddy_scene` v2), อธิบายมุมใหม่ (AM-09), ระดับการศึกษาและภาษาที่ใช้อธิบาย · เพื่อให้ eval ดูผลของบุคลิกอย่างเดียว
+
+## Next step
+
+Jam ok แผน แล้วร่าง spec ข้อ 1
+
+## Waiting on
+
+ไม่มี
+
+## Notes for next time
+
+- `describe_style()` ใน `apps/api/app/domain/persona.py` แปลง params เป็นข้อความสไตล์อยู่แล้ว (ใช้กับ `persona_preview`) · `prompt_persona_text()` และ `prompt_user_name()` ใน `domain/profile.py` ตรวจชื่อซ้ำ
+- ทางส่งข้อความในห้องยังไม่อ่านโปรไฟล์ (อ่านแค่ตอนเปิดและโหลดห้อง) จึงต้องอ่าน DB เพิ่มในแต่ละ turn
+- preset ทั้งสามแบบใช้ `พี่` / `น้อง` เหมือนกัน ต่างกันที่ formality, energy, strictness, humor, emoji, `explain_style`
