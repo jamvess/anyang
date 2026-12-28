@@ -203,6 +203,7 @@ def _open_and_save(
             greeting,
             today,
             now,
+            room_db.voice_of(profile),
         )
     )
 

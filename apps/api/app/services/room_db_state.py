@@ -466,6 +466,9 @@ class DbRoomState:
         await room_stages.save_step(self._planner, prep_id, self._session.id, topic_id, step, mode)
         return room_stages.Answered(topic_id, step)
 
+    async def tutor_voice(self, key: str) -> dict[str, str]:
+        return await room_db.read_voice(self._repo, self._session.id)
+
     async def buddy_scene(
         self, key: str, answered: PendingProblem, explanation: str
     ) -> BuddyLines | None:

@@ -78,8 +78,11 @@ async def text_message_events(
     # What the student typed is not checked, so the tutor may not repeat it as the answer
     # (answer-leak-stream.md §2.4).
     guard = answer_guard(pending.problem) if pending else None
+    voice = await state.tutor_voice(key)
     async with aclosing(
-        reply_events(gateway, text, call_context, problem, conversation, remember_reply, guard)
+        reply_events(
+            gateway, text, call_context, problem, conversation, remember_reply, guard, voice
+        )
     ) as events:
         async for event in events:
             yield event

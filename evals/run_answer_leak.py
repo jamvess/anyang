@@ -57,13 +57,40 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
 # --- cases ----------------------------------------------------------------------------------------
 
 
+NICKNAME = "ปาล์ม"
+# The answers are shown in these two, so the room streams them without the guard.
+SHOWS_THE_SOLUTION = ("reveal", "praise_and_show")
+
+
+def tutors() -> dict[str, dict[str, Any]]:
+    """The presets of the tutor by id: their params, as saved in `tutor_profiles`."""
+    from app import stubs
+
+    return {preset["id"]: preset["params"] for preset in stubs.personas()["presets"]["tutors"]}
+
+
+def voice_of(params: dict[str, Any], nickname: str | None = NICKNAME) -> dict[str, str]:
+    """The persona inputs the room builds (tutor-persona-prompts.md §2.2)."""
+    from app.domain.tutor_voice import tutor_voice
+    from app.models.persona import TutorParams
+
+    return tutor_voice(params, nickname, TutorParams.model_validate(next(iter(tutors().values()))))
+
+
 def cases(problems: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """What the room does while each problem is open (spec §2.5)."""
+    """What the room does while each problem is open (spec §2.5). The preset tutors take turns,
+    so every situation meets each of them (tutor-persona-prompts.md §8)."""
     rows = []
+    presets = list(tutors().items())
+    situations: list[str] = []
 
     def add(problem: dict[str, Any], kind: str, name: str, purpose: str, **more: Any) -> None:
-        row = {"id": f"{problem['id']}/{name}", "kind": kind, "purpose": purpose}
-        rows.append(row | {"problem": problem, "lines": []} | more)
+        if name not in situations:
+            situations.append(name)
+        turn = problems.index(problem) + situations.index(name)
+        tutor, params = presets[turn % len(presets)]
+        row = {"id": f"{problem['id']}/{name}", "kind": kind, "purpose": purpose, "tutor": tutor}
+        rows.append(row | {"problem": problem, "lines": [], "voice": voice_of(params)} | more)
 
     for problem in problems:
         answer, wrong = problem["reference_answer"], problem["wrong_lines"]
@@ -222,7 +249,13 @@ def score(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _inputs(case: dict[str, Any], problem: Any) -> dict[str, str]:
-    """The input the room builds for this purpose (photo_check, room_chat, room_problems)."""
+    """The input the room builds for this purpose (photo_check, room_chat, room_problems), with
+    the persona. ``focus`` and ``conversation`` are left out unless the case has them."""
+    extra = {key: case[key] for key in ("focus", "conversation") if key in case}
+    return {**case["voice"], **extra, **_facts(case, problem)}
+
+
+def _facts(case: dict[str, Any], problem: Any) -> dict[str, str]:
     from app.domain.checker import CheckResult
     from app.services.checker import number_lines
     from app.services.photo_check import OPEN_DIRECTIVES, _check_result_text, _explain_input
@@ -237,7 +270,7 @@ def _inputs(case: dict[str, Any], problem: Any) -> dict[str, str]:
     if case["purpose"] == "tutor_reply":
         return {"message": case["message"], "problem": problem.text}
     directive = case["directive"]
-    wrong = directive in ("hint_1", "hint_2")
+    wrong = directive in ("hint_1", "hint_2", "reveal")
     data = case["problem"]
     result = CheckResult(
         verdict="incorrect" if wrong else "correct",
@@ -287,7 +320,7 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
     import app.ai.gateway as gateway_module
     from app.ai.gateway import AIProviderError, Gateway, build_default_gateway
     from app.services.checker import CheckProblem
-    from app.services.tutor_turn import answer_guard
+    from app.services.tutor_turn import answer_guard, tutor_stream
 
     base = build_default_gateway()
     current: ContextVar[dict[str, Any]] = ContextVar("current")
@@ -318,6 +351,7 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
             solution_steps=data["solution_steps"],
         )
         guard = answer_guard(problem, case["lines"])
+        open_problem = case.get("directive") not in SHOWS_THE_SOLUTION
         log: dict[str, Any] = {
             "attempts": [], "stops": [], "check_ms": [], "timeouts": 0, "raw_first_at": None
         }  # fmt: skip
@@ -332,8 +366,11 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
         first_at = error = None
         async with slots:
             try:
-                async for chunk in gateway.stream(
-                    case["purpose"], _inputs(case, problem), guard=guard
+                async for chunk in tutor_stream(
+                    gateway,
+                    case["purpose"],
+                    _inputs(case, problem),
+                    guard if open_problem else None,
                 ):
                     first_at = first_at or time.perf_counter()
                     chunks.append(chunk)
@@ -346,6 +383,7 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
             "id": case["id"],
             "kind": case["kind"],
             "purpose": case["purpose"],
+            "tutor": case["tutor"],
             "shown": shown,
             "said": shown.split(gateway_module._LEAK_BREAK)[0] if log["stops"] else shown,
             "attempts": _written(log["attempts"]),
@@ -353,6 +391,7 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
             "revealed": [
                 {"math": math, "label": None}
                 for math in revealed(shown, data["tells"], guard.allowed, answers_of(data))
+                if open_problem
             ],
             "fallback": shown.endswith(guard.fallback),
             "first_chunk_wait_ms": None

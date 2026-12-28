@@ -6,15 +6,16 @@ event. Not in P4-lite: stage machine, planner, buddy, context layers 2-9 and sav
 """
 
 import logging
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import AbstractContextManager, aclosing, nullcontext
 
 from pydantic import BaseModel
 
 from app.ai.call_context import AICallContext, ai_call_context
 from app.ai.gateway import AIProviderError, Gateway
-from app.ai.guards import AnswerGuard
+from app.ai.guards import AnswerGuard, MathHold, Piece
 from app.db.room_problems import ProblemRecord
+from app.domain.tutor_words import TutorWords, emoji_allowed, names_in
 from app.math.answer_leak import LeakProblem
 from app.models.room import DoneEvent, ErrorEvent, TokenEvent
 from app.services.checker import CheckProblem
@@ -47,6 +48,39 @@ NO_PROBLEM = "none"
 Event = tuple[str, BaseModel]
 
 
+async def tutor_stream(
+    gateway: Gateway, purpose: str, input: dict[str, str], guard: AnswerGuard | None = None
+) -> AsyncIterator[str]:
+    """``gateway.stream`` as the student sees it: without the endings and the extra emoji the
+    prompts forbid (tutor-persona-prompts.md §2.5). Math is shown exactly as the guard checked
+    it: a sign taken out of it could make it the answer (AM-13). A reply with nothing left is no
+    text at all, a provider error as in the gateway."""
+    words, math = TutorWords(emoji_allowed(input), names_in(input)), MathHold()
+
+    def shown(pieces: Sequence[Piece]) -> str:
+        said = ""
+        for piece in pieces:
+            if piece.check is None:
+                said += words.feed(piece.text)
+            else:
+                said += words.flush() + piece.text
+                words.skip(piece.text)
+        return said
+
+    waiting, started = "", False  # blanks wait for the first word
+    async with aclosing(gateway.stream(purpose, input, guard=guard)) as chunks:
+        async for chunk in chunks:
+            waiting += shown(math.feed(chunk))
+            if waiting and (started or waiting.strip()):
+                yield waiting
+                waiting, started = "", True
+    waiting += shown(math.finish()) + words.flush()
+    if not started and not waiting.strip():
+        raise AIProviderError(f"{purpose}: nothing left to show")
+    if waiting:
+        yield waiting
+
+
 # What runs after the tutor finished without failing: it gets the full text and may add events
 # before `done` (demo-room.md §2 B, E: remember the reply, then the next problem).
 Tail = Callable[[str], AsyncIterator[Event]]
@@ -73,12 +107,14 @@ def reply_events(
     conversation: str | None = None,
     tail: Tail | None = None,
     guard: AnswerGuard | None = None,
+    voice: Mapping[str, str] | None = None,
 ) -> AsyncIterator[Event]:
     """The tutor's reply to a text message (``tutor_reply``), as ``tutor_events``. ``problem``
     is the pending problem without its reference (AM-13 · demo-room.md §2 C); ``conversation``
     the recent turns, already escaped (§2 E); left out, the prompt's default applies.
-    ``guard`` goes with a pending problem (``answer_guard``)."""
-    values = {"message": text, "problem": problem}
+    ``guard`` goes with a pending problem (``answer_guard``); ``voice`` is the persona of the
+    room on the database (tutor-persona-prompts.md §2.2)."""
+    values = {**(voice or {}), "message": text, "problem": problem}
     if conversation is not None:
         values["conversation"] = conversation
     return tutor_events(gateway, "tutor_reply", values, call_context, tail, guard)
@@ -108,7 +144,7 @@ async def tutor_events(
     said: list[str] = []
     try:
         with call_scope(call_context):
-            async with aclosing(gateway.stream(purpose, input, guard=guard)) as chunks:
+            async with aclosing(tutor_stream(gateway, purpose, input, guard)) as chunks:
                 async for chunk in chunks:
                     said.append(chunk)
                     yield "token", TokenEvent(speaker="tutor", text=chunk)
