@@ -14,7 +14,7 @@
 - [x] 3. 🤖 เขียน test จาก acceptance criteria (unit ด้วย fake repo · integration กับ Supabase + RLS)
 - [x] 4. 🙋 Jam review test
 - [x] 5. 🤖 repository + router จน test เขียว
-- [ ] 6. 🤖 อัปเดต `specs/system/api.md` (ไฟล์ shared · ถาม Jam ก่อนแก้) และ checklist
+- [x] 6. 🤖 อัปเดต `specs/system/api.md` (ไฟล์ shared · ถาม Jam ก่อนแก้) และ checklist
 - [ ] 7. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
 
 ## Definition of done
@@ -35,7 +35,7 @@
 
 ## Next step
 
-push โค้ดแล้วดู CI `api-integration` (`test_persona_db.py` ยังไม่เคยแตะ DB จริง) · จากนั้นแก้ `specs/system/api.md` เป็น v1.33 หลัง Jam ok
+ทุกขั้นเสร็จแล้ว · CI ผ่านทุก job บน `9c2bd78` (`api-integration` 182 passed รวม `test_persona_db.py`) · พิมพ์ `/work-done`
 
 ## Waiting on
 
