@@ -48,7 +48,7 @@ from app.domain.spacing import (
 from app.domain.stage_machine import Answer, covered, next_step
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
-from app.services import room_db, room_problems, room_stages
+from app.services import room_db, room_end_offer, room_problems, room_stages
 from app.services.checker import CheckProblem
 from app.services.room_buddy import Answered, BuddyRoom
 from app.services.room_state import (
@@ -134,6 +134,7 @@ class DbRoomState:
         self._levels: dict[str, tuple[TopicFacts, Level, Mode]] = {}
         self._steps: dict[str, room_stages.Answered | None] = {}
         self._errors: dict[str, ErrorType | None] = {}  # the buddy's last error (buddy-room §2.2)
+        self._passed_now: set[str] = set()  # the answer passed the topic (session-end-offer §2.2)
         if open_problem is not None:
             self._set_pending(open_problem)
 
@@ -330,11 +331,18 @@ class DbRoomState:
         }
         if counts_skill:  # only when it changes: an upsert keeps the column otherwise
             fields["skill_coverage"] = coverage
-        await self._db(
-            "save topic progress", lambda: self._problems.save_topic_progress(**fields), None
-        )
+
+        def save() -> bool:
+            self._problems.save_topic_progress(**fields)
+            return True
+
+        saved = await self._db("save topic progress", save, False)
         if topic is not None:
             self._levels[pending.problem_id] = (topic, cast(Level, level), mode)
+        # Said to the student (session-end-offer.md §2.2): only a right answer that was saved. A
+        # new mode lowers the target, so even a wrong answer can turn the level to passed.
+        if saved and is_correct and level == "passed" and was != "passed":
+            self._passed_now.add(pending.problem_id)
 
     async def record_answer(
         self,
@@ -499,6 +507,20 @@ class DbRoomState:
                 step=step.step if step else None,
             ),
             explanation,
+        )
+
+    async def end_offer(self, key: str, answered: PendingProblem) -> str | None:
+        """session-end-offer.md §2.1: only for a problem this request ended, so never while one
+        is open nor for a stale preview's problem."""
+        if answered.problem_id not in self._ended:
+            return None
+        return await room_end_offer.offer_to_end(
+            self._repo,
+            self._problems,
+            self._planner,
+            self._session,
+            self._now or datetime.now(UTC),
+            topic_passed_now=answered.problem_id in self._passed_now,
         )
 
     async def remember(

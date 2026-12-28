@@ -440,6 +440,11 @@ class RoomGreetingConfig(_Strict):
         return self
 
 
+_END_OFFERS = ("end_offer_ready", "end_offer_time", "end_offer_goal")
+_END_BUTTON = "จบการติว"  # apps/web/components/chat/strings.ts `endSession`
+_GENDERED_ENDINGS = ("ครับ", "ค่ะ", "คะ")
+
+
 class RoomTextsConfig(_Strict):
     """Room lines that code sends (room-problems-db.md §2.3 item 7 · session-end-db.md §2.3)."""
 
@@ -457,6 +462,10 @@ class RoomTextsConfig(_Strict):
     # intent-router.md §2.2 item 1, §2.3 item 2 (SA-09)
     distress_phrases: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
     distress_reply: str = Field(min_length=1)
+    # session-end-offer.md §2.5 (TM-12)
+    end_offer_ready: str = Field(min_length=1)
+    end_offer_time: str = Field(min_length=1)
+    end_offer_goal: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def _known_placeholders(self) -> "RoomTextsConfig":
@@ -472,11 +481,26 @@ class RoomTextsConfig(_Strict):
             "progress_unavailable": set(),
             "answer_leak_fallback": set(),
             "distress_reply": set(),
+            **{key: set() for key in _END_OFFERS},
         }
         for key, names in allowed.items():
             unknown = _placeholders(getattr(self, key)) - names
             if unknown:
                 raise ValueError(f"room.{key}: unknown placeholders {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
+    def _end_offers(self) -> "RoomTextsConfig":
+        """session-end-offer.md §2.4 item 2, §2.5: each offer names the button, suits every
+        persona, and has its own text, which is how a saved offer is known."""
+        texts = {key: getattr(self, key) for key in _END_OFFERS}
+        for key, text in texts.items():
+            if _END_BUTTON not in text:
+                raise ValueError(f"room.{key}: must name the button {_END_BUTTON!r}")
+            if any(ending in text for ending in _GENDERED_ENDINGS):
+                raise ValueError(f"room.{key}: no gendered ending (every persona says it)")
+        if len(set(texts.values())) < len(texts):
+            raise ValueError("room.end_offer_*: every reason needs its own text")
         return self
 
 

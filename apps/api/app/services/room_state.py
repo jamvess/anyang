@@ -238,6 +238,11 @@ class RoomState(Protocol):
         (buddy-room.md §2); None when the buddy stays quiet. The demo states have no buddy."""
         ...
 
+    async def end_offer(self, key: str, answered: PendingProblem) -> str | None:
+        """What the tutor says to offer the end of the session after ``answered`` has ended
+        (session-end-offer.md §2 · TM-12); None for no offer. The demo states never offer."""
+        ...
+
     async def tutor_voice(self, key: str) -> dict[str, str]:
         """The persona inputs of the tutor's prompts (tutor-persona-prompts.md §2.2, §2.3), read
         for each turn. Empty when this state has no profile: the prompt's default applies."""
@@ -317,6 +322,9 @@ class InMemoryRoomState:
     async def buddy_scene(
         self, key: str, answered: PendingProblem, explanation: str
     ) -> BuddyLines | None:
+        return None
+
+    async def end_offer(self, key: str, answered: PendingProblem) -> str | None:
         return None
 
     async def tutor_voice(self, key: str) -> dict[str, str]:
