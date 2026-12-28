@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 ร่าง spec `specs/features/tutor/tutor-persona-prompts.md` (UM-03, UM-05, UM-08, UM-09) พร้อม open questions
 - [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec
-- [ ] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
-- [ ] 4. 🙋 Jam review test
+- [x] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
+- [x] 4. 🙋 Jam review test
 - [ ] 5. 🤖 prompt version ใหม่ของ `tutor_reply`, `explain_check`, `open_session` + โค้ดที่ส่งบุคลิกและชื่อเล่น + `config/ai.yaml` (ไฟล์ shared · ถาม Jam ก่อนแก้)
 - [ ] 6. 🤖 golden set `evals/tutor_persona/` + ตัวให้คะแนน (ลองด้วย `--score-only` กับ AI ปลอมก่อน)
 - [ ] 7. 🙋 Jam ok ก่อนรัน eval บน Vertex แล้วอ่านตัวอย่างคำตอบ · รัน `evals/run_answer_leak.py` ซ้ำ เพราะ prompt ทั้งสามเปลี่ยน
@@ -34,7 +34,7 @@
 
 ## Next step
 
-เขียน test จาก AC ของ spec ให้แดง (ขั้น 3 · ไฟล์ตาม spec §8) แล้วให้ Jam review
+Jam review test 3 ไฟล์ (`test_tutor_voice.py`, `test_tutor_persona_prompts.py`, `test_tutor_persona_room.py`) และอนุมัติแก้เลข version 3 จุดใน test เดิม + `config/ai.yaml` → เริ่มขั้น 5
 
 ## Waiting on
 
@@ -42,6 +42,7 @@
 
 ## Notes for next time
 
+- test ใหม่ 67 เคส: แดง 55 ด้วยเหตุผลที่ถูก (ยังไม่มี block ใน prompt / ไฟล์ prompt / module) · ผ่าน 12 เพราะเป็นพฤติกรรมเดิมที่ต้องไม่เปลี่ยน · วิธีดู: plugin ปลอมนอก repo ใส่ `app.domain.tutor_voice`
 - test ที่ review แล้วล็อกเลข version ของ prompt 3 จุด (`test_demo_room.py`, `test_progress_card_self_rating.py`) ต้องขอ Jam ก่อนแก้ (spec §11 ข้อ 4)
 - `describe_style()` ใน `apps/api/app/domain/persona.py` แปลง params เป็นข้อความสไตล์อยู่แล้ว (ใช้กับ `persona_preview`) · `prompt_persona_text()` และ `prompt_user_name()` ใน `domain/profile.py` ตรวจชื่อซ้ำ
 - ทางส่งข้อความในห้องยังไม่อ่านโปรไฟล์ (อ่านแค่ตอนเปิดและโหลดห้อง) จึงต้องอ่าน DB เพิ่มในแต่ละ turn
