@@ -13,7 +13,7 @@
 - [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec
 - [x] 3. 🤖 เขียน test จาก acceptance criteria (unit ด้วย fake repo · integration กับ Supabase + RLS)
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 repository + router จน test เขียว
+- [x] 5. 🤖 repository + router จน test เขียว
 - [ ] 6. 🤖 อัปเดต `specs/system/api.md` (ไฟล์ shared · ถาม Jam ก่อนแก้) และ checklist
 - [ ] 7. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
 
@@ -35,7 +35,7 @@
 
 ## Next step
 
-สร้าง `app/db/persona.py` แล้วต่อ router ให้ `tests/unit/test_persona_db_api.py` เขียว
+push โค้ดแล้วดู CI `api-integration` (`test_persona_db.py` ยังไม่เคยแตะ DB จริง) · จากนั้นแก้ `specs/system/api.md` เป็น v1.33 หลัง Jam ok
 
 ## Waiting on
 
@@ -43,6 +43,8 @@
 
 ## Notes for next time
 
+- unit 3,281 ผ่าน · red → green 1 รอบ
+- อย่ารัน `tests/integration` ในเครื่อง Jam: `SUPABASE_URL` ไม่ได้ชี้ที่ Supabase ในเครื่อง และ test สร้าง/ลบ user จริง · ให้ CI รัน
 - `api.md` "รอตัดสิน v1.12" ข้อ 1 (`auto_read` ไม่มีคอลัมน์), ข้อ 3 (`buddy_profiles.params` ห้าม null), ข้อ 4 (แถวใหม่หรือทับ) ยังเปิดอยู่
 - `test_profile_api.py` (review แล้ว) กำหนดว่า `PATCH /me/profile` ไม่รับ `education_level` และ `explain_language` จึงบันทึกสองค่านี้ผ่าน `PUT`
 - ห้องติวใช้แค่ `name` ของติวเตอร์ · buddy ใช้ `enabled`, `frequency`, `personality`, ชื่อ
