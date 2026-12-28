@@ -443,6 +443,9 @@ class RoomGreetingConfig(_Strict):
 _END_OFFERS = ("end_offer_ready", "end_offer_time", "end_offer_goal")
 _END_BUTTON = "จบการติว"  # apps/web/components/chat/strings.ts `endSession`
 _GENDERED_ENDINGS = ("ครับ", "ค่ะ", "คะ")
+_OFF_SCOPE_LINES = ("off_scope_problem", "off_scope_chat")
+# What SM-10 asks each of them to say: outside the scope, it can be added, back to the old one.
+_OFF_SCOPE_PARTS = ("นอกขอบเขต", "เพิ่ม", "กลับมา")
 
 
 class RoomTextsConfig(_Strict):
@@ -466,6 +469,9 @@ class RoomTextsConfig(_Strict):
     end_offer_ready: str = Field(min_length=1)
     end_offer_time: str = Field(min_length=1)
     end_offer_goal: str = Field(min_length=1)
+    # off-scope-question.md §2.4 (SM-10)
+    off_scope_problem: str = Field(min_length=1)
+    off_scope_chat: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def _known_placeholders(self) -> "RoomTextsConfig":
@@ -481,7 +487,7 @@ class RoomTextsConfig(_Strict):
             "progress_unavailable": set(),
             "answer_leak_fallback": set(),
             "distress_reply": set(),
-            **{key: set() for key in _END_OFFERS},
+            **{key: set() for key in (*_END_OFFERS, *_OFF_SCOPE_LINES)},
         }
         for key, names in allowed.items():
             unknown = _placeholders(getattr(self, key)) - names
@@ -501,6 +507,17 @@ class RoomTextsConfig(_Strict):
                 raise ValueError(f"room.{key}: no gendered ending (every persona says it)")
         if len(set(texts.values())) < len(texts):
             raise ValueError("room.end_offer_*: every reason needs its own text")
+        return self
+
+    @model_validator(mode="after")
+    def _off_scope_lines(self) -> "RoomTextsConfig":
+        """off-scope-question.md §2.4: every part of SM-10 is said, for every persona."""
+        for key in _OFF_SCOPE_LINES:
+            text = getattr(self, key)
+            if missing := [part for part in _OFF_SCOPE_PARTS if part not in text]:
+                raise ValueError(f"room.{key}: must say {missing}")
+            if any(ending in text for ending in _GENDERED_ENDINGS):
+                raise ValueError(f"room.{key}: no gendered ending (every persona says it)")
         return self
 
 

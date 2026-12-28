@@ -170,7 +170,8 @@ async def test_AI01_placeholder_without_declared_input_is_rejected(tmp_path: Pat
     write_prompt(tmp_path, "demo", "Hello {{name}} and {{other}}", inputs="name")
     fake = FakeProvider({"demo": ['{"notes": ""}']})
     config = get_settings().ai
-    purposes = config.purposes | {"demo": config.purposes["route_intent"]}
+    demo = config.purposes["route_intent"].model_copy(update={"prompt": "v1"})
+    purposes = config.purposes | {"demo": demo}
 
     with pytest.raises(AIInputError, match="other"):
         await make_gateway(fake, tmp_path, purposes=purposes).call(
@@ -181,7 +182,8 @@ async def test_AI01_placeholder_without_declared_input_is_rejected(tmp_path: Pat
 async def test_AI01_frontmatter_purpose_must_match(tmp_path: Path):
     write_prompt(tmp_path, "demo", "Hi {{name}}", inputs="name", frontmatter_purpose="other")
     config = get_settings().ai
-    purposes = config.purposes | {"demo": config.purposes["route_intent"]}
+    demo = config.purposes["route_intent"].model_copy(update={"prompt": "v1"})
+    purposes = config.purposes | {"demo": demo}
 
     with pytest.raises(AIConfigError, match="purpose"):
         await make_gateway(FakeProvider({}), tmp_path, purposes=purposes).call(
@@ -413,7 +415,8 @@ async def test_AI01_list_of_images_is_sent_as_attachments_in_order(tmp_path: Pat
     write_prompt(tmp_path, "demo", "Read {{file_name}}", inputs="images, file_name")
     fake = FakeProvider({"demo": ['{"notes": ""}']})
     config = get_settings().ai
-    purposes = config.purposes | {"demo": config.purposes["route_intent"]}
+    demo = config.purposes["route_intent"].model_copy(update={"prompt": "v1"})
+    purposes = config.purposes | {"demo": demo}
     pages = [Image(data=bytes([n]), mime_type="image/png") for n in range(3)]
 
     await make_gateway(fake, tmp_path, purposes=purposes).call(
@@ -427,7 +430,8 @@ async def test_AI01_list_of_images_is_sent_as_attachments_in_order(tmp_path: Pat
 async def test_AI01_list_input_must_contain_only_images(tmp_path: Path):
     write_prompt(tmp_path, "demo", "Read {{file_name}}", inputs="images, file_name")
     config = get_settings().ai
-    purposes = config.purposes | {"demo": config.purposes["route_intent"]}
+    demo = config.purposes["route_intent"].model_copy(update={"prompt": "v1"})
+    purposes = config.purposes | {"demo": demo}
 
     with pytest.raises(AIInputError, match="images"):
         await make_gateway(FakeProvider({}), tmp_path, purposes=purposes).call(

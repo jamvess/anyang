@@ -402,15 +402,25 @@ async def _send_and_save(
     intent: Intent = "other"
     if problems is not None:
         call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
+        scope = await room_intent.read_scope(problems, session)
         intent = await room_intent.route_intent(
-            gateway, NO_PROBLEM, found.conversation, text, call_context
+            gateway, NO_PROBLEM, found.conversation, text, scope, call_context
         )
     if (tag := room_intent.saved_intent(intent)) is not None:
         await room_intent.set_intent(repo, session, found.message_id, tag)
     if intent == "distress":
         return _sse(room_intent.distress_events(repo, auth, session, room_intent.ROUTE_INTENT))
     return _sse(
-        room_db.reply_and_save(gateway, repo, auth, session, text, found.conversation, NO_PROBLEM)
+        room_db.reply_and_save(
+            gateway,
+            repo,
+            auth,
+            session,
+            text,
+            found.conversation,
+            NO_PROBLEM,
+            off_scope=intent == "off_scope",
+        )
     )
 
 

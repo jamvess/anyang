@@ -19,6 +19,7 @@ from uuid import UUID
 from fastapi import Depends
 
 from app.domain.checker import CheckResult, ErrorType
+from app.domain.intent import UNKNOWN_SCOPE, Scope
 from app.domain.room import recent_turns
 from app.models.room import ProblemEvent, ProgressCardEvent, TokenEvent
 from app.services.checker import CheckProblem
@@ -248,6 +249,11 @@ class RoomState(Protocol):
         for each turn. Empty when this state has no profile: the prompt's default applies."""
         ...
 
+    async def scope(self, key: str) -> Scope:
+        """The topic names `route_intent` compares a message with (off-scope-question.md §2.1).
+        The demo states do not route."""
+        ...
+
 
 class InMemoryRoomState:
     def __init__(self) -> None:
@@ -329,6 +335,9 @@ class InMemoryRoomState:
 
     async def tutor_voice(self, key: str) -> dict[str, str]:
         return {}
+
+    async def scope(self, key: str) -> Scope:
+        return UNKNOWN_SCOPE
 
 
 @lru_cache

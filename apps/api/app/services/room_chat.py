@@ -9,6 +9,7 @@ the SSE stream, so a failure ends in a reply, never in an HTTP error.
 On the database (``route=True``) `route_intent` runs with `typed_answer`: a distress message gets
 the fixed reply and the problem stays pending; another intent is set on the message, which is
 saved before either model is asked (intent-router.md §2.2 item 3, §2.3, §2.5 · self-review #209).
+A question outside the scope gets a short answer and a fixed line (off-scope-question.md §2.4).
 """
 
 import asyncio
@@ -24,7 +25,16 @@ from app.models.room import DoneEvent, TokenEvent
 from app.services import room_intent
 from app.services.photo_check import give_up_events, typed_answer_events
 from app.services.room_state import STUDENT, TUTOR, RoomState, conversation_text
-from app.services.tutor_turn import NO_PROBLEM, Event, answer_guard, call_scope, reply_events
+from app.services.tutor_turn import (
+    NO_PROBLEM,
+    OFF_SCOPE_REPLY,
+    TUTOR_REPLY,
+    Event,
+    answer_guard,
+    call_scope,
+    off_scope_line,
+    reply_events,
+)
 
 log = logging.getLogger(__name__)
 
@@ -46,8 +56,11 @@ async def text_message_events(
     # Saved first: a client that leaves while the models think still has its message (TM-13).
     saved = await state.remember(key, STUDENT, text)
 
+    intent: Intent = "other"
     if local and pending:
-        typed, intent = await _read(gateway, problem, conversation, text, call_context, route)
+        typed, intent = await _read(
+            gateway, state, key, problem, conversation, text, call_context, route
+        )
         if (tag := room_intent.saved_intent(intent)) is not None:
             await state.set_intent(key, saved, tag)
         if intent == "distress":  # wins over an answer and a give-up (intent-router.md AC-7, 8)
@@ -71,9 +84,10 @@ async def text_message_events(
 
     async def remember_reply(reply: str) -> AsyncIterator[Event]:
         # Only a finished reply is the tutor speaking (tutor_events calls this then).
-        await state.remember(key, TUTOR, reply)
-        return
-        yield  # an async generator that adds no events
+        line = off_scope_line(pending is not None) if intent == "off_scope" else ""
+        await state.remember(key, TUTOR, reply + line)
+        if line:
+            yield "token", TokenEvent(speaker="tutor", text=line)
 
     # What the student typed is not checked, so the tutor may not repeat it as the answer
     # (answer-leak-stream.md §2.4).
@@ -81,7 +95,15 @@ async def text_message_events(
     voice = await state.tutor_voice(key)
     async with aclosing(
         reply_events(
-            gateway, text, call_context, problem, conversation, remember_reply, guard, voice
+            gateway,
+            text,
+            call_context,
+            problem,
+            conversation,
+            remember_reply,
+            guard,
+            voice,
+            OFF_SCOPE_REPLY if intent == "off_scope" else TUTOR_REPLY,
         )
     ) as events:
         async for event in events:
@@ -90,6 +112,8 @@ async def text_message_events(
 
 async def _read(
     gateway: Gateway,
+    state: RoomState,
+    key: str,
     problem: str,
     conversation: str,
     text: str,
@@ -97,12 +121,20 @@ async def _read(
     route: bool,
 ) -> tuple[TypedAnswer | None, Intent]:
     """`typed_answer`, and `route_intent` at the same time when the room routes (§2.2 item 3:
-    no extra wait while a problem is pending)."""
+    no extra wait while a problem is pending). The scope is read on the router's side only, so
+    an answer does not wait for it (off-scope-question.md §2.1 item 4)."""
+
+    async def routed() -> Intent:
+        scope = await state.scope(key)
+        return await room_intent.route_intent(
+            gateway, problem, conversation, text, scope, call_context
+        )
+
     if not route:
         return await _typed_answer(gateway, problem, conversation, text, call_context), "other"
     return await asyncio.gather(
         _typed_answer(gateway, problem, conversation, text, call_context),
-        room_intent.route_intent(gateway, problem, conversation, text, call_context),
+        routed(),
     )
 
 
