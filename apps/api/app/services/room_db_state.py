@@ -331,12 +331,17 @@ class DbRoomState:
         }
         if counts_skill:  # only when it changes: an upsert keeps the column otherwise
             fields["skill_coverage"] = coverage
-        await self._db(
-            "save topic progress", lambda: self._problems.save_topic_progress(**fields), None
-        )
+
+        def save() -> bool:
+            self._problems.save_topic_progress(**fields)
+            return True
+
+        saved = await self._db("save topic progress", save, False)
         if topic is not None:
             self._levels[pending.problem_id] = (topic, cast(Level, level), mode)
-        if level == "passed" and was != "passed":
+        # Said to the student (session-end-offer.md §2.2): only a right answer that was saved. A
+        # new mode lowers the target, so even a wrong answer can turn the level to passed.
+        if saved and is_correct and level == "passed" and was != "passed":
             self._passed_now.add(pending.problem_id)
 
     async def record_answer(

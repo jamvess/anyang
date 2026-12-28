@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from app.db.exam_preps import DbUnavailableError
-from app.domain.bkt import update_mastery
+from app.domain.bkt import target_difficulty, update_mastery
 from app.main import app
 from app.services.dev_uploads import get_local_mode, get_local_upload_dir
 from app.settings import get_settings
@@ -487,3 +487,35 @@ def test_TM12_an_offer_id_is_not_in_done(room: Room, planner):
     [row] = [m for m in saved(room) if m.content == text_of("time")]
     assert isinstance(row.id, uuid.UUID)
     assert str(row.id) not in event(events, "done").get("message_ids", [])
+
+
+# --- added by the self-review of PR #216 --------------------------------------------------------
+
+
+def test_TM12_a_wrong_answer_is_never_the_goal(room: Room, planner):
+    # The session opened tight, whose target is lower: the level turns to passed by the mode,
+    # with a wrong answer (§2.2 `goal`).
+    tight = target_difficulty(2, "tight", CFG)
+    in_limit(room, planner)
+    room.problems.topics = [limit_topic(2), factor_topic()]
+    room.problems.rows[LIMIT.id] = progress(LIMIT.id, HIGH, d_max=tight)
+    planner.by_session[room.session_id] = Latest("tight", LIMIT.id)
+    assert level_of(HIGH, 5, tight, 2, "normal") != "passed"
+
+    answer_wrong(room)
+
+    assert room.problems.rows[LIMIT.id]["level"] == "passed"
+    assert offers(room) == []
+
+
+def test_TM12_a_topic_whose_progress_was_not_saved_is_not_the_goal(
+    room: Room, planner, monkeypatch
+):
+    # §2.2 `goal`: the card would still show the topic as not passed
+    in_limit(room, planner)
+    nearly_passed(room)
+    monkeypatch.setattr(room.problems, "save_topic_progress", fail)  # the reads still work
+
+    answer_right(room)
+
+    assert offers(room) == []

@@ -26,6 +26,11 @@ _MESSAGE_COLUMNS = (
 )
 
 
+# Rows of one select: `max_rows` of the API (supabase/config.toml, the default of a hosted
+# project). Not above it, or a full page would look like the last one.
+MESSAGES_PAGE = 1000
+
+
 @dataclass(frozen=True)
 class PrepRecord:
     id: UUID
@@ -252,18 +257,27 @@ class SupabaseRoomRepository:
         )
 
     def list_messages(self, session_id: UUID) -> list[MessageRecord]:
-        return self._run(
-            "messages select",
-            lambda: [
-                _message(row)
-                for row in self._db.table("messages")
-                .select(_MESSAGE_COLUMNS)
-                .eq("session_id", str(session_id))
-                .order("created_at")
-                .execute()
-                .data
-            ],
-        )
+        """Every message, page by page: one select stops at the API's row cap, and the rows cut
+        off are the newest (session-end-offer.md §2.4 item 2 · self-review)."""
+
+        def query() -> list[MessageRecord]:
+            found: list[MessageRecord] = []
+            while True:
+                page = (
+                    self._db.table("messages")
+                    .select(_MESSAGE_COLUMNS)
+                    .eq("session_id", str(session_id))
+                    .order("created_at")
+                    .order("id")
+                    .range(len(found), len(found) + MESSAGES_PAGE - 1)
+                    .execute()
+                    .data
+                )
+                found += [_message(row) for row in page]
+                if len(page) < MESSAGES_PAGE:
+                    return found
+
+        return self._run("messages select", query)
 
     def add_message(
         self,
