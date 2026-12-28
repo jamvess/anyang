@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 ร่าง spec `specs/features/tutor/off-scope-question.md` (SM-10) พร้อม open questions
-- [ ] 2. 🙋 Jam ตัดสิน open questions (อะไรนับเป็นนอก scope · รู้ได้ยังไง · ผู้ใช้ตกลงแล้วเพิ่มหัวข้อยังไง · ถ้อยคำ) และ ok spec
+- [x] 1. 🤖 ร่าง spec `specs/features/tutor/off-scope-question.md` (SM-10) พร้อม open questions
+- [x] 2. 🙋 Jam ตัดสิน open questions (อะไรนับเป็นนอก scope · รู้ได้ยังไง · ผู้ใช้ตกลงแล้วเพิ่มหัวข้อยังไง · ถ้อยคำ) และ ok spec
 - [ ] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 โค้ด + prompt version ใหม่ (`prompts/`, `config/ai.yaml` ไฟล์ shared · ถามก่อนแก้)
@@ -27,11 +27,12 @@
 
 ## Decisions
 
-- 2026-12-28 · Jam เลือก SM-10 ก่อน · SM-11 (ไม่สอนวิธีที่ไม่มีในชีท) เป็น PR ถัดไป
+- 2026-12-28 · Jam เลือก SM-10 ก่อน · SM-11 (ไม่สอนวิธีที่ไม่มีในชีท) เป็น PR ของตัวเอง
+- 2026-12-28 · Jam ok §10 ทั้ง 6 ข้อตามข้อเสนอ (ก) และให้แก้ไฟล์ shared 4 ไฟล์ · ทางเข้าหน้าขอบเขตหลังยืนยันบนเว็บเป็น PR ถัดไปทันที (ก่อน SM-11)
 
 ## Next step
 
-ขั้น 1: `/spec-feature specs/features/tutor/off-scope-question.md` for SM-10
+ขั้น 3: เขียน test จาก AC ของ `specs/features/tutor/off-scope-question.md` ให้แดง แล้วให้ Jam review
 
 ## Waiting on
 
