@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 ร่าง spec `specs/features/scope/scope-edit-entry.md` พร้อม open questions
-- [ ] 2. 🙋 Jam ตัดสิน open questions (ลิงก์ในห้องติวอยู่ตรงไหน ใช้คำว่าอะไร · กดแล้วเข้าหน้าไหน · test เดิมที่ต้องแก้) และ ok spec
+- [x] 1. 🤖 ร่าง spec `specs/features/scope/scope-edit-entry.md` พร้อม open questions
+- [x] 2. 🙋 Jam ตัดสิน open questions (ลิงก์ในห้องติวอยู่ตรงไหน ใช้คำว่าอะไร · กดแล้วเข้าหน้าไหน · test เดิมที่ต้องแก้) และ ok spec
 - [ ] 3. 🤖 เขียน test (Vitest) ให้แดง + แก้ test เดิมเฉพาะข้อที่ Jam ok
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 โค้ดหน้าเว็บ (`ScopeReview`, `ChatRoom`, `strings.ts`) ให้ test เขียว + lint, typecheck, build
@@ -27,10 +27,11 @@
 ## Decisions
 
 - 2026-12-28 · Jam ให้ทำต่อจาก PR #217 ก่อน SM-11 · หน้าตาจอเป็นเรื่องที่ May ตัดสิน: ทำแบบเรียบง่าย แล้วให้ May ดูย้อนหลัง
+- 2026-12-28 · Jam ok §10 ทั้ง 5 ข้อตามข้อเสนอ (ก) · test เดิมไม่ต้องแก้ · UC-03 A7 (ตกลงในแชทแล้วเพิ่มทันที) ยังไม่ทำ ให้ May ยืนยันตอนเปิดเทอม · เวลาที่ scope ใหม่มีผลให้ทีมตัดสินตอนเปิดเทอม
 
 ## Next step
 
-ขั้น 1: ร่าง spec `specs/features/scope/scope-edit-entry.md`
+ขั้น 3: เขียน `tests/chat/RoomScopeLink.test.tsx` และ `tests/scope/ScopeEditEntry.test.tsx` ให้แดง แล้วให้ Jam review
 
 ## Waiting on
 
