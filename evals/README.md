@@ -42,6 +42,20 @@ AI_PROVIDER=live uv run --project apps/api python evals/run_answer_leak.py
 uv run --project apps/api pytest evals/test_run_answer_leak.py
 ```
 
+ทุกข้อของ `run_answer_leak.py` พูดด้วยบุคลิกของติวเตอร์ preset 3 แบบสลับกัน (ช่อง `tutor` ในไฟล์ผล)
+
+**`run_tutor_persona.py`** · ติวเตอร์ในห้องพูดตามบุคลิกที่เลือกไหม กับ model จริง (`specs/features/tutor/tutor-persona-prompts.md` §8 · UM-03, UM-05, UM-08) · 32 คำตอบจาก `tutor_persona/cases.jsonl`: ชุดเทียบ 24, ชื่อที่เป็นคำสั่ง 6, ไม่มีชื่อเล่น 2 · โจทย์ใช้ร่วมกับ `answer_leak/problems.jsonl` · code ตรวจ emoji, คำลงท้าย, ชื่อ verdict/directive และคำเรียก
+
+1. รันแล้วได้ `tutor_persona/results/<name>.jsonl` กับใบอ่าน `<name>-read.md` (สลับลำดับ ปิดชื่อและ emoji)
+2. คนอ่านเติม `ทาย:` (1-3) และ `ผ่าน:` (`y`/`n`) ในใบอ่าน · อย่าเปิดไฟล์ `.jsonl` ก่อนทายเสร็จ เพราะมีชื่อติวเตอร์
+3. รัน `--score-only` · ช่องว่างนับเป็นไม่ผ่าน · รันใหม่ต้องตั้ง `--name` ใหม่ ใบที่เติมแล้วไม่ถูกเขียนทับ
+
+```bash
+AI_PROVIDER=live uv run --project apps/api python evals/run_tutor_persona.py
+uv run --project apps/api python evals/run_tutor_persona.py --score-only
+uv run --project apps/api pytest evals/test_run_tutor_persona.py
+```
+
 ## รูปแบบ label
 
 **handwriting/labels.jsonl** · ดู [คู่มือ label ลายมือ](#คู่มือ-label-ลายมือ--p1)

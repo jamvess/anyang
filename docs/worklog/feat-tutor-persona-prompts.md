@@ -14,7 +14,7 @@
 - [x] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม) ให้แดง
 - [x] 4. 🙋 Jam review test
 - [x] 5. 🤖 prompt version ใหม่ของ `tutor_reply`, `explain_check`, `open_session` + โค้ดที่ส่งบุคลิกและชื่อเล่น + `config/ai.yaml` (ไฟล์ shared · ถาม Jam ก่อนแก้)
-- [ ] 6. 🤖 golden set `evals/tutor_persona/` + ตัวให้คะแนน (ลองด้วย `--score-only` กับ AI ปลอมก่อน)
+- [x] 6. 🤖 golden set `evals/tutor_persona/` + ตัวให้คะแนน (ลองด้วย `--score-only` กับ AI ปลอมก่อน)
 - [ ] 7. 🙋 Jam ok ก่อนรัน eval บน Vertex แล้วอ่านตัวอย่างคำตอบ · รัน `evals/run_answer_leak.py` ซ้ำ เพราะ prompt ทั้งสามเปลี่ยน
 - [ ] 8. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
 
@@ -34,7 +34,7 @@
 
 ## Next step
 
-ขั้น 6: `evals/tutor_persona/cases.jsonl` + `evals/run_tutor_persona.py` + test ของตัวให้คะแนน · ให้ `run_answer_leak.py` ส่งบุคลิกด้วย · ยังไม่เรียก Vertex จนกว่า Jam ok
+ขั้น 7: Jam ok ให้เรียก Vertex แล้ว (2026-12-28) · รัน `run_tutor_persona.py` (32 คำตอบ) และ `run_answer_leak.py --name persona-v1` (190 คำตอบ) · Jam เติมใบอ่าน `evals/tutor_persona/results/v1-read.md`
 
 ## Waiting on
 
@@ -49,3 +49,4 @@
 - `describe_style()` ใน `apps/api/app/domain/persona.py` แปลง params เป็นข้อความสไตล์อยู่แล้ว (ใช้กับ `persona_preview`) · `prompt_persona_text()` และ `prompt_user_name()` ใน `domain/profile.py` ตรวจชื่อซ้ำ
 - ทางส่งข้อความในห้องยังไม่อ่านโปรไฟล์ (อ่านแค่ตอนเปิดและโหลดห้อง) จึงต้องอ่าน DB เพิ่มในแต่ละ turn
 - preset ทั้งสามแบบใช้ `พี่` / `น้อง` เหมือนกัน ต่างกันที่ formality, energy, strictness, humor, emoji, `explain_style`
+- golden set: `run_tutor_persona.py` ใช้ `run()` กับ `_inputs()` ของ `run_answer_leak.py` ร่วมกัน · ใบทายปิด emoji ด้วย เพราะมี preset เดียวที่ใช้ ถ้าไม่ปิด เดาสุ่มระหว่างอีกสองแบบก็ได้เฉลี่ย 16/24 และมีโอกาสผ่าน 18/24 ราว 23%
