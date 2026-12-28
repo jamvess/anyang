@@ -37,6 +37,7 @@
 1. `PUT /me/tutor-profile` → เก็บ `params` (หลังตัดช่องว่างตามกฎ `PersonaText`) และ `description` ลง `description_raw` · ตอบ `200` `{params, description, version}` ของแถวใหม่
 2. `GET /me/tutor-profile` → แถวล่าสุด · ไม่มีแถว → `404 not_found`
 3. `description` ไม่เข้า prompt (§2.7) และไม่ลง log
+4. `description` ที่มีอักขระ NUL (`U+0000`) → `422 validation_error` ทั้งติวเตอร์และเพื่อนติว เพราะคอลัมน์ `text` เก็บไม่ได้ (ไม่งั้นได้ `503` ที่ลองใหม่กี่ครั้งก็ไม่หาย) · อักขระอื่นรวมขึ้นบรรทัดและ tab เก็บตามที่ส่ง (self-review PR #214)
 
 **2.4 เพื่อนติว** (UM-04, UM-05, UM-09)
 
@@ -53,11 +54,13 @@
 4. `nickname` ที่เป็น string ไม่ว่าง แต่ผิด whitelist หรือยาวเกินเพดาน → `422 validation_error` ที่ `message` เป็นข้อความไทยเดียวกับ `PATCH` (`display-name.md` §2.3 ข้อ 1b) · เหมือนกันทั้งทาง DB และ stub · ชื่อว่าง, null หรือผิดชนิด → `422 validation_error` ข้อความเดิมของ validation (`PUT` ไม่รับชื่อว่าง)
 5. `PATCH /me/profile` ไม่เปลี่ยน
 
-**2.6 ผลต่อห้องติว** (ไม่แก้โค้ดของห้อง · ยืนยันด้วย test)
+**2.6 ผลต่อห้องติว** (ยืนยันด้วย test · แก้โค้ดของห้องแค่สองจุดจาก self-review PR #214 ด้านล่าง)
 
 - `Room.tutor_name` และ `Room.buddy_name` เป็นชื่อที่บันทึก เมื่อโหลดห้องครั้งถัดไป
 - buddy พูดตามกฎของ `buddy-room.md` ด้วย `enabled`, `frequency` และ `personality` ที่บันทึก ตั้งแต่ turn ถัดไป
 - **ข้อจำกัด:** ค่าอื่นของติวเตอร์ (`formality`, `energy`, `strictness`, `humor`, `emoji`, `explain_style`, `self_pronoun`, `call_user`) ยังไม่เข้า prompt ของติวเตอร์ ติวเตอร์จึงพูดเหมือนเดิมทุกแบบ (§9)
+- **ตรวจชื่อซ้ำก่อนเข้า prompt ของ buddy** (ai-orchestration §2.7 ข้อ 5): RLS ให้ผู้ใช้ insert แถวของตัวเองตรงๆ ได้โดยไม่ผ่าน `PUT` · ค่าที่ผิด whitelist หรือยาวเกินเพดานไม่เข้า prompt (`buddy-room.md` §2.4 ข้อ 1)
+- **ข้อความเก่าของ buddy** หลังเปลี่ยนเป็นไม่เอาเพื่อน แสดงชื่อ "เพื่อนติว" (`chat-room-ui.md` §2)
 
 **2.7 DB ล่ม หรือแถวมีรูปร่างผิด**
 
@@ -110,6 +113,7 @@
 **กฎร่วม**
 
 - **AC-invalid (UM-05, UM-08)** Given มี token When body ผิดกฎ (`enabled: true` ไม่มี `params`, ชื่อผิด whitelist, `education_level` นอก enum) Then `422 validation_error` · ไม่เรียก repository
+- **AC-nul (UM-05)** Given มี token When `PUT` ติวเตอร์หรือเพื่อนติวด้วย `description` ที่มี `U+0000` Then `422 validation_error` · ไม่เรียก repository · ขึ้นบรรทัดและ tab → `200` เก็บตามที่ส่ง
 - **AC-boundary (UM-05)** `max = guards.max_message_chars` · `description` ยาว `max − 1` และ `max` → `200` · `max + 1` → `422 message_too_long` · ไม่เรียก repository · ใช้กับทั้งติวเตอร์และเพื่อนติว
 - **AC-stub (UM-09)** Given `AUTH_REQUIRED=false` ไม่มี token When เรียกทั้ง 5 endpoint Then พฤติกรรมเดิม + `X-Stub: true` · ไม่แตะ DB · test ที่ review แล้วผ่านโดยไม่แก้
 - **AC-auth-required (SA-06)** Given `AUTH_REQUIRED=true` When ไม่มี token Then `401 missing_token` · token ผิด → `401 invalid_token` · ไม่เรียก repository

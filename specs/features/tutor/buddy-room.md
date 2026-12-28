@@ -56,7 +56,7 @@ skill ของหัวข้อที่ผู้ใช้ตอบผิด (
 
 ### 2.4 ฉาก (AI · §10 ข้อ 1)
 
-1. ได้ `BuddyScene` → เรียก `ai.call("buddy_scene", input, BuddySceneResult)` (prompt ใหม่ `prompts/buddy_scene/v1.md` · ไม่ stream) · input: `role`, `seed`, ข้อห้ามของ role (buddy-rules §2.4 · ข้อความคงที่ใน prompt), โจทย์ที่เพิ่งจบ (ไม่มีเฉลยถ้า role = `encourage` · §10 ข้อ 6), คำอธิบายที่ tutor เพิ่งพูด, ชื่อ/สรรพนาม/บุคลิกของ buddy (`params`) และชื่อ tutor
+1. ได้ `BuddyScene` → เรียก `ai.call("buddy_scene", input, BuddySceneResult)` (prompt ใหม่ `prompts/buddy_scene/v1.md` · ไม่ stream) · input: `role`, `seed`, ข้อห้ามของ role (buddy-rules §2.4 · ข้อความคงที่ใน prompt), โจทย์ที่เพิ่งจบ (ไม่มีเฉลยถ้า role = `encourage` · §10 ข้อ 6), คำอธิบายที่ tutor เพิ่งพูด, ชื่อ/สรรพนาม/บุคลิกของ buddy (`params`) และชื่อ tutor · code ตรวจ whitelist ของข้อความเหล่านี้ซ้ำก่อนเข้า prompt (ai-orchestration §2.7 ข้อ 5) · ไม่ผ่าน: ของ buddy ส่ง `none` · ชื่อ tutor ใช้ชื่อ preset ตัวแรก (self-review PR #214 · 2026-12-28)
 2. `BuddySceneResult = {buddy: str (1–300 ตัวอักษร), tutor: str | null}` · `wrong_demo` และ `ask_trap` ต้องมี `tutor` (tutor แก้/ตอบในฉากเดียวกัน · §2.1.4) · ไม่มี → ถือว่าล้ม · `encourage`, `teach_back` ที่ได้ `tutor` มา → code ทิ้งบรรทัดนั้น ไม่ส่งไม่บันทึก (self-review 2026-12-26)
 3. ส่ง `token` `{speaker: "buddy", text: buddy}` แล้ว `token` `{speaker: "tutor", text: tutor}` (ถ้ามี) · ทั้งก้อน ไม่แบ่ง
 4. AI ล้ม หรือผลไม่ผ่าน schema/ข้อ 2 → ไม่มีฉาก · log · ไม่บันทึกอะไร · ไปต่อที่ "ข้อต่อไปนะ"

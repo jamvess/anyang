@@ -2,6 +2,7 @@ import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MessageList, avatarInitial } from "@/components/chat/MessageList";
 import { MESSAGE_GROUP_GAP_MIN } from "@/components/chat/MessageList";
+import { roomStrings } from "@/components/chat/strings";
 import type { ChatMessage } from "@/components/chat/types";
 import room from "../fixtures/room/session-s15.json";
 
@@ -84,6 +85,22 @@ describe("MessageList", () => {
 
     expect(container.querySelectorAll('[data-role="tutor"]')).toHaveLength(2);
     expect(getAllByText("พี่ตาล")).toHaveLength(1);
+  });
+
+  it("TM05 names an old buddy message after the user turned the buddy off", () => {
+    // GET /sessions/{id} answers buddy_name null, but the messages stay in the room.
+    const { container, getByText } = render(
+      <MessageList
+        messages={[msg({ id: "a", role: "buddy", content: "แยกแบบนี้ได้ป่ะ" })]}
+        tutorName="พี่ตาล"
+        buddyName={null}
+      />,
+    );
+
+    expect(getByText(roomStrings.buddy)).toBeTruthy();
+    expect(container.querySelector('[data-avatar="buddy"]')?.textContent).toBe(
+      avatarInitial(roomStrings.buddy),
+    );
   });
 
   it.each(["card", "system"] as const)("TM20 does not render a bubble for role %s", (role) => {

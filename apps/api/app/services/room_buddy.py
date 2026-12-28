@@ -27,13 +27,14 @@ from app.db.room import MessageRecord, RoomRepository, SessionRecord
 from app.db.room_problems import ProblemRepository, SkillFacts
 from app.domain.buddy import BuddyScene, BuddyState, Frequency, buddy_decide
 from app.domain.checker import ErrorType
+from app.domain.profile import prompt_persona_text
 from app.domain.stage_machine import Step
 from app.models.room import TokenEvent
 from app.models.tutor_ai import BuddySceneResult
 from app.request_context import get_request_id
 from app.services import room_problems
 from app.services.checker import CheckProblem, solution_steps_text
-from app.services.room_db import names_of
+from app.services.room_db import names_of, preset_tutor_name
 from app.services.room_state import STUDENT, BuddyLines, speaker_of
 from app.services.tutor_turn import call_scope
 from app.settings import get_settings
@@ -108,8 +109,7 @@ def _frequency(params: Mapping[str, Any] | None) -> Frequency | None:
 
 
 def _text(params: Mapping[str, Any], key: str) -> str:
-    value = params.get(key)
-    return value.strip() if isinstance(value, str) and value.strip() else NONE
+    return prompt_persona_text(params.get(key)) or NONE
 
 
 def scene_input(
@@ -249,7 +249,8 @@ class BuddyRoom:
         scene = buddy_decide(state, get_settings().learning)
         if scene is None:
             return None
-        return scene, buddy.params, names_of(profile).tutor_name
+        tutor_name = prompt_persona_text(names_of(profile).tutor_name) or preset_tutor_name()
+        return scene, buddy.params, tutor_name
 
     async def _skill_list[T](
         self, what: str, read: Callable[[UUID], list[T]], skill_id: UUID | None

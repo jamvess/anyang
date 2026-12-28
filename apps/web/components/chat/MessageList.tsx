@@ -99,7 +99,7 @@ export function MessageList({
 }: Props) {
   const names: Record<Speaker, string> = {
     tutor: tutorName,
-    buddy: buddyName ?? "",
+    buddy: buddyName ?? roomStrings.buddy,
     user: userName ?? roomStrings.you,
   };
   // Bubbles for speakers, a progress card for card messages that carry one (progress-card.md);

@@ -10,6 +10,7 @@ it is stored in `description_raw` and never reaches a prompt.
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
+    AfterValidator,
     ConfigDict,
     Field,
     StrictBool,
@@ -146,11 +147,22 @@ class PersonaDraft(ApiModel):
 # --- persona profiles ---------------------------------------------------------------
 
 
+def _no_nul(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("description may hold no NUL character")
+    return value
+
+
+# Kept as sent, but a Postgres text column cannot hold U+0000: the user's error, not a 503
+# (persona-profile-db.md §2.3 item 4).
+Description = Annotated[str, AfterValidator(_no_nul)]
+
+
 class TutorProfileRequest(ApiModel):
     """Body of PUT /me/tutor-profile. `description` is null for a preset."""
 
     params: TutorParams
-    description: str | None
+    description: Description | None
 
 
 class TutorProfile(TutorProfileRequest):
@@ -165,7 +177,7 @@ class BuddyProfileRequest(ApiModel):
 
     enabled: StrictBool
     params: BuddyParams | None
-    description: str | None
+    description: Description | None
 
     @model_validator(mode="after")
     def _on_needs_params(self) -> Self:
