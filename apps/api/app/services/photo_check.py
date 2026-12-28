@@ -78,6 +78,7 @@ UNREADABLE = "รูปนี้อ่านไม่ออก ลองถ่�
 NO_PENDING_PROBLEM = "ตอนนี้ยังไม่มีโจทย์ที่รอคำตอบ ส่งคำถามเป็นข้อความได้เลยนะ"
 # Before the next problem card of the local demo (demo-room.md §2 B item 2).
 NEXT_PROBLEM = "ข้อต่อไปนะ"
+BLANK_LINE = "\n\n"
 # Every remembered result of a check starts with this.
 CHECK_PREFIX = "(ผลตรวจ)"
 # The remembered conversation line when a right answer has no working (demo-room.md §2 I).
@@ -485,6 +486,15 @@ async def _explanation(
             scene_ids.extend(scene.message_ids)
             for line in scene.tokens:
                 yield "token", line
+        # The offer to end the session, before the next problem (session-end-offer.md §2.6): the
+        # web joins the tokens of one speaker, so blank lines keep it apart from what the tutor
+        # says around it.
+        if offer := await state.end_offer(key, pending):
+            await state.remember(key, TUTOR, offer)
+            buddy_last = scene is not None and scene.tokens[-1].speaker == "buddy"
+            yield _tutor(
+                f"{'' if buddy_last else BLANK_LINE}{offer}{BLANK_LINE if upcoming else ''}"
+            )
         if upcoming:
             # Remembered before it is sent: a client that leaves now still finds it (§2 E).
             card = problem_event(upcoming)

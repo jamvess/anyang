@@ -13,8 +13,8 @@
 - [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec
 - [x] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม, repository ปลอม) ให้แดง
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 โค้ด: กฎใน `app/domain/` (pure) + ต่อเข้าห้องหลังโจทย์จบ + ข้อความใน `config/messages.yaml` (ไฟล์ shared · ถาม Jam ก่อนแก้)
-- [ ] 6. 🤖 `specs/system/api.md` และ `ai-orchestration.md` §2.2.9 ถ้าพฤติกรรมเปลี่ยน (ไฟล์ shared · ถาม Jam ก่อนแก้)
+- [x] 5. 🤖 โค้ด: กฎใน `app/domain/` (pure) + ต่อเข้าห้องหลังโจทย์จบ + ข้อความใน `config/messages.yaml` (ไฟล์ shared · ถาม Jam ก่อนแก้)
+- [x] 6. 🤖 `specs/system/api.md` และ `ai-orchestration.md` §2.2.9 ถ้าพฤติกรรมเปลี่ยน (ไฟล์ shared · ถาม Jam ก่อนแก้)
 - [ ] 7. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
 
 ## Definition of done
@@ -30,10 +30,11 @@
 - 2026-12-28 · Jam ok spec: §10 ทั้ง 6 ข้อตามข้อเสนอ (ก) · แก้ไฟล์ shared 3 ไฟล์ได้
 - 2026-12-28 · เจอตอนเขียน test: `ready` นับเฉพาะหัวข้อความสำคัญ ≥ 1 (planner ไม่หยิบหัวข้อความสำคัญ 0) · แก้ spec §2.2, §2.7, AC-12b
 - 2026-12-28 · Jam ok test (3 ไฟล์) · คำของ `ready` เปลี่ยนเป็น "ผ่านครบทุกหัวข้อที่น่าจะออกสอบ"
+- 2026-12-28 · Jam ok แก้ test 1 บรรทัด (`message_ids` ไม่ถูกส่งเมื่อไม่มีฉาก buddy · สิ่งที่ตรวจเหมือนเดิม)
 
 ## Next step
 
-ขั้น 5: เขียนโค้ด (`app/domain/end_offer.py`, `config/messages.yaml`, ห้องติว)
+ขั้น 7: `/work-done`
 
 ## Waiting on
 

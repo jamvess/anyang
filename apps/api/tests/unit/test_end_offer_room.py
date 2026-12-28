@@ -486,4 +486,4 @@ def test_TM12_an_offer_id_is_not_in_done(room: Room, planner):
 
     [row] = [m for m in saved(room) if m.content == text_of("time")]
     assert isinstance(row.id, uuid.UUID)
-    assert str(row.id) not in event(events, "done")["message_ids"]
+    assert str(row.id) not in event(events, "done").get("message_ids", [])
