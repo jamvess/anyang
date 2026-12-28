@@ -25,6 +25,8 @@ from app.domain.room import (
     greeting_text,
     room_names,
 )
+from app.domain.tutor_voice import tutor_voice
+from app.models.persona import TutorParams
 from app.models.room import (
     DoneEvent,
     Limits,
@@ -55,6 +57,24 @@ def names_of(profile: ProfileFacts) -> RoomNames:
         buddy=profile.buddy,
         preset_tutor_name=preset_tutor_name(),
     )
+
+
+def voice_of(profile: ProfileFacts) -> dict[str, str]:
+    """The persona inputs of the tutor's prompts (tutor-persona-prompts.md §2.2)."""
+    preset = TutorParams.model_validate(stubs.personas()["presets"]["tutors"][0]["params"])
+    return tutor_voice(profile.tutor_params, profile.nickname, preset)
+
+
+async def read_voice(repo: RoomRepository, session_id: UUID) -> dict[str, str]:
+    """`voice_of` for one turn, read again each time so a new tutor speaks from the next turn
+    (§2.3 · UM-09). When it cannot be read the tutor goes on in the prompt's default voice."""
+    try:
+        return voice_of(await run_in_threadpool(repo.profile_facts))
+    except DbUnavailableError:
+        log.warning(
+            "tutor persona not read (request_id=%s, session_id=%s)", get_request_id(), session_id
+        )
+        return {}
 
 
 def message_of(record: MessageRecord) -> Message:
@@ -183,7 +203,10 @@ async def reply_and_save(
     reply, the degrade text included, is saved before `done`; a reply cut by `error` is not."""
     call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
     said: list[str] = []
-    async with aclosing(reply_events(gateway, text, call_context, problem, conversation)) as events:
+    voice = await read_voice(repo, session.id)
+    async with aclosing(
+        reply_events(gateway, text, call_context, problem, conversation, voice=voice)
+    ) as events:
         async for name, payload in events:
             if name == "token" and isinstance(payload, TokenEvent):
                 said.append(payload.text)

@@ -58,7 +58,7 @@
 
 - `Room.tutor_name` และ `Room.buddy_name` เป็นชื่อที่บันทึก เมื่อโหลดห้องครั้งถัดไป
 - buddy พูดตามกฎของ `buddy-room.md` ด้วย `enabled`, `frequency` และ `personality` ที่บันทึก ตั้งแต่ turn ถัดไป
-- **ข้อจำกัด:** ค่าอื่นของติวเตอร์ (`formality`, `energy`, `strictness`, `humor`, `emoji`, `explain_style`, `self_pronoun`, `call_user`) ยังไม่เข้า prompt ของติวเตอร์ ติวเตอร์จึงพูดเหมือนเดิมทุกแบบ (§9)
+- **ข้อจำกัด:** ค่าอื่นของติวเตอร์ (`formality`, `energy`, `strictness`, `humor`, `emoji`, `explain_style`, `self_pronoun`, `call_user`) ยังไม่เข้า prompt ของติวเตอร์ ติวเตอร์จึงพูดเหมือนเดิมทุกแบบ (§9) · **แก้แล้ว 28 ธ.ค.:** `tutor-persona-prompts.md`
 - **ตรวจชื่อซ้ำก่อนเข้า prompt ของ buddy** (ai-orchestration §2.7 ข้อ 5): RLS ให้ผู้ใช้ insert แถวของตัวเองตรงๆ ได้โดยไม่ผ่าน `PUT` · ค่าที่ผิด whitelist หรือยาวเกินเพดานไม่เข้า prompt (`buddy-room.md` §2.4 ข้อ 1)
 - **ข้อความเก่าของ buddy** หลังเปลี่ยนเป็นไม่เอาเพื่อน แสดงชื่อ "เพื่อนติว" (`chat-room-ui.md` §2)
 
@@ -150,7 +150,7 @@
 
 ## 9. Out of scope
 
-- **ส่ง params ของติวเตอร์เข้า prompt** (`tutor_reply`, `open_session`, `explain_check`, `session_summary`) · งานของ Jam แยก PR: prompt version ใหม่ + eval case ที่ชื่อเป็นคำสั่ง (§2.7 ข้อ 5)
+- (ทำแล้วใน `tutor/tutor-persona-prompts.md` ยกเว้น `session_summary`) **ส่ง params ของติวเตอร์เข้า prompt** (`tutor_reply`, `open_session`, `explain_check`, `session_summary`) · งานของ Jam แยก PR: prompt version ใหม่ + eval case ที่ชื่อเป็นคำสั่ง (§2.7 ข้อ 5)
 - Google OAuth (UM-02) · Junior ต้องตั้งค่าใน dashboard
 - หน้า S06, หน้าตั้งค่า และการพากลับหน้าที่ค้างด้วย `setup_step` (May)
 - คอลัมน์ `auto_read` และค่าเริ่มต้นของ `explain_language` (api.md รอตัดสิน v1.12 ข้อ 1, 2) · ต้องมี migration

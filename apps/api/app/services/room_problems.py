@@ -425,10 +425,12 @@ async def opening_events(
     fallback_greeting: str,
     today: date | None = None,
     now: datetime | None = None,
+    voice: Mapping[str, str] | None = None,
 ) -> AsyncIterator[Event]:
     """Spec §2.2: session → progress_card → greeting → problem → done. The planner decides
     before the card, which shows the session's mode (planner-room.md §2.2); the problem of its
-    topic comes from the topic's stage (stage-room.md §2.3)."""
+    topic comes from the topic's stage (stage-room.md §2.3). ``voice`` is the persona the
+    greeting speaks in (tutor-persona-prompts.md §2.2)."""
     yield "session", SessionEvent(session_id=session.id)
     progress_read = True
     try:
@@ -469,6 +471,7 @@ async def opening_events(
         problem, card_latex = found
 
     facts = {
+        **(voice or {}),
         "days_left": str(card.days_left),
         "readiness": f"{round(card.readiness * 100)}%",
         "topics": topic_lines(card),

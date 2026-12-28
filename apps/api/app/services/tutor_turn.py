@@ -6,7 +6,7 @@ event. Not in P4-lite: stage machine, planner, buddy, context layers 2-9 and sav
 """
 
 import logging
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import AbstractContextManager, aclosing, nullcontext
 
 from pydantic import BaseModel
@@ -73,12 +73,14 @@ def reply_events(
     conversation: str | None = None,
     tail: Tail | None = None,
     guard: AnswerGuard | None = None,
+    voice: Mapping[str, str] | None = None,
 ) -> AsyncIterator[Event]:
     """The tutor's reply to a text message (``tutor_reply``), as ``tutor_events``. ``problem``
     is the pending problem without its reference (AM-13 · demo-room.md §2 C); ``conversation``
     the recent turns, already escaped (§2 E); left out, the prompt's default applies.
-    ``guard`` goes with a pending problem (``answer_guard``)."""
-    values = {"message": text, "problem": problem}
+    ``guard`` goes with a pending problem (``answer_guard``); ``voice`` is the persona of the
+    room on the database (tutor-persona-prompts.md §2.2)."""
+    values = {**(voice or {}), "message": text, "problem": problem}
     if conversation is not None:
         values["conversation"] = conversation
     return tutor_events(gateway, "tutor_reply", values, call_context, tail, guard)

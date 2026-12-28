@@ -216,7 +216,7 @@ def test_TM15_open_session_facts_name_importance() -> None:
 
 
 def test_TM15_open_session_prompt_is_v3() -> None:
-    assert SETTINGS.ai.purposes["open_session"].prompt == "v3"
+    assert SETTINGS.ai.purposes["open_session"].prompt == "v4"
     v3 = (PROMPTS / "open_session" / "v3.md").read_text(encoding="utf-8")
     assert "stars" not in v3
     assert "importance" in v3
