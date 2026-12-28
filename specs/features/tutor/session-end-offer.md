@@ -6,7 +6,7 @@
 | Requirements | TM-12 (เสนอให้จบเมื่อครบเป้าหมาย หมดเวลาที่ตั้งไว้ หรือพร้อมแล้ว · ไม่บังคับ) · TM-02 (ไม่แสดงแผนทั้งหมด) · SA-06 |
 | Owner | Jam (item ของ May · ส่วน API) |
 | Reviewer | Jam · May ดูย้อนหลัง (คำพูด และหน้าจอ S26) · Junior ดูย้อนหลัง (api.md) |
-| Status | approved 2026-12-28 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/messages.yaml`, `specs/system/api.md`, `ai-orchestration.md` ได้) |
+| Status | approved 2026-12-28 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/messages.yaml`, `specs/system/api.md`, `ai-orchestration.md` ได้) · implemented 2026-12-28 (PR #216 · api.md v1.34) |
 | Related system spec | ai-orchestration.md §2.2.9 (การจบ session · "tutor ชวนปิดหลังจบโจทย์ข้อที่ทำอยู่"), §2.5.6 (แผนวันนี้ · ยังไม่ได้สร้าง) · learning-model.md §4 (ผ่านหัวข้อ), §6 (`session_minutes`) · `tutor/session-end-db.md` (`POST /sessions/{id}/end`) · `tutor/session-end-ui.md` (ปุ่ม "จบการติว") · `tutor/room-answers-db.md` §2.2 ข้อ 5 (ข้อต่อไป) · `tutor/buddy-room.md` §2.1 (ลำดับหลังคำอธิบาย) · `config/learning.yaml` → `planner.default_session_minutes`, `session.idle_minutes_to_end` |
 
 ## 1. Context
