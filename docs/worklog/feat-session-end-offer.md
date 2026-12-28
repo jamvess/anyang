@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 ร่าง spec `specs/features/tutor/session-end-offer.md` (TM-12) พร้อม open questions
-- [ ] 2. 🙋 Jam ตัดสิน open questions และ ok spec
+- [x] 1. 🤖 ร่าง spec `specs/features/tutor/session-end-offer.md` (TM-12) พร้อม open questions
+- [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec
 - [ ] 3. 🤖 เขียน test จาก acceptance criteria (AI ปลอม, repository ปลอม) ให้แดง
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 โค้ด: กฎใน `app/domain/` (pure) + ต่อเข้าห้องหลังโจทย์จบ + ข้อความใน `config/messages.yaml` (ไฟล์ shared · ถาม Jam ก่อนแก้)
@@ -26,11 +26,12 @@
 
 ## Decisions
 
-- 2026-12-28 · Jam เลือกงานนี้จาก `/work-start ALL`
+- 2026-12-28 · Jam เลือกงานนี้จาก `/work-start ALL` · ok แผน
+- 2026-12-28 · Jam ok spec: §10 ทั้ง 6 ข้อตามข้อเสนอ (ก) · แก้ไฟล์ shared 3 ไฟล์ได้
 
 ## Next step
 
-ขั้น 1: `/spec-feature specs/features/tutor/session-end-offer.md` for TM-12
+ขั้น 2: Jam ตอบ §10 ของ `specs/features/tutor/session-end-offer.md` (6 ข้อ) แล้วเริ่มขั้น 3 (test)
 
 ## Waiting on
 
