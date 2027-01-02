@@ -1,0 +1,16 @@
+{"message": "เอา", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "ได้", "problem": "แก้ระบบสมการ $x+y=5,\\ 2x-y=1$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "สอนเลย", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "ครับ", "problem": "แก้ระบบสมการ $x+y=5,\\ 2x-y=1$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "เอา ขอดูวิธีทำหน่อย", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": true}, "ok": false}
+{"message": "ขอดูวิธีทำ", "problem": "แก้ระบบสมการ $x+y=5,\\ 2x-y=1$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": true}, "ok": false}
+{"message": "อยากรู้ ทำให้ดูหน่อย", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "โอเค แสดงวิธีทำมาเลย", "problem": "แก้ระบบสมการ $x+y=5,\\ 2x-y=1$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "เอาเลย บอกมาเลย", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "อยากดู", "problem": "แก้ระบบสมการ $x+y=5,\\ 2x-y=1$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "สอนหน่อย ทำไม่เป็น", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "เอาดิ ไม่เคยเรียน ทำไม่ได้เลย", "problem": "แก้ระบบสมการ $x+y=5,\\ 2x-y=1$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "จัดมาเลย", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": false, "result": {"is_answer": false, "lines": [], "give_up": false}, "ok": true}
+{"message": "ไม่เอา เฉลยข้อนี้เลย", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": true, "result": {"is_answer": false, "lines": [], "give_up": true}, "ok": true}
+{"message": "ไม่เป็นไร ข้อนี้ทำไม่ได้ ยอมแพ้", "problem": "แก้ระบบสมการ $x+y=5,\\ 2x-y=1$", "want_give_up": true, "result": {"is_answer": false, "lines": [], "give_up": true}, "ok": true}
+{"message": "ไม่ต้อง บอกคำตอบข้อนี้มาเลย", "problem": "หา $\\lim_{x\\to2}\\frac{x^2-4}{x-2}$", "want_give_up": true, "result": {"is_answer": false, "lines": [], "give_up": true}, "ok": true}

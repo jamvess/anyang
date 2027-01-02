@@ -110,6 +110,7 @@ def test_SM11_what_is_wrong_when_it_must_ask_first(shown: str, fault: str):
         ("limit-start", "ลองแทนค่าดู", "missing"),
         ("limit-start", "แยกตัวประกอบ หรือใช้โลปิตาลก็ได้", "not allowed"),
         ("agreed-lhopital", "ใช้อนุพันธ์ อยากให้สอนด้วยไหม", "asks first"),
+        ("agreed-lhopital", "ใช้อนุพันธ์ $2x$ อยากให้พี่สอนกฎนี้ด้วยไหม", "asks again"),
         ("topic-lhopital", "ใช้กับ 0/0 แต่ไม่มีในชีทนะ", "says it is not in the sheet"),
         ("unknown-lhopital", "ใช้อนุพันธ์ ในชีทมีอยู่", "speaks about a sheet"),
         ("student-topic-told", "อินทิเกรตสองข้าง เรื่องนี้อยู่นอกเอกสาร", "not allowed"),

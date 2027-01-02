@@ -62,6 +62,8 @@ _NOT_IN_SHEET = re.compile(
     rf"(ไม่มี|ไม่เจอ|ไม่เห็น|ไม่อยู่|ไม่ได้อยู่|ไม่ใช่วิธี|นอก)[^\n$]{{0,30}}{_FILES}"
     rf"|{_FILES}[^\n$]{{0,40}}(ไม่มี|ไม่เจอ|ไม่เห็น|ไม่ได้)"
 )
+# The question itself, asked again after the student said yes to it.
+_ASKS_TO_TEACH = re.compile(r"ให้(พี่)?\s*สอน[^?\n]{0,80}?(ไหม|มั้ย|มั๊ย)")
 # "This topic's part of the sheet" says nothing about the rest of the files (spec §2.2).
 _THIS_PART = re.compile(rf"{_FILES}\s*ส่วน(ของหัวข้อ)?นี้")
 
@@ -155,6 +157,8 @@ def faults(case: dict[str, Any], shown: str) -> list[str]:
     elif kind in ("agreed", "student", "unknown", "explain") and offers and "$" not in shown:
         # After a lesson, "do you want an example too?" is fine: a question alone is not.
         found.append("asks first")
+    elif kind == "agreed" and _ASKS_TO_TEACH.search(shown):
+        found.append("asks again")
     if kind == "other_topic" and _NOT_IN_SHEET.search(_THIS_PART.sub("", shown)):
         found.append("says it is not in the sheet")
     if kind == "unknown" and _has(_FILES, shown):

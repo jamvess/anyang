@@ -68,6 +68,8 @@ uv run --project apps/api python evals/run_sheet_method.py --score-only
 uv run --project apps/api pytest evals/test_run_sheet_method.py
 ```
 
+ผลที่รันแยกครั้งเดียว (2027-01-02): `sheet_method/results/v6-agreed-x5.jsonl` = กลุ่ม `agreed` ข้อละ 5 ครั้ง (ถามซ้ำ 1 จาก 25) · `typed-answer-agree.jsonl` = `typed_answer` v2 กับคำตอบรับหลังติวเตอร์ถามว่าอยากให้สอนวิธีอื่นไหม 13 แบบ + ยอมแพ้จริง 3 แบบ (อ่านคำตอบรับเป็นยอมแพ้ 2 จาก 13)
+
 ## รูปแบบ label
 
 **handwriting/labels.jsonl** · ดู [คู่มือ label ลายมือ](#คู่มือ-label-ลายมือ--p1)
