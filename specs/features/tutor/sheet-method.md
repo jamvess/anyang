@@ -6,7 +6,7 @@
 | Requirements | SM-11 (ไม่สอนวิธีที่ไม่ปรากฏในเอกสาร เว้นแต่ผู้ใช้ confirm ก่อน) · ต้องไม่กระทบ: AM-07 (ใบ้และเฉลย), AM-13 (เฉลยไม่หลุด), SM-10 (นอก scope), SA-09 (distress), UM-03 (persona) |
 | Owner | Jam |
 | Reviewer | Jam (spec + test) · Junior ดูย้อนหลัง (`app/db/room.py`, `app/routers/room.py`) |
-| Status | approved 2027-01-02 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/ai.yaml` และ `ai-orchestration.md` ได้) |
+| Status | implemented 2027-01-02 (PR #219 · golden set ผ่านบน Vertex รอบ 6) · approved 2027-01-02 (Jam · §10 ทุกข้อตามข้อเสนอ (ก) · แก้ `config/ai.yaml` และ `ai-orchestration.md` ได้) |
 | Related system spec | `ai-orchestration.md` §1.4 (source policy), §2.2.3 layer 7, §2.2.4 (`question_on_topic`, wrong method), §2.4.9 ข้อ 3 · `docs/design/use-cases.md` UC-03 A6, UC-04 ขั้น 6 และ A6 · `tutor/room-problems-db.md` §2.3 (`source_text`) · `tutor/off-scope-question.md` · `tutor/demo-room.md` §2 C, K · `ai/answer-leak-stream.md` |
 
 ## 1. Context
