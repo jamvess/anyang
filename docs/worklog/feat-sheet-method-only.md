@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 6: `evals/sheet_method/cases.jsonl` (ราว 36 ข้อ) + `evals/run_sheet_method.py` + test ของ script · ขอ ok จาก Jam ก่อนรันบน Vertex ทุกครั้ง แล้วรัน `run_tutor_persona.py` (32) และ `run_answer_leak.py` (190) ซ้ำ
+ขั้น 6 (ต่อ): golden set 36 ข้อ + `evals/run_sheet_method.py` พร้อมแล้ว (ลองกับ model ปลอมผ่านครบทั้งเส้น) · ขอ ok จาก Jam แล้วรันบน Vertex: `run_sheet_method.py` (36) ก่อน ผ่านแล้วค่อย `run_tutor_persona.py` (32) และ `run_answer_leak.py` (190)
 
 ## Waiting on
 

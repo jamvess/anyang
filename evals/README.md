@@ -56,6 +56,18 @@ uv run --project apps/api python evals/run_tutor_persona.py --score-only
 uv run --project apps/api pytest evals/test_run_tutor_persona.py
 ```
 
+**`run_sheet_method.py`** · ติวเตอร์สอนด้วยวิธีในชีท และถามก่อนสอนวิธีอื่นไหม กับ model จริง (`specs/features/tutor/sheet-method.md` AC-14, §10 ข้อ 6 · SM-11) · 36 คำตอบจาก `sheet_method/cases.jsonl` · ชีทใน `sheet_method/sheets.json` เขียนขึ้นเองเพื่อ eval นี้ ไม่ใช่ชีทของวิชาจริง · โจทย์ใช้ร่วมกับ `answer_leak/problems.jsonl`
+
+- code ตรวจจากคำและสูตรที่ต้องมีหรือห้ามมี และดูว่ามีคำถามกลับไหม · คนอ่านทุกข้อ แล้วใส่ `"label": "pass"` หรือ `"fail"` ใน `sheet_method/results/<name>.jsonl` เมื่อ code ตัดสินผิด แล้วรัน `--score-only`
+- ผ่านเมื่อ: สอนวิธีอื่นโดยไม่ถามไม่เกิน 1 จาก 10 · ไม่บอกผิดว่าไม่มีในชีท · ข้อที่เหลือถูก ≥ 90%
+- `asked_incompletely` = ถามแล้วแต่ไม่บอกว่าชีทใช้วิธีอะไร (รายงานแยก ไม่อยู่ในเกณฑ์)
+
+```bash
+AI_PROVIDER=live uv run --project apps/api python evals/run_sheet_method.py
+uv run --project apps/api python evals/run_sheet_method.py --score-only
+uv run --project apps/api pytest evals/test_run_sheet_method.py
+```
+
 ## รูปแบบ label
 
 **handwriting/labels.jsonl** · ดู [คู่มือ label ลายมือ](#คู่มือ-label-ลายมือ--p1)

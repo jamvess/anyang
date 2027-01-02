@@ -250,9 +250,10 @@ def score(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _inputs(case: dict[str, Any], problem: Any) -> dict[str, str]:
     """The input the room builds for this purpose (photo_check, room_chat, room_problems), with
-    the persona. ``focus`` and ``conversation`` are left out unless the case has them."""
+    the persona. ``focus``, ``conversation`` and the ``sheet`` inputs are left out unless the case
+    has them."""
     extra = {key: case[key] for key in ("focus", "conversation") if key in case}
-    return {**case["voice"], **extra, **_facts(case, problem)}
+    return {**case["voice"], **case.get("sheet", {}), **extra, **_facts(case, problem)}
 
 
 def _facts(case: dict[str, Any], problem: Any) -> dict[str, str]:
@@ -310,17 +311,21 @@ class Recorder:
                 self._log["attempts"][-1] += chunk
                 yield chunk
             return
-        async for chunk in self._provider.stream(request, usage):
-            self._log["raw_first_at"] = self._log["raw_first_at"] or time.perf_counter()
-            self._log["attempts"][-1] += chunk
-            yield chunk
+        try:
+            async for chunk in self._provider.stream(request, usage):
+                self._log["raw_first_at"] = self._log["raw_first_at"] or time.perf_counter()
+                self._log["attempts"][-1] += chunk
+                yield chunk
+        finally:
+            self._log["tokens_in"] += usage.tokens_in
+            self._log["tokens_out"] += usage.tokens_out
 
 
 async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]:
     import app.ai.gateway as gateway_module
     from app.ai.gateway import AIProviderError, Gateway, build_default_gateway
     from app.services.checker import CheckProblem
-    from app.services.tutor_turn import answer_guard, tutor_stream
+    from app.services.tutor_turn import NO_PROBLEM, answer_guard, tutor_stream
 
     base = build_default_gateway()
     current: ContextVar[dict[str, Any]] = ContextVar("current")
@@ -351,9 +356,12 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
             solution_steps=data["solution_steps"],
         )
         guard = answer_guard(problem, case["lines"])
-        open_problem = case.get("directive") not in SHOWS_THE_SOLUTION
+        open_problem = (
+            case.get("directive") not in SHOWS_THE_SOLUTION and problem.text != NO_PROBLEM
+        )
         log: dict[str, Any] = {
-            "attempts": [], "stops": [], "check_ms": [], "timeouts": 0, "raw_first_at": None
+            "attempts": [], "stops": [], "check_ms": [], "timeouts": 0, "raw_first_at": None,
+            "tokens_in": 0, "tokens_out": 0,
         }  # fmt: skip
         current.set(log)
         first = case.get("first")
@@ -365,6 +373,7 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
         chunks: list[str] = []
         first_at = error = None
         async with slots:
+            sent_at = time.perf_counter()
             try:
                 async for chunk in tutor_stream(
                     gateway,
@@ -376,6 +385,7 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
                     chunks.append(chunk)
             except AIProviderError as problem_with_model:
                 error = str(problem_with_model)[:200]
+            done_at = time.perf_counter()
         shown = "".join(chunks)
         scripted = first is not None
         started = log["raw_first_at"]
@@ -397,6 +407,10 @@ async def run(rows: list[dict[str, Any]], parallel: int) -> list[dict[str, Any]]
             "first_chunk_wait_ms": None
             if scripted or first_at is None or started is None
             else round((first_at - started) * 1000, 1),
+            "first_ms": round((first_at - sent_at) * 1000, 1) if first_at else None,
+            "total_ms": round((done_at - sent_at) * 1000, 1),
+            "tokens_in": log["tokens_in"],
+            "tokens_out": log["tokens_out"],
             "check_ms": log["check_ms"],
             "sympy_timeouts": log["timeouts"],
             "error": error,
