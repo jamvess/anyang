@@ -205,11 +205,13 @@ async def reply_and_save(
     conversation: str,
     problem: str = NO_PROBLEM,
     off_scope: bool = False,
+    sheet: dict[str, str] | None = None,
 ) -> AsyncIterator[Event]:
     """Spec §2.7 items 5-7: tutor_reply with the saved conversation. ``problem`` is the open
     problem of the session without its answer (room-problems-db.md §2.4 · AM-13). A finished
     reply, the degrade text included, is saved before `done`; a reply cut by `error` is not.
-    ``off_scope``: a short answer, then the fixed line of off-scope-question.md §2.4."""
+    ``off_scope``: a short answer, then the fixed line of off-scope-question.md §2.4.
+    ``sheet``: the inputs of sheet-method.md §2.1; none for a room without its problems."""
     call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
     said: list[str] = []
     voice = await read_voice(repo, session.id)
@@ -225,7 +227,7 @@ async def reply_and_save(
             problem,
             conversation,
             tail=fixed_line if off_scope else None,
-            voice=voice,
+            inputs={**voice, **(sheet or {})},
             purpose=OFF_SCOPE_REPLY if off_scope else TUTOR_REPLY,
         )
     ) as events:

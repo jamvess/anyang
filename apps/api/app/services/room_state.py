@@ -254,6 +254,14 @@ class RoomState(Protocol):
         The demo states do not route."""
         ...
 
+    async def sheet(
+        self, key: str, topic_id: str | None, scope: Scope | None = None
+    ) -> dict[str, str]:
+        """The sheet's inputs of the tutor's prompts for this topic (sheet-method.md §2.1).
+        ``scope``: what this turn has read already. Empty when this state has no sheets: the
+        prompt's defaults apply."""
+        ...
+
 
 class InMemoryRoomState:
     def __init__(self) -> None:
@@ -338,6 +346,11 @@ class InMemoryRoomState:
 
     async def scope(self, key: str) -> Scope:
         return UNKNOWN_SCOPE
+
+    async def sheet(
+        self, key: str, topic_id: str | None, scope: Scope | None = None
+    ) -> dict[str, str]:
+        return {}
 
 
 @lru_cache

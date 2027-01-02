@@ -49,7 +49,14 @@ from app.domain.spacing import (
 from app.domain.stage_machine import Answer, covered, next_step
 from app.models.room import ProblemEvent, ProgressCardEvent
 from app.request_context import get_request_id
-from app.services import room_db, room_end_offer, room_intent, room_problems, room_stages
+from app.services import (
+    room_db,
+    room_end_offer,
+    room_intent,
+    room_problems,
+    room_sheet,
+    room_stages,
+)
 from app.services.checker import CheckProblem
 from app.services.room_buddy import Answered, BuddyRoom
 from app.services.room_state import (
@@ -480,6 +487,14 @@ class DbRoomState:
 
     async def scope(self, key: str) -> Scope:
         return await room_intent.read_scope(self._problems, self._session)
+
+    async def sheet(
+        self, key: str, topic_id: str | None, scope: Scope | None = None
+    ) -> dict[str, str]:
+        if topic_id is None:
+            return {}
+        topics = (scope or await self.scope(key)).facts
+        return await room_sheet.read_sheet(self._problems, topics, UUID(topic_id))
 
     async def buddy_scene(
         self, key: str, answered: PendingProblem, explanation: str

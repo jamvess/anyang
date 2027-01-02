@@ -19,7 +19,7 @@ from contextlib import aclosing
 
 from app.ai.call_context import AICallContext
 from app.ai.gateway import Gateway
-from app.domain.intent import Intent
+from app.domain.intent import UNKNOWN_SCOPE, Intent, Scope
 from app.models.check import TypedAnswer
 from app.models.room import DoneEvent, TokenEvent
 from app.services import room_intent
@@ -57,8 +57,9 @@ async def text_message_events(
     saved = await state.remember(key, STUDENT, text)
 
     intent: Intent = "other"
+    scope = UNKNOWN_SCOPE
     if local and pending:
-        typed, intent = await _read(
+        typed, intent, scope = await _read(
             gateway, state, key, problem, conversation, text, call_context, route
         )
         if (tag := room_intent.saved_intent(intent)) is not None:
@@ -92,7 +93,10 @@ async def text_message_events(
     # What the student typed is not checked, so the tutor may not repeat it as the answer
     # (answer-leak-stream.md §2.4).
     guard = answer_guard(pending.problem) if pending else None
-    voice = await state.tutor_voice(key)
+    inputs = await state.tutor_voice(key)
+    if pending and intent != "off_scope":  # the short answer needs no sheet (sheet-method.md AC-9)
+        sheet = await state.sheet(key, pending.topic_id, scope)
+        inputs = {**inputs, **sheet, "topics": scope.topics}
     async with aclosing(
         reply_events(
             gateway,
@@ -102,7 +106,7 @@ async def text_message_events(
             conversation,
             remember_reply,
             guard,
-            voice,
+            inputs,
             OFF_SCOPE_REPLY if intent == "off_scope" else TUTOR_REPLY,
         )
     ) as events:
@@ -119,23 +123,26 @@ async def _read(
     text: str,
     call_context: AICallContext | None,
     route: bool,
-) -> tuple[TypedAnswer | None, Intent]:
+) -> tuple[TypedAnswer | None, Intent, Scope]:
     """`typed_answer`, and `route_intent` at the same time when the room routes (§2.2 item 3:
     no extra wait while a problem is pending). The scope is read on the router's side only, so
     an answer does not wait for it (off-scope-question.md §2.1 item 4)."""
 
-    async def routed() -> Intent:
+    async def routed() -> tuple[Intent, Scope]:
         scope = await state.scope(key)
-        return await room_intent.route_intent(
+        intent = await room_intent.route_intent(
             gateway, problem, conversation, text, scope, call_context
         )
+        return intent, scope
 
     if not route:
-        return await _typed_answer(gateway, problem, conversation, text, call_context), "other"
-    return await asyncio.gather(
+        typed = await _typed_answer(gateway, problem, conversation, text, call_context)
+        return typed, "other", UNKNOWN_SCOPE
+    typed, (intent, scope) = await asyncio.gather(
         _typed_answer(gateway, problem, conversation, text, call_context),
         routed(),
     )
+    return typed, intent, scope
 
 
 async def _distress(

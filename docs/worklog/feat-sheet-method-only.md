@@ -13,7 +13,7 @@
 - [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec (รวมไฟล์ shared ที่จะแก้: `config/ai.yaml`, `specs/system/ai-orchestration.md`)
 - [x] 3. 🤖 เขียน test ให้แดง
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 โค้ด + prompt version ใหม่ของ `tutor_reply` และ `explain_check` ให้ test เขียว
+- [x] 5. 🤖 โค้ด + prompt version ใหม่ของ `tutor_reply` และ `explain_check` ให้ test เขียว
 - [ ] 6. 🤖 golden set: คำถามที่ชีทมีวิธี / ไม่มีวิธี / ผู้เรียนตกลงแล้ว · 🙋 Jam ok ก่อนรันบน Vertex และดูตัวอย่างคำตอบ
 - [ ] 7. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
 
@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 5: โค้ด + `tutor_reply/v4`, `explain_check/v5`, `config/ai.yaml`, แก้ spec ตาม §11
+ขั้น 6: `evals/sheet_method/cases.jsonl` (ราว 36 ข้อ) + `evals/run_sheet_method.py` + test ของ script · ขอ ok จาก Jam ก่อนรันบน Vertex ทุกครั้ง แล้วรัน `run_tutor_persona.py` (32) และ `run_answer_leak.py` (190) ซ้ำ
 
 ## Waiting on
 
@@ -44,3 +44,4 @@
 - ตอนนี้เนื้อหาเอกสาร (`source_chunks` · `session.grounding_chunks` = 4) เข้าแค่ `generate_problem` · `explain_check` v4 เห็นแค่ `solution_steps` ตอนเฉลย (ตอนใบ้เป็น "none") · `tutor_reply` v3 ไม่เห็นเอกสารเลย · `check_answer` v2 ก็ไม่เห็น จึงบอก `method: other` จากการเดา
 - `prompts/_shared/source_policy.md` มีกฎนี้แล้วแต่ไม่มี prompt ไหนใช้
 - ลองโค้ดร่างกับ test แล้วเอาออก: เขียว 48/48, ใส่ความผิด 16 แบบ test จับได้ครบ, unit ทั้งชุดแดงแค่ 3 test ที่ล็อกเลข version
+- ขั้น 5: red → green 1 รอบ (โค้ดร่างจากตอนลอง test ใช้ต่อได้) · unit 3,720 ผ่าน, skip 1

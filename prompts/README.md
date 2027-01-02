@@ -4,7 +4,7 @@
 
 ```
 prompts/
-├─ _shared/source_policy.md     # กฎ RAG-grounded (ai-orchestration §1.4) ใส่ใน tutor prompts
+├─ _shared/source_policy.md     # กฎ RAG-grounded (ai-orchestration §1.4) เขียนเต็มใน tutor_reply v4 และ explain_check v5
 ├─ extract_answer/v1.md
 ├─ check_answer/v1.md
 ├─ tutor_reply/v1.md
