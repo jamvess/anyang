@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, apiSSE } from "@/lib/auth";
 import { createHttpOcrConfirm, createHttpSessionEnd, createHttpTransport } from "@/lib/httpTransport";
 import type { SSEEvent } from "@/lib/sse";
@@ -58,12 +58,23 @@ async function openRoom(prepId: string, signal: AbortSignal): Promise<Extract<St
 export function TutorRoom({ prepId }: { prepId: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // Next hides this page with its state when the learner leaves (e.g. to the scope page) and opens the
+  // room again on return. ChatRoom keeps its state (typed text, drawing) unless the session is another
+  // one or a reply was cut off: then it starts fresh from the saved messages (scope-edit-entry.md §2.1 item 5).
+  const [freshRoom, setFreshRoom] = useState(0);
+  const interrupted = useRef(false);
+  const onInterrupted = useCallback(() => void (interrupted.current = true), []);
 
   useEffect(() => {
     // Aborting on cleanup also cancels the opening stream when the room is left.
     const controller = new AbortController();
     openRoom(prepId, controller.signal).then(
-      (ready) => !controller.signal.aborted && setState(ready),
+      (ready) => {
+        if (controller.signal.aborted) return;
+        if (interrupted.current) setFreshRoom((n) => n + 1);
+        interrupted.current = false;
+        setState(ready);
+      },
       (e) => {
         if (controller.signal.aborted) return;
         const notFound = e instanceof ApiError && e.status === 404;
@@ -86,11 +97,14 @@ export function TutorRoom({ prepId }: { prepId: string }) {
   if (state.kind === "ready") {
     return (
       <ChatRoom
+        key={`${state.room.session_id}:${freshRoom}`}
         room={state.room}
         sendMessage={sendMessage}
         confirmOcr={confirmOcr}
         opening={state.opening}
         endSession={endSession}
+        scopeHref={`/preps/${prepId}/scope`}
+        onInterrupted={onInterrupted}
         // After the end, open the prep's room again: no open session, so a new one starts (session-end-ui.md §2.3).
         newSession={{ href: `/preps/${prepId}/room`, onOpen: reopen }}
       />

@@ -3,6 +3,7 @@
 export const roomStrings = {
   daysLeft: (n: number) => `สอบใน ${n} วัน`,
   exitRoom: "ออกจากห้องติว",
+  scope: "ขอบเขต",
   // Ending the session (specs/features/tutor/session-end-ui.md §2.6).
   endSession: "จบการติว",
   sessionEnded: "จบการติวรอบนี้แล้ว",

@@ -2,6 +2,7 @@
 
 export const scopeStrings = {
   title: "ตรวจขอบเขตก่อนเริ่ม",
+  titleConfirmed: "ขอบเขตที่เตรียมสอบ",
   subtitle: (prep: string, daysLeft: number) => `${prep} · สอบใน ${daysLeft} วัน · AI เรียงลำดับให้แล้ว`,
   loading: "กำลังโหลดขอบเขต…",
   loadFailed: "โหลดขอบเขตไม่สำเร็จ",
@@ -23,6 +24,7 @@ export const scopeStrings = {
   aiNote: (note: string) => `AI: ${note}`,
   unmapped: (n: number) => `ข้อสอบที่ไม่เข้าหัวข้อไหน · ${n} ข้อ`,
   unmappedHint: "ถ้าข้อนี้ควรอยู่ในขอบเขต กด “ขอแก้ก่อน” แล้วบอก AI",
+  unmappedHintConfirmed: "ถ้าข้อนี้ควรอยู่ในขอบเขต กด “แก้ขอบเขต” แล้วบอก AI",
   edit: "ขอแก้ก่อน",
   confirm: "ยืนยันขอบเขตนี้",
   confirmFailed: "ยืนยันไม่สำเร็จ ลองอีกครั้งนะ",
@@ -30,6 +32,7 @@ export const scopeStrings = {
   hint: "กด “ยืนยันขอบเขตนี้” ถ้าโอเคแล้ว หรือ “ขอแก้ก่อน” ถ้าอยากปรับ",
   confirmed: "ยืนยันขอบเขตแล้ว",
   toRoom: "ไปห้องติว",
+  editConfirmed: "แก้ขอบเขต",
   // S13 · scope-chat-web.md §2.1–§2.4
   liveTitle: "ขอบเขต · อัปเดตสด",
   finish: "แก้เสร็จแล้ว",
