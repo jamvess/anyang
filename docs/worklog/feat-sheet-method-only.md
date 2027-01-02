@@ -9,8 +9,8 @@
 
 ## Plan
 
-- [ ] 1. 🤖 ร่าง spec `specs/features/tutor/sheet-method.md` พร้อม open questions
-- [ ] 2. 🙋 Jam ตัดสิน open questions และ ok spec (รวมไฟล์ shared ที่จะแก้: `config/ai.yaml`, `specs/system/ai-orchestration.md`)
+- [x] 1. 🤖 ร่าง spec `specs/features/tutor/sheet-method.md` พร้อม open questions
+- [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec (รวมไฟล์ shared ที่จะแก้: `config/ai.yaml`, `specs/system/ai-orchestration.md`)
 - [ ] 3. 🤖 เขียน test ให้แดง
 - [ ] 4. 🙋 Jam review test
 - [ ] 5. 🤖 โค้ด + prompt version ใหม่ของ `tutor_reply` และ `explain_check` ให้ test เขียว
@@ -28,10 +28,11 @@
 ## Decisions
 
 - 2027-01-02 · Jam เลือกทำต่อจาก SM-10
+- 2027-01-02 · Jam ok §10 ทั้ง 6 ข้อตามข้อเสนอ (ก) และให้แก้ `config/ai.yaml`, `ai-orchestration.md`
 
 ## Next step
 
-ขั้น 1: ร่าง spec
+ขั้น 3: เขียน `tests/unit/test_sheet_method_room.py`, แถวใน `test_prompt_data_blocks.py` และ `tests/integration/test_sheet_method_db.py` ให้แดง
 
 ## Waiting on
 
