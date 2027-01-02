@@ -118,16 +118,17 @@ def reply_events(
     conversation: str | None = None,
     tail: Tail | None = None,
     guard: AnswerGuard | None = None,
-    voice: Mapping[str, str] | None = None,
+    inputs: Mapping[str, str] | None = None,
     purpose: str = TUTOR_REPLY,
 ) -> AsyncIterator[Event]:
     """The tutor's reply to a text message (``tutor_reply``), as ``tutor_events``. ``problem``
     is the pending problem without its reference (AM-13 · demo-room.md §2 C); ``conversation``
     the recent turns, already escaped (§2 E); left out, the prompt's default applies.
-    ``guard`` goes with a pending problem (``answer_guard``); ``voice`` is the persona of the
-    room on the database (tutor-persona-prompts.md §2.2). ``purpose`` is ``OFF_SCOPE_REPLY`` for
-    a question outside the scope, with the same inputs."""
-    values = {**(voice or {}), "message": text, "problem": problem}
+    ``guard`` goes with a pending problem (``answer_guard``); ``inputs`` are the other inputs of
+    the room on the database: the persona (tutor-persona-prompts.md §2.2) and, for
+    ``tutor_reply``, the sheet (sheet-method.md §2.1). ``purpose`` is ``OFF_SCOPE_REPLY`` for a
+    question outside the scope, which gets no sheet."""
+    values = {**(inputs or {}), "message": text, "problem": problem}
     if conversation is not None:
         values["conversation"] = conversation
     return tutor_events(gateway, purpose, values, call_context, tail, guard)

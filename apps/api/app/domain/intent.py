@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.domain.phrases import has_phrase
+from app.domain.room import TopicFacts
 
 # What `route_intent` returns (§3); `other` keeps the room's older paths (§2.2 item 4).
 Intent = Literal["distress", "emotion", "off_topic", "off_scope", "other"]
@@ -23,6 +24,8 @@ class Scope:
 
     topics: str = NO_TOPICS
     excluded: str = NO_TOPICS
+    # The rows the names come from, so a turn reads them once (sheet-method.md §2.1 item 3).
+    facts: tuple[TopicFacts, ...] = ()
 
 
 UNKNOWN_SCOPE = Scope()

@@ -20,7 +20,7 @@ from app.auth import AuthContext, get_auth, get_user_db
 from app.db.errors import unavailable
 from app.domain.room import BuddyFacts
 
-_SESSION_COLUMNS = "id,exam_prep_id,started_at,ended_at"
+_SESSION_COLUMNS = "id,exam_prep_id,started_at,ended_at,current_topic_id"
 _MESSAGE_COLUMNS = (
     "id,role,content,card,input_mode,attachment_path,attachment_name,created_at,intent"
 )
@@ -46,6 +46,7 @@ class SessionRecord:
     exam_prep_id: UUID
     started_at: datetime
     ended_at: datetime | None
+    current_topic_id: UUID | None = None  # the planner's last topic (sheet-method.md §2.1)
 
 
 @dataclass(frozen=True)
@@ -145,6 +146,7 @@ def _session(row: dict[str, Any]) -> SessionRecord:
         exam_prep_id=UUID(row["exam_prep_id"]),
         started_at=datetime.fromisoformat(row["started_at"]),
         ended_at=datetime.fromisoformat(ended) if ended else None,
+        current_topic_id=_uuid(row["current_topic_id"]),
     )
 
 

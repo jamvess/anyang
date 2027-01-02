@@ -491,7 +491,7 @@ def test_AM13_tutor_reply_gets_the_problem_without_its_reference(client):
     assert P1.problem.text in request.prompt
     assert P1.problem.reference_answer not in request.prompt
     assert "ข้อนี้เริ่มยังไง" in request.prompt
-    assert get_settings().ai.purposes["tutor_reply"].prompt == "v3"
+    assert get_settings().ai.purposes["tutor_reply"].prompt == "v4"
 
 
 # --- E · the tutor remembers the room, and the screen has no made-up history -------------
@@ -1407,8 +1407,8 @@ def test_AI01_hint_ladder_prompts_and_config():
     # AC-50
     settings = get_settings()
     purposes = settings.ai.purposes
-    assert purposes["explain_check"].prompt == "v4"
-    assert purposes["typed_answer"].prompt == "v2"
+    assert purposes["explain_check"].prompt == "v5"
+    assert purposes["typed_answer"].prompt == "v3"
     for purpose, version in (("explain_check", 3), ("typed_answer", 2)):
         text = (settings.env.prompts_dir / purpose / f"v{version}.md").read_text("utf-8")
         front = text.split("---")[1]

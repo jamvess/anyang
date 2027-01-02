@@ -66,7 +66,14 @@ from app.models.room import (
     bare_content_type,
 )
 from app.rate_limit import RATE_LIMITED_DOCS, chat_rate_limit
-from app.services import room_db, room_intent, room_problems, room_progress, session_end
+from app.services import (
+    room_db,
+    room_intent,
+    room_problems,
+    room_progress,
+    room_sheet,
+    session_end,
+)
 from app.services.dev_uploads import (
     LocalImageStore,
     get_local_mode,
@@ -400,12 +407,16 @@ async def _send_and_save(
     # intent is set on the saved message. Only the room with its problems, like a progress
     # request (§2.1 item 1 · Jam 2026-12-26): with a token on Supabase it always has them.
     intent: Intent = "other"
+    sheet: dict[str, str] = {}
     if problems is not None:
         call_context = AICallContext(auth.tenant_id, auth.user_id, session.id)
         scope = await room_intent.read_scope(problems, session)
         intent = await room_intent.route_intent(
             gateway, NO_PROBLEM, found.conversation, text, scope, call_context
         )
+        if intent not in ("distress", "off_scope"):  # sheet-method.md AC-9
+            source = await room_sheet.read_sheet(problems, scope.facts, session.current_topic_id)
+            sheet = {**source, "topics": scope.topics}
     if (tag := room_intent.saved_intent(intent)) is not None:
         await room_intent.set_intent(repo, session, found.message_id, tag)
     if intent == "distress":
@@ -420,6 +431,7 @@ async def _send_and_save(
             found.conversation,
             NO_PROBLEM,
             off_scope=intent == "off_scope",
+            sheet=sheet,
         )
     )
 

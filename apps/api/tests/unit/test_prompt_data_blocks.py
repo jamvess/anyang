@@ -198,7 +198,8 @@ def test_AI01_normal_values_reach_the_model_unchanged(path: Path, value: str) ->
 
     rendered, _ = gateway_module._render(prompt, values)
 
-    assert rendered == PLACEHOLDER.sub(lambda m: values[m.group(1)], body)
+    chosen = gateway_module._choose(body, values)  # `{{#if}}`: test_prompt_conditions.py
+    assert rendered == PLACEHOLDER.sub(lambda m: values[m.group(1)], chosen)
 
 
 # --- callers -------------------------------------------------------------------------
@@ -252,6 +253,7 @@ OUTSIDE_BY_PROMPT = {
     "explain_check/v2": set(),
     "explain_check/v3": set(),
     "explain_check/v4": set(),
+    "explain_check/v5": set(),  # sheet-method.md AC-13
     "extract_answer/v1": set(),
     "extract_topics_local/v1": {"file_name", "material_kind"},
     "extract_topics_local/v2": {"file_name", "material_kind"},
@@ -272,8 +274,10 @@ OUTSIDE_BY_PROMPT = {
     "tutor_reply/v1": set(),
     "tutor_reply/v2": set(),
     "tutor_reply/v3": set(),
+    "tutor_reply/v4": set(),  # sheet-method.md AC-13
     "typed_answer/v1": set(),
     "typed_answer/v2": set(),
+    "typed_answer/v3": set(),
     "vision_extract/v1": {"file_name", "page_no"},
     "vision_extract_pages/v1": {"file_name", "page_count"},
 }

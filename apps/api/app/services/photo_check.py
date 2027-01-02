@@ -461,7 +461,9 @@ async def _explanation(
     guard = answer_guard(pending.problem, lines) if directive in SAME_PROBLEM_AGAIN else None
     # The persona of the turn (tutor-persona-prompts.md §2.3): it changes the words, never the
     # directive or the verdict, which are decided by now.
-    explain_input = {**await state.tutor_voice(key), **explain_input}
+    # The topic's sheet, read only now: the verdict is sent already (sheet-method.md §2.1).
+    sheet = await state.sheet(key, pending.topic_id)
+    explain_input = {**await state.tutor_voice(key), **sheet, **explain_input}
     scene_ids: list[UUID] = []  # the buddy's messages, for done (buddy-room.md §2.5 item 1)
 
     async def after_explaining(explanation: str) -> AsyncIterator[Event]:

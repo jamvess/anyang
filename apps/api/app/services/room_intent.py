@@ -58,6 +58,7 @@ async def read_scope(problems: ProblemRepository, session: SessionRecord) -> Sco
     return Scope(
         lines([t.name for t in usable_topics(topics)]),
         lines([t.name for t in topics if t.status == "excluded"]),
+        tuple(topics),
     )
 
 
