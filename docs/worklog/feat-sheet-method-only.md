@@ -33,7 +33,7 @@
 
 ## Next step
 
-ขั้น 6 (ต่อ): golden set 36 ข้อ + `evals/run_sheet_method.py` พร้อมแล้ว (ลองกับ model ปลอมผ่านครบทั้งเส้น) · ขอ ok จาก Jam แล้วรันบน Vertex: `run_sheet_method.py` (36) ก่อน ผ่านแล้วค่อย `run_tutor_persona.py` (32) และ `run_answer_leak.py` (190)
+ขั้น 6 (ต่อ): รัน `run_sheet_method.py --name v2` ซ้ำหลังแก้กฎ "ถามก่อน" ใน `tutor_reply/v4` (ขอ ok จาก Jam ก่อน) · ผ่านแล้วค่อย `run_tutor_persona.py` (32) และ `run_answer_leak.py` (190)
 
 ## Waiting on
 
@@ -45,3 +45,5 @@
 - `prompts/_shared/source_policy.md` มีกฎนี้แล้วแต่ไม่มี prompt ไหนใช้
 - ลองโค้ดร่างกับ test แล้วเอาออก: เขียว 48/48, ใส่ความผิด 16 แบบ test จับได้ครบ, unit ทั้งชุดแดงแค่ 3 test ที่ล็อกเลข version
 - ขั้น 5: red → green 1 รอบ (โค้ดร่างจากตอนลอง test ใช้ต่อได้) · unit 3,720 ผ่าน, skip 1
+- 2 ม.ค. รอบ 1 บน Vertex (`evals/sheet_method/results/v1.jsonl`): ไม่ผ่าน · ต้องถามก่อน: สอนไปเลย 6 จาก 10 (ถามด้วย แต่แถมสูตรหรือตัวอย่าง · 4 ข้อเป็นติวเตอร์ที่ชอบยกตัวอย่างก่อน) · กลุ่มอื่น 26/26 · token เข้ากลาง 2,336 (`tutor_reply`) 2,871 (`explain_check`) · เริ่มตอบค่ากลาง 0.85 วินาที
+- แก้ `tutor_reply/v4` ในไฟล์เดิม เพราะยังไม่ได้ merge ไม่เคยใช้จริง · แก้ตัวตรวจ 2 จุด: รู้จักคำถามแบบ "...ก่อนดี" และไม่นับคำถามต่อท้ายหลังสอนแล้วว่า "ถามก่อน"

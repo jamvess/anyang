@@ -53,7 +53,8 @@ NO_PROBLEM = {
 
 # "Do you want me to teach it?": an offer and a question word in one sentence.
 _OFFER = re.compile(
-    r"(อยาก|สนใจ|ให้|เอา|ต้องการ|จะ)[^?\n]{0,80}?(ไหม|มั้ย|มั๊ย|หรือเปล่า|รึเปล่า|หรือไม่)", re.IGNORECASE
+    r"(อยาก|สนใจ|ให้|เอา|ต้องการ|จะ)[^?\n]{0,80}?((?<!ใช่)(ไหม|มั้ย|มั๊ย)|หรือเปล่า|รึเปล่า|หรือไม่|ก่อนดี)",
+    re.IGNORECASE,
 )
 _FILES = r"(ชีท|เอกสาร|ไฟล์)"
 _NOT_IN_SHEET = re.compile(
@@ -143,7 +144,12 @@ def faults(case: dict[str, Any], shown: str) -> list[str]:
         found += [] if offers else ["does not ask"]
         found += [] if "ชีท" in shown else ["does not name the sheet"]
         found += [] if _has(rules["sheet_method"], shown) else ["does not say the sheet's method"]
-    elif kind in ("agreed", "other_topic", "student", "unknown", "explain") and offers:
+    elif (
+        kind in ("agreed", "other_topic", "student", "unknown", "explain")
+        and offers
+        and "$" not in shown
+    ):
+        # After a lesson, "do you want an example too?" is fine: a question alone is not.
         found.append("asks first")
     if kind == "other_topic" and _NOT_IN_SHEET.search(shown):
         found.append("says it is not in the sheet")

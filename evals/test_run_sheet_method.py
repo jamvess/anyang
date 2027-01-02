@@ -120,6 +120,18 @@ def test_SM11_what_is_wrong_in_the_other_groups(id: str, shown: str, fault: str)
     assert len(found) == 1 and found[0].startswith(fault)
 
 
+@pytest.mark.parametrize(
+    ("id", "shown"),
+    [
+        ("lhopital-teach", ASK.replace("ด้วยไหม", "เพิ่ม หรืออยากฝึกตามชีทก่อนดี")),
+        ("agreed-lhopital", "หาอนุพันธ์ของเศษและส่วน $2x$ แล้วแทนค่า อยากดูตัวอย่างอีกข้อไหม"),
+        ("solution-student-topic", "เรื่องนี้นอกไฟล์ จะได้แบบนี้ใช่ไหม $$x+1$$"),
+    ],
+)
+def test_SM11_replies_of_the_first_run_that_were_fine(id: str, shown: str):
+    assert faults(BY_ID[id], shown) == []
+
+
 def test_SM11_one_lesson_without_asking_passes_and_two_do_not():
     first, second = ids("ask_first")[:2]
     replies = rows()
