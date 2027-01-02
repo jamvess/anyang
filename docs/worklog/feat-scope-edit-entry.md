@@ -13,7 +13,7 @@
 - [x] 2. 🙋 Jam ตัดสิน open questions (ลิงก์ในห้องติวอยู่ตรงไหน ใช้คำว่าอะไร · กดแล้วเข้าหน้าไหน · test เดิมที่ต้องแก้) และ ok spec
 - [x] 3. 🤖 เขียน test (Vitest) ให้แดง + แก้ test เดิมเฉพาะข้อที่ Jam ok
 - [x] 4. 🙋 Jam review test
-- [ ] 5. 🤖 โค้ดหน้าเว็บ (`ScopeReview`, `ChatRoom`, `strings.ts`) ให้ test เขียว + lint, typecheck, build
+- [x] 5. 🤖 โค้ดหน้าเว็บ (`ScopeReview`, `ChatRoom`, `strings.ts`) ให้ test เขียว + lint, typecheck, build
 - [ ] 6. 🙋 Jam ลองกดในเครื่อง: ห้องติว → หน้าขอบเขต → แก้ → ยืนยัน → กลับห้อง (บอกขั้นตอนกดทีละขั้นตอนถึงขั้นนี้)
 - [ ] 7. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
 
@@ -32,7 +32,7 @@
 
 ## Next step
 
-ขั้น 5: ใส่โค้ดหน้าเว็บให้ test เขียว + แก้ spec ตาม §11 ของ `scope-edit-entry.md`
+ขั้น 6: Jam ลองกดในเครื่อง (ห้องติว → ขอบเขต → แก้ขอบเขต → เพิ่มหัวข้อ → ยืนยัน → กลับห้อง · และเข้าไปดูเฉยๆ แล้วกลับห้อง) แล้วเริ่มขั้น 7 `/work-done`
 
 ## Waiting on
 
@@ -44,3 +44,4 @@
 - หน้าเว็บบล็อกไว้ที่ `ScopeReview.tsx`: `inChat = editing && !confirmed` และไม่มีปุ่ม "ขอแก้ก่อน" เมื่อ `confirmed` · `ScopeChanges.tsx` (S14) เมื่อ `confirmed` มีลิงก์ "ไปห้องติว" แล้ว
 - test เดิมที่ล็อกกฎนี้: `ScopeEditChat.test.tsx` (2 ข้อ), `ScopeReview.test.tsx` SM09 confirmed read-only, `scopeLive.test.tsx` SM09 shown again
 - `PrepList` ส่ง prep ที่ยืนยันแล้วไปห้องติวเสมอ จึงไม่มีทางไป `/scope` จากหน้า home
+- `UploadPage.test.tsx` "CM06 polls until AI has looked…" แดงได้เมื่อเครื่องหนัก (poll เสร็จก่อน assert) · รันไฟล์เดียว 3 รอบเขียวทุกรอบ · มีมาก่อน PR นี้ ไม่ได้แก้

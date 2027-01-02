@@ -138,6 +138,10 @@ export function ScopeReview({
     setSeenStart(startEditing);
     setEditing(startEditing);
   }
+  // Editing a confirmed scope opens only from its own button, never from `?edit=1`, which stays in the
+  // history after a confirm (scope-edit-entry.md §2.3 item 4). The API makes the scope a draft at the
+  // first edit, so this stays on whatever the status becomes meanwhile.
+  const [editingConfirmed, setEditingConfirmed] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
   const [lines, setLines] = useState<Record<string, string>>({});
   // A new key starts the chat empty again (S14 "ย้อนไปแก้อีก" · §2.5 item 6 · self-review).
@@ -202,6 +206,7 @@ export function ScopeReview({
     setLines({});
     setChatKey((n) => n + 1);
     setEditing(false);
+    setEditingConfirmed(false);
     navigate(`/preps/${prepId}/scope/changes`);
   }
 
@@ -382,7 +387,7 @@ export function ScopeReview({
   // Zero-star topics (excluded) go last, faded; the rest by the API's order (spec OQ 3).
   const topics = sortTopics(scope.topics);
   const confirmed = scope.status === "confirmed";
-  const inChat = editing && !confirmed;
+  const inChat = editingConfirmed || (editing && !confirmed);
 
   const list = (
     <div>
@@ -454,7 +459,7 @@ export function ScopeReview({
               <QuestionItem key={q.id} q={q} />
             ))}
           </ul>
-          <p className="mt-2 text-xs text-zinc-500">{t.unmappedHint}</p>
+          <p className="mt-2 text-xs text-zinc-500">{confirmed ? t.unmappedHintConfirmed : t.unmappedHint}</p>
         </section>
   );
 
@@ -492,7 +497,7 @@ export function ScopeReview({
 
   return (
     <main className="mx-auto max-w-2xl px-8 py-8">
-      <h1 className="text-lg font-semibold">{t.title}</h1>
+      <h1 className="text-lg font-semibold">{confirmed ? t.titleConfirmed : t.title}</h1>
       <p className="mb-4 text-sm text-zinc-500">{t.subtitle(scope.prep_name, scope.days_left)}</p>
       {list}
       {unmapped}
@@ -500,9 +505,18 @@ export function ScopeReview({
       {confirmed ? (
         <div className="mt-6 text-sm">
           <p className="mb-1 text-zinc-500">{t.confirmed}</p>
-          <Link href={room} className="underline">
-            {t.toRoom}
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href={room} className="underline">
+              {t.toRoom}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setEditingConfirmed(true)}
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm"
+            >
+              {t.editConfirmed}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="mt-6">

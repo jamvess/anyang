@@ -91,6 +91,7 @@ export function TutorRoom({ prepId }: { prepId: string }) {
         confirmOcr={confirmOcr}
         opening={state.opening}
         endSession={endSession}
+        scopeHref={`/preps/${prepId}/scope`}
         // After the end, open the prep's room again: no open session, so a new one starts (session-end-ui.md §2.3).
         newSession={{ href: `/preps/${prepId}/room`, onOpen: reopen }}
       />

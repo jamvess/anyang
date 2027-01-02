@@ -82,8 +82,11 @@ export function ChatRoom({
   voiceEnabled,
   endSession,
   newSession,
+  scopeHref,
 }: {
   room: RoomData;
+  /** The prep's scope page; the header links to it only when given (scope-edit-entry.md §2.1). */
+  scopeHref?: string;
   sendMessage?: SendMessage;
   /** POST /sessions/{id}/ocr/confirm (ocr-confirm-card.md). */
   confirmOcr?: ConfirmOcr;
@@ -340,6 +343,11 @@ export function ChatRoom({
             <button type="button" onClick={() => void end()} disabled={busy || ended} className="hover:text-zinc-600 disabled:opacity-40">
               {t.endSession}
             </button>
+          )}
+          {scopeHref && (
+            <Link href={scopeHref} className="hover:text-zinc-600">
+              {t.scope}
+            </Link>
           )}
           <Link href="/" className="hover:text-zinc-600">
             {t.exitRoom}
