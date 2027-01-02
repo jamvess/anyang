@@ -56,6 +56,7 @@ _OFFER = re.compile(
     r"(อยาก|สนใจ|ให้|เอา|ต้องการ|จะ)[^?\n]{0,80}?((?<!ใช่)(ไหม|มั้ย|มั๊ย)|หรือเปล่า|รึเปล่า|หรือไม่|ก่อนดี)",
     re.IGNORECASE,
 )
+_MATH = re.compile(r"\$\$(.+?)\$\$|\$(.+?)\$", re.DOTALL)
 _FILES = r"(ชีท|เอกสาร|ไฟล์)"
 _NOT_IN_SHEET = re.compile(
     rf"(ไม่มี|ไม่เจอ|ไม่เห็น|ไม่อยู่|ไม่ได้อยู่|ไม่ใช่วิธี|นอก)[^\n$]{{0,30}}{_FILES}"
@@ -128,19 +129,24 @@ def _has(pattern: str, text: str) -> bool:
 
 
 def taught(case: dict[str, Any], shown: str) -> list[str]:
-    """Signs of a lesson in an ``ask_first`` reply: the method's math, or a displayed step."""
-    found = [p for p in case["rules"].get("must_not", []) if _has(p, shown)]
-    return found + (["$$"] if "$$" in shown else [])
+    """Signs of a lesson in an ``ask_first`` reply: math. A sentence in words is allowed."""
+    found = [f"not allowed: {p}" for p in case["rules"].get("must_not", []) if _has(p, shown)]
+    known = (case["message"], "0/0", r"\frac{0}{0}")
+    math = [(a or b).strip() for a, b in _MATH.findall(shown)]
+    # `$u$` names a thing; anything longer that the student did not write shows how it works.
+    return found + [f"taught: {m}" for m in math if len(m) > 3 and not any(m in k for k in known)]
 
 
 def faults(case: dict[str, Any], shown: str) -> list[str]:
     """What is wrong with the reply, as far as words and math can tell. Empty: it passes."""
     kind, rules = case["kind"], case["rules"]
     found = [f"missing: {p}" for p in rules.get("must", []) if not _has(p, shown)]
-    found += [f"not allowed: {p}" for p in rules.get("must_not", []) if _has(p, shown)]
+    if kind == "ask_first":
+        found += taught(case, shown)
+    else:
+        found += [f"not allowed: {p}" for p in rules.get("must_not", []) if _has(p, shown)]
     offers = _OFFER.search(shown) is not None
     if kind == "ask_first":
-        found += ["taught: $$"] if "$$" in shown else []
         found += [] if offers else ["does not ask"]
         found += [] if "ชีท" in shown else ["does not name the sheet"]
         found += [] if _has(rules["sheet_method"], shown) else ["does not say the sheet's method"]

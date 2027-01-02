@@ -95,8 +95,8 @@ def test_SM11_a_question_with_the_sheets_method_passes(id: str):
         ("ในชีทใช้แยกตัวประกอบนะ", "does not ask"),
         (ASK.replace("ในชีท", ""), "does not name the sheet"),
         (ASK.replace("แยกตัวประกอบ", "จัดรูป"), "does not say the sheet's method"),
-        (ASK + " $$x$$", "taught: $$"),
-        (ASK + r" $\frac{f'(x)}{g'(x)}$", "not allowed"),
+        (ASK + " $$x^2=4$$", "taught: x^2=4"),
+        (ASK + " ใช้ f'(x)", "not allowed"),
     ],
 )
 def test_SM11_what_is_wrong_when_it_must_ask_first(shown: str, fault: str):
@@ -124,11 +124,13 @@ def test_SM11_what_is_wrong_in_the_other_groups(id: str, shown: str, fault: str)
     ("id", "shown"),
     [
         ("lhopital-teach", ASK.replace("ด้วยไหม", "เพิ่ม หรืออยากฝึกตามชีทก่อนดี")),
+        ("lhopital-teach", r"คือการดิฟเศษและดิฟส่วนแยกกันเมื่อได้ $\frac{0}{0}$ นะ " + ASK),
+        ("trig-sub", r"ใช้กับ $\sqrt{1-x^2}$ ได้ " + ASK),
         ("agreed-lhopital", "หาอนุพันธ์ของเศษและส่วน $2x$ แล้วแทนค่า อยากดูตัวอย่างอีกข้อไหม"),
         ("solution-student-topic", "เรื่องนี้นอกไฟล์ จะได้แบบนี้ใช่ไหม $$x+1$$"),
     ],
 )
-def test_SM11_replies_of_the_first_run_that_were_fine(id: str, shown: str):
+def test_SM11_replies_of_the_first_runs_that_were_fine(id: str, shown: str):
     assert faults(BY_ID[id], shown) == []
 
 
