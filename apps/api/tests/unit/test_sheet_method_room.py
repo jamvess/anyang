@@ -420,6 +420,29 @@ def test_SA09_SM10_no_sheet_for_distress_or_outside_the_scope(room: Room, why: s
     assert reads == []
 
 
+@pytest.mark.parametrize("give_up", [False, True], ids=["agrees", "gives up"])
+def test_SM11_AM07_an_agreement_keeps_the_problem_open(room: Room, give_up: bool):
+    # AC-16: `typed_answer` sees the tutor's question, and its answer decides what happens
+    offer = "ในชีทส่วนของหัวข้อนี้ใช้แยกตัวประกอบ อยากให้สอนโลปิตาลด้วยไหม"
+    ask(room, True)
+    room.script(
+        typed_answer=[GIVE_UP if give_up else NOT_AN_ANSWER],  # after the one of `ask`
+        route_intent=[intent("other")],
+        explain_check=["ไม่เป็นไร"],
+        generate_problem=[generated()],
+    )
+    room.fake._script["tutor_reply"] = [offer, "โลปิตาลคือการดิฟเศษและส่วนแยกกัน"]
+    room.say("ใช้โลปิตาลได้ไหม")
+
+    events = room.say("เอา ขอดูวิธีทำหน่อย")
+
+    read = requests(room.fake, "typed_answer")[1]
+    assert offer in read.prompt and "เอา ขอดูวิธีทำหน่อย" in read.prompt
+    assert len(requests(room.fake, "tutor_reply")) == (1 if give_up else 2)
+    assert len(requests(room.fake, "explain_check")) == (1 if give_up else 0)
+    assert ("problem" in names(events)) is give_up
+
+
 # --- what does not change (AC-10 to AC-12) --------------------------------------------------------
 
 

@@ -277,6 +277,7 @@ OUTSIDE_BY_PROMPT = {
     "tutor_reply/v4": set(),  # sheet-method.md AC-13
     "typed_answer/v1": set(),
     "typed_answer/v2": set(),
+    "typed_answer/v3": set(),
     "vision_extract/v1": {"file_name", "page_no"},
     "vision_extract_pages/v1": {"file_name", "page_count"},
 }

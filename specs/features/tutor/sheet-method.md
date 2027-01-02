@@ -67,11 +67,16 @@
 
 ลำดับของ router, `off_scope_reply`, `open_session`, `generate_problem`, `check_answer` (ใช้ `solution_steps` ที่สร้างตามชีทบอก `method`), ฉาก buddy, event และสิ่งที่บันทึก
 
+### 2.6 คำตอบรับตอนมีโจทย์ค้าง (`typed_answer/v3`)
+
+ข้อความที่พิมพ์ตอนมีโจทย์ค้างผ่าน `typed_answer` ก่อน `tutor_reply` · ถ้าบรรทัดล่าสุดของติวเตอร์เสนอสอนวิธีอื่นหรือยกตัวอย่าง แล้วผู้เรียนตอบรับไม่ว่าด้วยคำไหน (เช่น "เอา ขอดูวิธีทำหน่อย") → `give_up = false` ข้อความไปที่ `tutor_reply` และโจทย์ยังค้าง · ขอเฉลยของโจทย์ข้อนี้เอง หรือไม่เอาแล้วขอเฉลย → ยังเป็นยอมแพ้ (`demo-room.md` §2 K ข้อ 6)
+
 ## 3. Inputs and outputs
 
 - `tutor_reply/v4` = input ของ v3 + `source_text`, `topic_source`, `topics` (default `none`, `unknown`, `none`)
 - กฎของ §2.2 ใน prompt แยกตาม `topic_source`: gateway ส่งเฉพาะกฎของค่าที่ได้ (`{{#if topic_source: …}}` · `prompts/README.md`) ติวเตอร์ที่เป็น `unknown` หรือ `student` จึงไม่เห็นกฎการถามก่อนเลย
 - `explain_check/v5` = input ของ v4 + `source_text`, `topic_source` (default `none`, `unknown`)
+- `typed_answer/v3` = input และ output เดิมของ v2
 - `SessionRecord` เพิ่ม `current_topic_id: UUID | None`
 - request และ SSE event ไม่เปลี่ยน
 
@@ -85,6 +90,7 @@
 - **AC-4 (SM-11)** ตารางของ `topic_source`: มี chunk → `sheet` ทั้ง `origin` doc และ user · ไม่มี chunk + `user` → `student` · ไม่มี chunk + `doc` → `unknown`
 - **AC-5 (SM-11, AM-07)** Given คำตอบผิดของโจทย์ในหัวข้อ t1 (จากรูปและจากการพิมพ์) Then `explain_check` ได้ `source_text` ของ t1 และ `topic_source = sheet` ทุก directive
 - **AC-6 (SM-11, AM-13)** ตอนใบ้ `reference_answer` และ `solution_steps` ยังเป็น `none` แม้มี `source_text`
+- **AC-16 (SM-11, AM-07)** Given โจทย์ค้าง และติวเตอร์เพิ่งถามว่าอยากให้สอนวิธีอื่นไหม When ผู้เรียนตอบรับ Then `typed_answer` เห็นคำถามนั้นในบทสนทนา · `give_up = false` → `tutor_reply` ตอบ ไม่เฉลย ไม่บันทึกผล โจทย์ยังค้าง
 
 **เวลาและความล้มเหลว**
 
@@ -119,6 +125,7 @@
 |---|---|
 | `tutor_reply` | prompt `v4` · ค่าอื่นเหมือนเดิม |
 | `explain_check` | prompt `v5` · ค่าอื่นเหมือนเดิม |
+| `typed_answer` | prompt `v3` · ค่าอื่นเหมือนเดิม · วัดบน Vertex 48 ข้อความ 2027-01-02 (`evals/sheet_method/results/typed-answer-v3.jsonl`): คำตอบรับ 23/23 · ยอมแพ้จริง 9/9 · "คำตอบคือ … ใช่ไหม" 16/16 (v2 อ่านคำตอบรับเป็นยอมแพ้ 2 จาก 13) |
 
 ไม่มี AI call เพิ่ม · input เพิ่มไม่เกิน `grounding_chunks` × `chunk_max_tokens` = 4 × 800 = 3,200 tokens ต่อครั้ง · วัด token และเวลาจริงตอนรัน golden set
 

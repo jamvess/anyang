@@ -1408,7 +1408,7 @@ def test_AI01_hint_ladder_prompts_and_config():
     settings = get_settings()
     purposes = settings.ai.purposes
     assert purposes["explain_check"].prompt == "v5"
-    assert purposes["typed_answer"].prompt == "v2"
+    assert purposes["typed_answer"].prompt == "v3"
     for purpose, version in (("explain_check", 3), ("typed_answer", 2)):
         text = (settings.env.prompts_dir / purpose / f"v{version}.md").read_text("utf-8")
         front = text.split("---")[1]

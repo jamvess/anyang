@@ -68,7 +68,7 @@ uv run --project apps/api python evals/run_sheet_method.py --score-only
 uv run --project apps/api pytest evals/test_run_sheet_method.py
 ```
 
-ผลที่รันแยกครั้งเดียว (2027-01-02): `sheet_method/results/v6-agreed-x5.jsonl` = กลุ่ม `agreed` ข้อละ 5 ครั้ง (ถามซ้ำ 1 จาก 25) · `typed-answer-agree.jsonl` = `typed_answer` v2 กับคำตอบรับหลังติวเตอร์ถามว่าอยากให้สอนวิธีอื่นไหม 13 แบบ + ยอมแพ้จริง 3 แบบ (อ่านคำตอบรับเป็นยอมแพ้ 2 จาก 13)
+ผลที่รันแยกครั้งเดียว (2027-01-02): `sheet_method/results/v6-agreed-x5.jsonl` = กลุ่ม `agreed` ข้อละ 5 ครั้ง (ถามซ้ำ 1 จาก 25) · `typed-answer-agree.jsonl` = `typed_answer` v2 กับคำตอบรับหลังติวเตอร์ถามว่าอยากให้สอนวิธีอื่นไหม 13 แบบ + ยอมแพ้จริง 3 แบบ (อ่านคำตอบรับเป็นยอมแพ้ 2 จาก 13) · `typed-answer-v3.jsonl` = `typed_answer` v3 กับ 16 แบบเดิม, คำตอบรับใหม่ 10, ยอมแพ้ใหม่ 6 และข้อความ `confirm` 16 (ถูกครบ 48)
 
 ## รูปแบบ label
 
