@@ -24,7 +24,7 @@ import {
   type Handler,
 } from "./scopeChatHelpers";
 
-// Spec: specs/features/scope/scope-edit-entry.md §2.2, §2.3 · AC-5 to AC-13, AC-tenant.
+// Spec: specs/features/scope/scope-edit-entry.md §2.2, §2.3 · AC-5 to AC-13, AC-17, AC-18, AC-tenant.
 // Editing a scope that is already confirmed. The API sets the scope back to `draft` at the first edit.
 
 vi.mock("@/lib/supabase", () => ({
@@ -217,6 +217,35 @@ describe("Scope page · editing a confirmed scope", () => {
     expect(await u.findByText("ยังไม่ได้แก้อะไร")).toBeTruthy();
     expect(u.getByRole("link", { name: TO_ROOM }).getAttribute("href")).toBe(ROOM);
     expect(u.queryByRole("button", { name: "ยืนยัน แล้วเริ่มติว" })).toBeNull();
+  });
+
+  it("SM09 leaving the chat without finishing: the page shown again is read-only (AC-17)", async () => {
+    const u = await open();
+    await press(u, EDIT_CONFIRMED);
+    expectEditing(u);
+
+    await act(async () => u.show("hidden"));
+    await act(async () => u.show("visible"));
+
+    await waitFor(() => expect(u.api.count(SCOPE)).toBe(2));
+    await settle();
+    expectReadOnly(u);
+  });
+
+  it("SM09 after an edit the page no longer says confirmed, even when reading it again fails (AC-18)", async () => {
+    const u = await open({ [SCOPE]: [confirmed, apiError(503, "unavailable")], [CHAT]: addMatrix });
+    await press(u, EDIT_CONFIRMED);
+    await send(u, "เพิ่มเรื่อง matrix");
+    await press(u, W.finish);
+
+    await act(async () => u.show("hidden"));
+    await act(async () => u.show("visible"));
+
+    await waitFor(() => expect(u.api.count(SCOPE)).toBe(2));
+    await settle();
+    expect(rowIds(u.container)).toContain(MATRIX_ID);
+    expect(u.queryByText(CONFIRMED)).toBeNull();
+    expect(u.getByRole("button", { name: W.confirm })).toBeTruthy();
   });
 
   it("SA06 a prep of another tenant shows not found and no way to edit (AC-tenant)", async () => {

@@ -83,10 +83,13 @@ export function ChatRoom({
   endSession,
   newSession,
   scopeHref,
+  onInterrupted,
 }: {
   room: RoomData;
   /** The prep's scope page; the header links to it only when given (scope-edit-entry.md §2.1). */
   scopeHref?: string;
+  /** The room was left while a reply was streaming: what is on screen is cut off. Must be a stable function. */
+  onInterrupted?: () => void;
   sendMessage?: SendMessage;
   /** POST /sessions/{id}/ocr/confirm (ocr-confirm-card.md). */
   confirmOcr?: ConfirmOcr;
@@ -123,6 +126,12 @@ export function ChatRoom({
   const busyRef = useRef(false);
 
   useEffect(() => () => abort.current?.abort(), []);
+  useEffect(
+    () => () => {
+      if (busyRef.current) onInterrupted?.();
+    },
+    [onInterrupted],
+  );
   // The pressed button is disabled now: focus goes to the way on (§2.5 item 3).
   useEffect(() => {
     if (ended) newSessionLink.current?.focus();

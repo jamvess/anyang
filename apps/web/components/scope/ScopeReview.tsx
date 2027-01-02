@@ -140,8 +140,9 @@ export function ScopeReview({
   }
   // Editing a confirmed scope opens only from its own button, never from `?edit=1`, which stays in the
   // history after a confirm (scope-edit-entry.md §2.3 item 4). The API makes the scope a draft at the
-  // first edit, so this stays on whatever the status becomes meanwhile.
+  // first edit, so this stays on whatever the status becomes meanwhile. Leaving the page closes it (§2.3 item 5).
   const [editingConfirmed, setEditingConfirmed] = useState(false);
+  useEffect(() => () => setEditingConfirmed(false), []);
   const [chatBusy, setChatBusy] = useState(false);
   const [lines, setLines] = useState<Record<string, string>>({});
   // A new key starts the chat empty again (S14 "ย้อนไปแก้อีก" · §2.5 item 6 · self-review).
@@ -234,7 +235,8 @@ export function ScopeReview({
       reloadAfterStream.current = true;
       return;
     }
-    const next = { ...scope, topics };
+    // The API makes a confirmed scope a draft at its first edit (scope-edit-chat.md §2.1 item 10).
+    const next: Scope = { ...scope, topics, status: "draft" };
     scopeRef.current = next;
     setLoad({ kind: "ready", scope: next });
     if (line) setLines((prev) => ({ ...prev, [topic_id]: line }));
@@ -511,7 +513,10 @@ export function ScopeReview({
             </Link>
             <button
               type="button"
-              onClick={() => setEditingConfirmed(true)}
+              onClick={() => {
+                setLines({}); // just-now lines of an earlier visit
+                setEditingConfirmed(true);
+              }}
               className="rounded-lg border border-zinc-300 px-4 py-2 text-sm"
             >
               {t.editConfirmed}
