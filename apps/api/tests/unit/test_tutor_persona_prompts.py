@@ -29,7 +29,8 @@ def read(purpose: str, version: int) -> tuple[dict, str]:
 def test_UM03_the_config_uses_the_new_version_and_the_old_one_stays(purpose: str) -> None:
     version = NEW[purpose]
 
-    assert SETTINGS.ai.purposes[purpose].prompt == f"v{version}"
+    # This version or a later one (sheet-method.md · Jam ok 2027-01-02).
+    assert int(SETTINGS.ai.purposes[purpose].prompt.removeprefix("v")) >= version
     front, _ = read(purpose, version)
     assert (front["purpose"], front["version"]) == (purpose, version)
     old_front, old_body = read(purpose, version - 1)

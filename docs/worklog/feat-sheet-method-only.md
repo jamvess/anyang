@@ -11,8 +11,8 @@
 
 - [x] 1. 🤖 ร่าง spec `specs/features/tutor/sheet-method.md` พร้อม open questions
 - [x] 2. 🙋 Jam ตัดสิน open questions และ ok spec (รวมไฟล์ shared ที่จะแก้: `config/ai.yaml`, `specs/system/ai-orchestration.md`)
-- [ ] 3. 🤖 เขียน test ให้แดง
-- [ ] 4. 🙋 Jam review test
+- [x] 3. 🤖 เขียน test ให้แดง
+- [x] 4. 🙋 Jam review test
 - [ ] 5. 🤖 โค้ด + prompt version ใหม่ของ `tutor_reply` และ `explain_check` ให้ test เขียว
 - [ ] 6. 🤖 golden set: คำถามที่ชีทมีวิธี / ไม่มีวิธี / ผู้เรียนตกลงแล้ว · 🙋 Jam ok ก่อนรันบน Vertex และดูตัวอย่างคำตอบ
 - [ ] 7. 🤖 `/work-done`: check ทั้งชุด, `/code-review`, CI
@@ -29,10 +29,11 @@
 
 - 2027-01-02 · Jam เลือกทำต่อจาก SM-10
 - 2027-01-02 · Jam ok §10 ทั้ง 6 ข้อตามข้อเสนอ (ก) และให้แก้ `config/ai.yaml`, `ai-orchestration.md`
+- 2027-01-02 · Jam ok test ทั้งหมด + แก้ test เดิม 3 บรรทัดที่ล็อกเลข version ของ prompt + spec §2.1 ข้อ 4 (อ่านชีทไม่ได้แต่อ่านชื่อหัวข้อได้ → ยังส่ง `topics`)
 
 ## Next step
 
-ขั้น 3: เขียน `tests/unit/test_sheet_method_room.py`, แถวใน `test_prompt_data_blocks.py` และ `tests/integration/test_sheet_method_db.py` ให้แดง
+ขั้น 5: โค้ด + `tutor_reply/v4`, `explain_check/v5`, `config/ai.yaml`, แก้ spec ตาม §11
 
 ## Waiting on
 
@@ -42,3 +43,4 @@
 
 - ตอนนี้เนื้อหาเอกสาร (`source_chunks` · `session.grounding_chunks` = 4) เข้าแค่ `generate_problem` · `explain_check` v4 เห็นแค่ `solution_steps` ตอนเฉลย (ตอนใบ้เป็น "none") · `tutor_reply` v3 ไม่เห็นเอกสารเลย · `check_answer` v2 ก็ไม่เห็น จึงบอก `method: other` จากการเดา
 - `prompts/_shared/source_policy.md` มีกฎนี้แล้วแต่ไม่มี prompt ไหนใช้
+- ลองโค้ดร่างกับ test แล้วเอาออก: เขียว 48/48, ใส่ความผิด 16 แบบ test จับได้ครบ, unit ทั้งชุดแดงแค่ 3 test ที่ล็อกเลข version

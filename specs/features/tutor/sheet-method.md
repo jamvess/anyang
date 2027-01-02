@@ -28,7 +28,7 @@
 | `topic_source` | `sheet` = มี `source_text` · `student` = หัวข้อ `origin = user` และไม่มี `source_text` · `unknown` = กรณีอื่นทั้งหมด (ไม่รู้หัวข้อ, อ่านไม่ได้, หัวข้อจากเอกสารแต่ไม่มี chunk) |
 
 3. `tutor_reply` ได้ `topics` เพิ่ม = ชื่อหัวข้อที่ใช้ได้ของ prep (ค่าเดียวกับที่ `route_intent` ได้ · `off-scope-question.md` §2.1 · อ่านครั้งเดียวใช้ร่วมกัน) เพราะ `source_text` มีแค่บางส่วนของหัวข้อเดียว วิธีที่เป็นชื่อหัวข้ออื่นใน scope จึงนับว่า**อยู่ใน**เอกสาร
-4. อ่านไม่ได้ (`DbUnavailableError`) → log แล้วใช้ `source_text = none`, `topic_source = unknown`, `topics = none` ห้องไปต่อเหมือนเดิม · ค่านี้เป็น default ใน prompt ด้วย
+4. อ่านไม่ได้ (`DbUnavailableError`) → log แล้วใช้ `source_text = none`, `topic_source = unknown`, `topics = none` ห้องไปต่อเหมือนเดิม · อ่านชื่อหัวข้อได้แต่อ่านเนื้อหาชีทไม่ได้ → ยังส่ง `topics` · ค่านี้เป็น default ใน prompt ด้วย
 5. เวลา: อ่านชีทหลังส่ง `verdict` แล้ว (ผลตรวจไม่ช้าลง) · ข้อความที่เป็นคำตอบไม่ต้องรออ่านชีทก่อนเริ่ม `typed_answer` และไม่อ่านให้ `tutor_reply` ถ้าไม่ได้เรียก
 
 ### 2.2 กฎเมื่อผู้เรียนพิมพ์ถาม (`tutor_reply/v4`)
