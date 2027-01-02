@@ -75,6 +75,11 @@ _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 # A tag at the start of a line, its attributes, its contents (prompt-data-blocks.md §2). A tag
 # named in the middle of a sentence is not a block.
 _DATA_BLOCK = re.compile(r"^<(\w+)((?: [^>\n]*)?)>(.*?)</\1>", re.MULTILINE | re.DOTALL)
+# Text sent only for some values of an input (prompts/README.md). A marker alone on its line
+# takes the line with it. Not nested.
+_CONDITION = re.compile(
+    r"\{\{#if (\w+): ([^{}\n]+)\}\}(\n)?((?:(?!\{\{#if).)*?)\{\{/if\}\}(?(3)\n?)", re.DOTALL
+)
 _CODE_FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 _PREVIOUS_ANSWER_CHARS = 2000
 _LEAK_RETRY_PROMPT = "answer_leak_retry"
@@ -165,7 +170,21 @@ def _load_prompt(prompts_dir: Path, purpose: str, version: str) -> _Prompt:
         raise AIConfigError(f"{path}: defaults must map input names to text")
     if undeclared := set(defaults) - set(inputs):
         raise AIConfigError(f"{path}: defaults for undeclared inputs {sorted(undeclared)}")
+    if undeclared := {match.group(1) for match in _CONDITION.finditer(body)} - set(inputs):
+        raise AIConfigError(f"{path}: {{{{#if}}}} on undeclared inputs {sorted(undeclared)}")
+    if re.search(r"\{\{[#/]if", _CONDITION.sub("", body)):
+        raise AIConfigError(f"{path}: {{{{#if input: value}}}} without {{{{/if}}}}, or nested")
     return _Prompt(version=version, inputs=inputs, body=body.strip(), defaults=defaults)
+
+
+def _choose(body: str, values: dict[str, str]) -> str:
+    """The body with only the conditional text that fits the values of this call."""
+
+    def text(match: re.Match[str]) -> str:
+        wanted = [value.strip() for value in match.group(2).split(",")]
+        return match.group(4) if values.get(match.group(1)) in wanted else ""
+
+    return _CONDITION.sub(text, body)
 
 
 def _fill(body: str, texts: dict[str, str]) -> str:
@@ -214,7 +233,8 @@ def _render(prompt: _Prompt, values: dict[str, InputValue]) -> tuple[str, list[I
     if unfilled := set(_PLACEHOLDER.findall(prompt.body)) - set(texts):
         raise AIInputError(f"placeholders without an input: {sorted(unfilled)}")
 
-    return _fill(prompt.body, texts), images
+    # Before the values go in, so text inside a value is never read as a condition.
+    return _fill(_choose(prompt.body, texts), texts), images
 
 
 def _parse[T: BaseModel](text: str, schema: type[T]) -> T:

@@ -32,3 +32,7 @@ inputs: [image]
 ```
 
 `defaults` (ไม่บังคับ) ให้ค่า text กับ input ที่ประกาศไว้แต่ผู้เรียกไม่ได้ส่งมา · ใช้ตอนเพิ่ม input ใหม่ใน version ใหม่ เพื่อไม่ให้ผู้เรียกตาม contract เดิมพัง · input ที่ไม่มี default ยังต้องส่งครบ · ตัวอย่าง `tutor_reply/v2`: `defaults: {problem: none}` (`specs/features/tutor/demo-room.md` §2 C · `test_prompt_defaults.py`)
+
+## ข้อความที่ส่งเฉพาะบางกรณี
+
+`{{#if input: ค่า1, ค่า2}} … {{/if}}` ส่งข้อความข้างในเฉพาะเมื่อ input เท่ากับค่าใดค่าหนึ่ง ใช้ให้ **code เลือกกฎ** แทนการให้ model อ่านกฎของทุกกรณีแล้วเลือกเอง · marker ที่อยู่คนเดียวในบรรทัดหายไปทั้งบรรทัด · ซ้อนกันไม่ได้ · ใช้กับ input ที่ code เป็นคนตั้งค่าเท่านั้น · ตัวอย่าง `tutor_reply/v4` แยกตาม `topic_source` (`specs/features/tutor/sheet-method.md` §3 · `test_prompt_conditions.py`)

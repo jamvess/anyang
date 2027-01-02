@@ -198,7 +198,8 @@ def test_AI01_normal_values_reach_the_model_unchanged(path: Path, value: str) ->
 
     rendered, _ = gateway_module._render(prompt, values)
 
-    assert rendered == PLACEHOLDER.sub(lambda m: values[m.group(1)], body)
+    chosen = gateway_module._choose(body, values)  # `{{#if}}`: test_prompt_conditions.py
+    assert rendered == PLACEHOLDER.sub(lambda m: values[m.group(1)], chosen)
 
 
 # --- callers -------------------------------------------------------------------------
