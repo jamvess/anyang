@@ -390,12 +390,15 @@ export function ScopeReview({
   const topics = sortTopics(scope.topics);
   const confirmed = scope.status === "confirmed";
   const inChat = editingConfirmed || (editing && !confirmed);
+  // GET /scope sends no mastery, so the input always starts at one star. Once the learner has practised
+  // that is wrong, and a pick would replace what practice earned (scope-edit-entry.md §2.2 item 5).
+  const canRate = !confirmed && !editingConfirmed;
 
   const list = (
     <div>
 
       {topics.length === 0 && <p className="text-sm text-zinc-500">{t.noTopics}</p>}
-      {topics.some((x) => x.stars !== 0) && <p className="mb-2 text-xs text-zinc-500">{t.rateHint}</p>}
+      {canRate && topics.some((x) => x.stars !== 0) && <p className="mb-2 text-xs text-zinc-500">{t.rateHint}</p>}
       <ol className="flex flex-col gap-2">
         {topics.map((topic) => {
           const isOpen = open.has(topic.id);
@@ -425,7 +428,7 @@ export function ScopeReview({
                   {lines[topic.id]}
                 </p>
               )}
-              {!excluded && (
+              {canRate && !excluded && (
                 <div className="flex flex-col gap-1 px-4 pb-3">
                   <MasteryStarsInput
                     topicName={topic.name}

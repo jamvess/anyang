@@ -24,7 +24,7 @@ import {
   type Handler,
 } from "./scopeChatHelpers";
 
-// Spec: specs/features/scope/scope-edit-entry.md §2.2, §2.3 · AC-5 to AC-13, AC-17, AC-18, AC-tenant.
+// Spec: specs/features/scope/scope-edit-entry.md §2.2, §2.3 · AC-5 to AC-13, AC-17 to AC-19, AC-tenant.
 // Editing a scope that is already confirmed. The API sets the scope back to `draft` at the first edit.
 
 vi.mock("@/lib/supabase", () => ({
@@ -246,6 +246,29 @@ describe("Scope page · editing a confirmed scope", () => {
     expect(rowIds(u.container)).toContain(MATRIX_ID);
     expect(u.queryByText(CONFIRMED)).toBeNull();
     expect(u.getByRole("button", { name: W.confirm })).toBeTruthy();
+  });
+
+  it("PM08 a confirmed scope asks for no self-rating, also while editing it (AC-19)", async () => {
+    // GET /scope does not send the learner's stars: after practice, one star on every topic would be wrong.
+    const hint = "ให้ดาวตัวเอง · 1 = ยังไม่แม่น 5 = แม่นมาก";
+    const u = await open({ [CHAT]: addMatrix });
+    const expectNoStars = () => {
+      expect(rowIds(u.container).length).toBeGreaterThan(0);
+      expect(u.queryAllByRole("radio")).toHaveLength(0);
+      expect(u.queryByText(hint)).toBeNull();
+    };
+    expectNoStars();
+
+    await press(u, EDIT_CONFIRMED);
+    expectNoStars();
+    // The edit makes the scope a draft; the learner has practised all the same.
+    await send(u, "เพิ่มเรื่อง matrix");
+    expectNoStars();
+    cleanup();
+
+    const d = await open({ [SCOPE]: draft });
+    expect(d.getAllByRole("radio").length).toBeGreaterThan(0);
+    expect(d.getByText(hint)).toBeTruthy();
   });
 
   it("SA06 a prep of another tenant shows not found and no way to edit (AC-tenant)", async () => {
